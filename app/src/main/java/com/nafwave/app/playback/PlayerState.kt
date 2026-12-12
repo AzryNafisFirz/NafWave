@@ -1,0 +1,57 @@
+package com.nafwave.app.playback
+
+import android.content.ComponentName
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+
+class PlayerState {
+    var controller by mutableStateOf<MediaController?>(null)
+    var current by mutableStateOf<MediaItem?>(null)
+    var playing by mutableStateOf(false)
+    var error by mutableStateOf(false)
+
+    fun play(songs: List<MediaItem>, index: Int) {
+        controller?.run { setMediaItems(songs, index, 0L); prepare(); play() }
+    }
+
+    fun toggle() {
+        controller?.run { if (isPlaying) pause() else { prepare(); play() } }
+    }
+
+    fun next() { controller?.run { seekToNext(); prepare() } }
+
+    fun previous() { controller?.run { seekToPrevious(); prepare() } }
+
+    fun sync(p: Player) {
+        current = p.currentMediaItem
+        playing = p.isPlaying
+        error = p.playerError != null
+    }
+}
+
+@Composable
+fun rememberPlayerState(): PlayerState {
+    val context = LocalContext.current
+    val state = remember { PlayerState() }
+    DisposableEffect(Unit) {
+        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+        val future = MediaController.Builder(context, token).buildAsync()
+        future.addListener({
+            if (!future.isCancelled) {
+                val c = future.get()
+                c.addListener(object : Player.Listener {
+                    override fun onEvents(player: Player, events: Player.Events) = state.sync(player)
+                })
+                state.controller = c
+                state.sync(c)
+            }
+        }, ContextCompat.getMainExecutor(context))
+        onDispose { MediaController.releaseFuture(future) }
+    }
+    return state
+}
