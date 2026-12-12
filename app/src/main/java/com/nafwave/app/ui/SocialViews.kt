@@ -46,49 +46,34 @@ fun AccountSection() {
     var password by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ServerField()
-        when {
-            !Social.configured -> Text("Isi alamat server dulu, lalu masuk.", color = Muted)
-            Social.userId != null -> TextButton(onClick = Social::signOut) { Text("Keluar dari akun") }
-            else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Email") })
-                OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text("Kata sandi (min. 8 karakter)") }, visualTransformation = PasswordVisualTransformation())
-                OutlinedTextField(name, { name = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text("Nama (untuk daftar)") })
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = !task.busy, onClick = { task.run { Social.signIn(email.trim(), password) } }) { Text("Masuk") }
-                    OutlinedButton(enabled = !task.busy && name.isNotBlank(), onClick = {
-                        task.run { Social.signUp(email.trim(), password, name.trim()) }
-                    }) { Text("Daftar") }
-                }
-                task.message?.let { Text(it, color = Muted) }
+    when {
+        !Social.configured -> Text("Server belum diatur di build ini.", color = Muted)
+        Social.userId != null -> TextButton(onClick = Social::signOut) { Text("Keluar dari akun") }
+        else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Email") })
+            OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text("Kata sandi") }, visualTransformation = PasswordVisualTransformation())
+            OutlinedTextField(name, { name = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text("Nama (untuk daftar)") })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = !task.busy, onClick = { task.run { Social.signIn(email.trim(), password) } }) { Text("Masuk") }
+                OutlinedButton(enabled = !task.busy && name.isNotBlank(), onClick = {
+                    task.run {
+                        if (!Social.signUp(email.trim(), password, name.trim())) {
+                            task.message = "Cek email untuk konfirmasi, lalu masuk."
+                        }
+                    }
+                }) { Text("Daftar") }
             }
+            task.message?.let { Text(it, color = Muted) }
         }
-    }
-}
-
-@Composable
-private fun ServerField() {
-    var url by remember { mutableStateOf(Social.serverUrl) }
-    var note by remember { mutableStateOf<String?>(null) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            OutlinedTextField(url, { url = it; note = null }, Modifier.weight(1f), singleLine = true,
-                label = { Text("Alamat server") }, placeholder = { Text("https://....trycloudflare.com") })
-            OutlinedButton(onClick = {
-                note = if (Social.setServer(url)) { url = Social.serverUrl; "Tersimpan." } else "Alamat tidak valid."
-            }) { Text("Simpan") }
-        }
-        note?.let { Text(it, color = Muted, fontSize = 12.sp) }
     }
 }
 
 @Composable
 fun CommentsView(songId: String) {
     if (!songId.startsWith("http")) return Text("Komentar hanya untuk lagu YouTube Music.", color = Muted)
-    if (!Social.configured) return Text("Alamat server belum diisi (Setelan).", color = Muted)
+    if (!Social.configured) return Text("Server belum diatur di build ini.", color = Muted)
     if (Social.userId == null) return Text("Masuk dulu lewat tab Setelan.", color = Muted)
 
     // key: lagu berganti berarti semua state dan permintaan lama dibuang.

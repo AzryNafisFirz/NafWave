@@ -30,7 +30,7 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun FriendsScreen(onChat: (Person) -> Unit, onProfile: (Person) -> Unit, onPlaylist: (com.nafwave.app.playback.PlaylistInfo) -> Unit) {
-    if (!Social.configured) return Notice("Alamat server belum diisi (Setelan).")
+    if (!Social.configured) return Notice("Server belum diatur di build ini.")
     if (Social.userId == null) return Notice("Masuk dulu lewat tab Setelan.")
 
     val scope = rememberCoroutineScope()

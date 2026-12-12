@@ -128,7 +128,7 @@ private val autoKinds = listOf(
 
 @Composable
 fun AutoPlaylistsScreen(player: PlayerState) {
-    if (!Social.configured) return Text("Alamat server belum diisi (Setelan).", color = Muted, modifier = Modifier.padding(16.dp))
+    if (!Social.configured) return Text("Server belum diatur di build ini.", color = Muted, modifier = Modifier.padding(16.dp))
     if (Social.userId == null) return Text("Masuk dulu lewat tab Setelan.", color = Muted, modifier = Modifier.padding(16.dp))
 
     var kind by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }

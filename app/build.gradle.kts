@@ -11,9 +11,10 @@ android {
         minSdk = 24
         targetSdk = 35
         versionCode = 1
-        versionName = "0.9"
+        versionName = "0.10"
         fun config(name: String) = "\"" + ((project.findProperty(name) as String?) ?: "") + "\""
-        buildConfigField("String", "SERVER_URL", config("SERVER_URL"))
+        buildConfigField("String", "SUPABASE_URL", config("SUPABASE_URL"))
+        buildConfigField("String", "SUPABASE_KEY", config("SUPABASE_KEY"))
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
