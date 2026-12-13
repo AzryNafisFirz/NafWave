@@ -61,7 +61,7 @@ object Settings {
 
     var lyricStyle by mutableIntStateOf(0)
         private set
-    var lyricSize by mutableIntStateOf(24)
+    var lyricSize by mutableIntStateOf(30)
         private set
     var lyricLeft by mutableStateOf(false)
         private set
@@ -112,7 +112,7 @@ object Settings {
         virtStrength = p.getInt("virt", 0)
         loudness = p.getInt("loud", 0)
         lyricStyle = p.getInt("lyricStyle", 0)
-        lyricSize = p.getInt("lyricSize", 24)
+        lyricSize = p.getInt("lyricSize", 30)
         lyricLeft = p.getBoolean("lyricLeft", false)
         lyricOffset = p.getInt("lyricOffset", 0)
     }

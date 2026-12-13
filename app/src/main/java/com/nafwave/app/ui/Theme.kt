@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.nafwave.app.playback.Settings
 import dev.chrisbanes.haze.HazeState
@@ -36,6 +37,22 @@ val Muted = Color(0xFF93A0B5)
 val Lime = Color(0xFFE1FFA6)
 val Violet = Color(0xFF8B5CFF)
 
+/** Warna aksen pemutar; mengikuti rona sampul lagu yang sedang diputar (bawaan: [Lime]). */
+val LocalAccent = compositionLocalOf { Lime }
+
+/** Warna dengan rona yang sama seperti [accent] tetapi saturasi [s] dan kecerahan [v] (0..1). */
+fun tone(accent: Color, s: Float, v: Float): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(accent.toArgb(), hsv)
+    return Color(android.graphics.Color.HSVToColor(floatArrayOf(hsv[0], s, v)))
+}
+
+private fun hueShift(base: Color, degrees: Float): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(base.toArgb(), hsv)
+    return Color(android.graphics.Color.HSVToColor(floatArrayOf((hsv[0] + degrees + 360f) % 360f, .7f, .9f)))
+}
+
 @Composable
 fun NafWaveTheme(content: @Composable () -> Unit) {
     MaterialTheme(
@@ -52,7 +69,7 @@ fun NafWaveTheme(content: @Composable () -> Unit) {
  * dibaca saat menggambar, jadi tidak ada recomposition per frame (tetap ringan).
  */
 @Composable
-fun Modifier.livingEdges(background: Color = Ink, strength: Float = .5f): Modifier {
+fun Modifier.livingEdges(background: Color = Ink, strength: Float = .5f, tint: Color? = null): Modifier {
     if (!Settings.livingEdges) return drawBehind { drawRect(background) }
     val phase = rememberInfiniteTransition(label = "edge").animateFloat(
         0f, 6.2831855f, infiniteRepeatable(tween(11000, easing = LinearEasing)), label = "phase"
@@ -61,10 +78,11 @@ fun Modifier.livingEdges(background: Color = Ink, strength: Float = .5f): Modifi
         val r = size.width * .95f
         fun brush(color: Color) =
             Brush.radialGradient(listOf(color.copy(alpha = strength), Color.Transparent), Offset.Zero, r)
-        val green = brush(Green)
-        val blue = brush(Blue)
-        val teal = brush(Color(0xFF2DE2E6))
-        val violet = brush(Violet)
+        // Dengan [tint] semua gumpalan memakai rona yang sama (bergeser sedikit), bukan palet hijau-biru bawaan.
+        val green = brush(if (tint != null) hueShift(tint, 0f) else Green)
+        val blue = brush(if (tint != null) hueShift(tint, 26f) else Blue)
+        val teal = brush(if (tint != null) hueShift(tint, -26f) else Color(0xFF2DE2E6))
+        val violet = brush(if (tint != null) hueShift(tint, 13f) else Violet)
         onDrawBehind {
             drawRect(background)
             val p = phase.value

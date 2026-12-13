@@ -68,7 +68,7 @@ fun LyricsView(item: MediaItem, duration: Long, position: () -> Long, onSeek: (L
     val list = lines
     when {
         failed -> TextButton(onClick = { attempt++ }) { Text("Lirik gagal dimuat. Coba lagi") }
-        list == null -> CircularProgressIndicator(color = Lime)
+        list == null -> CircularProgressIndicator(color = LocalAccent.current)
         list.isEmpty() -> Text("Lirik tidak ditemukan.", color = Muted)
         else -> SyncedLyrics(list, position, onSeek)
     }
@@ -110,7 +110,7 @@ private fun SyncedLyrics(list: List<LyricLine>, position: () -> Long, onSeek: (L
                 val dim = if (style == SPOTIFY) .45f else if (style == APPLE && kotlin.math.abs(i - active) > 1) .22f else .38f
                 val alpha by animateFloatAsState(if (on || !synced) 1f else dim, label = "alpha")
                 // Apple Music dan Fokus Kabut mengaburkan baris yang jauh dari baris aktif (hanya efek GPU, ringan).
-                val blurTarget = if (!synced || on || active < 0 || (style != APPLE && style != FOG)) 0f
+                val blurTarget = if (!synced || on || active < 0 || (style != APPLE && style != FOG && style != FILL)) 0f
                     else (kotlin.math.abs(i - active).coerceAtMost(4) * (if (style == FOG) 2.6f else 1.3f))
                 val blur by animateFloatAsState(blurTarget, spring(stiffness = 200f), label = "blur")
                 val end = list.getOrNull(i + 1)?.timeMs ?: (line.timeMs + 5000)
@@ -132,7 +132,7 @@ private fun SyncedLyrics(list: List<LyricLine>, position: () -> Long, onSeek: (L
                             if (Settings.lyricLeft) transformOrigin = TransformOrigin(0f, .5f)
                         }
                         .clickable(remember { MutableInteractionSource() }, null, enabled = synced) { onSeek(line.timeMs) }
-                        .padding(vertical = 10.dp)
+                        .padding(vertical = 16.dp)
                 )
             }
         }
@@ -161,6 +161,7 @@ val lyricStyleNames = listOf(
 @Composable
 private fun LyricText(text: String, active: Boolean, progress: () -> Float, modifier: Modifier) {
     var layout by remember(text) { mutableStateOf<TextLayoutResult?>(null) }
+    val accent = LocalAccent.current
     val left = Settings.lyricLeft
     val kind = Settings.lyricStyle
     val size = Settings.lyricSize
@@ -181,7 +182,7 @@ private fun LyricText(text: String, active: Boolean, progress: () -> Float, modi
                 words.forEachIndexed { i, word ->
                     Text(
                         if (i == words.lastIndex) word else "$word ",
-                        color = Lime, style = style,
+                        color = accent, style = style,
                         modifier = Modifier.graphicsLayer {
                             val at = progress() * words.size - i
                             val lit = at.coerceIn(0f, 1f)
@@ -206,7 +207,7 @@ private fun LyricText(text: String, active: Boolean, progress: () -> Float, modi
                         append(text.take(shown))
                         withStyle(SpanStyle(color = Color.Transparent)) { append(text.drop(shown)) }
                     },
-                    Modifier.fillMaxWidth(), color = Lime, style = style
+                    Modifier.fillMaxWidth(), color = accent, style = style
                 )
             }
 
@@ -217,7 +218,7 @@ private fun LyricText(text: String, active: Boolean, progress: () -> Float, modi
                     scaleX = pulse; scaleY = pulse
                 },
                 color = Color.White,
-                style = style.copy(shadow = Shadow(Lime, blurRadius = 32f))
+                style = style.copy(shadow = Shadow(accent, blurRadius = 32f))
             )
 
             kind == AURORA -> Text(
@@ -229,7 +230,7 @@ private fun LyricText(text: String, active: Boolean, progress: () -> Float, modi
                         val shift = progress() * this.size.width * 2f
                         drawRect(
                             Brush.linearGradient(
-                                listOf(Green, Blue, Color(0xFFD58CFF), Lime, Green),
+                                listOf(Green, Blue, Color(0xFFD58CFF), accent, Green),
                                 start = Offset(shift, 0f), end = Offset(shift + this.size.width, this.size.height),
                                 tileMode = TileMode.Mirror
                             ),
@@ -245,7 +246,7 @@ private fun LyricText(text: String, active: Boolean, progress: () -> Float, modi
                     buildAnnotatedString {
                         text.forEachIndexed { i, c ->
                             val a = ((shown - i + 1) / 5f).coerceIn(0f, 1f)
-                            withStyle(SpanStyle(color = Lime.copy(alpha = a))) { append(c) }
+                            withStyle(SpanStyle(color = accent.copy(alpha = a))) { append(c) }
                         }
                     },
                     Modifier.fillMaxWidth(), style = style
@@ -287,7 +288,7 @@ private fun LyricText(text: String, active: Boolean, progress: () -> Float, modi
                 )
                 Text(
                     text, Modifier.fillMaxWidth().drawWithContent { layout?.let { fill(it, progress()) } },
-                    color = Color(0xFFFBFFF0), style = style
+                    color = tone(accent, .24f, 1f), style = style
                 )
             }
         }
