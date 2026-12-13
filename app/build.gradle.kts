@@ -10,11 +10,30 @@ android {
         applicationId = "com.nafwave.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.10"
+        versionCode = 10
+        versionName = "1.0"
         fun config(name: String) = "\"" + ((project.findProperty(name) as String?) ?: "") + "\""
         buildConfigField("String", "SUPABASE_URL", config("SUPABASE_URL"))
         buildConfigField("String", "SUPABASE_KEY", config("SUPABASE_KEY"))
+    }
+    signingConfigs {
+        create("release") {
+            val path = System.getenv("KEYSTORE_PATH")
+            if (path != null) {
+                storeFile = file(path)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (System.getenv("KEYSTORE_PATH") != null) signingConfig = signingConfigs.getByName("release")
+        }
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {

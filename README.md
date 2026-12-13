@@ -38,3 +38,8 @@ Berikutnya: (9) perapian tampilan (tumpang tindih teks/UI di layar kecil), uji s
 Aplikasi memakai project Supabase yang sama dengan versi web (akun dipakai bersama). `SUPABASE_URL` dan `SUPABASE_KEY` (kunci *publishable*, aman di dalam aplikasi karena data dilindungi RLS) sudah diisi di `gradle.properties`, jadi pengguna cukup memasang APK lalu daftar. Skema database sudah dipasang di project tersebut (file referensi di `supabase/`).
 
 Folder `server/` adalah server cadangan buatan sendiri (Node.js + SQLite, jalan di Termux). Tidak dipakai oleh aplikasi saat ini; lihat `server/README.md` bila ingin memakainya kelak.
+
+
+## Versi rilis (tahap 11)
+
+Workflow **Bangun APK Rilis** membangun APK rilis (R8 + pengecilan resource) yang ditandatangani. Butuh tiga secret di repo (Settings > Secrets and variables > Actions): `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`. Hasil: artifact **NafWave-rilis**. Artifact **mapping-R8** dipakai untuk membaca log kerusakan.
