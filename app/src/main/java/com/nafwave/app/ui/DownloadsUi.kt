@@ -19,7 +19,7 @@ fun LazyListScope.downloadsSection(player: PlayerState) {
     item(key = "dl-wifi") {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Unduh hanya lewat Wi-Fi", Modifier.weight(1f), color = Muted, fontSize = 14.sp)
-            Switch(Downloads.wifiOnly, Downloads::setWifiOnly)
+            Switch(Downloads.wifiOnly, Downloads::updateWifiOnly)
         }
     }
     Downloads.progress.forEach { (id, value) ->

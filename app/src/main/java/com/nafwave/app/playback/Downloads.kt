@@ -46,7 +46,7 @@ object Downloads {
             .filter { file(it.mediaId) != null }
     }
 
-    fun setWifiOnly(value: Boolean) {
+    fun updateWifiOnly(value: Boolean) {
         wifiOnly = value
         ctx?.getSharedPreferences("downloads", Context.MODE_PRIVATE)?.edit()?.putBoolean("wifi", value)?.apply()
     }
