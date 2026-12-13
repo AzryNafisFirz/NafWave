@@ -52,6 +52,7 @@ private enum class Tab(val title: String, val icon: ImageVector) {
 @Composable
 fun NafWaveApp() {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
+    var artist by remember { mutableStateOf<String?>(null) }
     val haze = remember { HazeState() }
     val player = rememberPlayerState()
     val context = LocalContext.current
@@ -87,7 +88,7 @@ fun NafWaveApp() {
         val title = meta?.title?.toString()
         val artist = meta?.artist?.toString()
         val startedAt = System.currentTimeMillis() / 1000 - 30
-        if (Social.userId != null) runCatching { Social.recordPlay(id, title, artist) }
+        if (Social.userId != null && Settings.recordPlays) runCatching { Social.recordPlay(id, title, artist) }
         runCatching { Scrobbler.scrobble(title, artist, startedAt) }
     }
     LaunchedEffect(granted) { if (granted) songs = loadLocalSongs(context) }
@@ -124,7 +125,7 @@ fun NafWaveApp() {
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (player.error) Text("Gagal memutar. Cek internet lalu tekan putar lagi.", color = Snow,
+            if (player.error) Text("Gagal memutar. Cek internet (atau setelan Wi-Fi saja) lalu tekan putar lagi.", color = Snow,
                 modifier = Modifier.fillMaxWidth().liquidGlass(haze, RoundedCornerShape(20.dp)).padding(12.dp))
             val mini = player.current
             AnimatedVisibility(
@@ -155,7 +156,8 @@ fun NafWaveApp() {
             visible = expanded && cur != null,
             enter = slideInVertically(tween(380, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(250)),
             exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200))
-        ) { if (cur != null) PlayerScreen(cur, player) { expanded = false } }
+        ) { if (cur != null) PlayerScreen(cur, player, onArtist = { artist = it }) { expanded = false } }
+        artist?.let { ArtistScreen(it, player) { artist = null } }
         profile?.let { ProfileScreen(it, onPlaylist = { profile = null; publicPlaylist = it }) { profile = null } }
         chat?.let { ChatScreen(it) { chat = null } }
         AnimatedVisibility(together, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {

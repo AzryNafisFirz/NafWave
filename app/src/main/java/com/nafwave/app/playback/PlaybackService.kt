@@ -33,7 +33,18 @@ class PlaybackService : MediaSessionService() {
         // Dijalankan di thread loader, jadi aman mengambil URL audio di sini.
         val source = ResolvingDataSource.Factory(DefaultDataSource.Factory(this, http)) { spec ->
             if (spec.uri.host?.contains("youtube") == true) {
-                spec.withUri(Uri.parse(YouTube.audioUrl(spec.uri.toString())))
+                val watch = spec.uri.toString()
+                if (Settings.wifiStream && Downloads.file(watch) == null && !Downloads.onWifi())
+                    throw java.io.IOException("Putar hanya lewat Wi-Fi aktif")
+                val video = if (Settings.videoQuality > 0) YouTube.videoUrl(watch, Settings.videoQuality) else null
+                val local = Downloads.file(watch)
+                spec.withUri(
+                    when {
+                        video != null -> Uri.parse(video)
+                        local != null -> Uri.fromFile(local)
+                        else -> Uri.parse(YouTube.audioUrl(watch))
+                    }
+                )
             } else spec
         }
         val player = ExoPlayer.Builder(this)
@@ -43,6 +54,7 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
         Library.init(this)
+        Downloads.init(this)
         Settings.init(this)
         val sessionId = (getSystemService(AUDIO_SERVICE) as AudioManager).generateAudioSessionId()
         player.audioSessionId = sessionId

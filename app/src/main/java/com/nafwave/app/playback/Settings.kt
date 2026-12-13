@@ -24,6 +24,43 @@ object Settings {
         private set
     var fpsMeter by mutableStateOf(false)
         private set
+    /** 0 = audio saja; selain itu tinggi video (mis. 360). Hanya berlaku selama aplikasi terbuka. */
+    var videoQuality by mutableIntStateOf(0)
+        private set
+
+    fun updateVideoQuality(value: Int) { videoQuality = value }
+
+    /** Sorot lirik kata demi kata (bila mati, seluruh baris aktif menyala sekaligus). */
+    var wordLyrics by mutableStateOf(true)
+        private set
+    /** Streaming hanya lewat Wi-Fi atau jaringan tak berbayar; unduhan offline tidak terpengaruh. */
+    var wifiStream by mutableStateOf(false)
+        private set
+    /** Audio bitrate tertinggi; bila mati, memilih sekitar 128 kbps untuk hemat kuota. */
+    var highQuality by mutableStateOf(true)
+        private set
+
+    fun updateWordLyrics(value: Boolean) { wordLyrics = value; prefs?.edit()?.putBoolean("wordLyrics", value)?.apply() }
+    fun updateWifiStream(value: Boolean) { wifiStream = value; prefs?.edit()?.putBoolean("wifiStream", value)?.apply() }
+    fun updateHighQuality(value: Boolean) { highQuality = value; prefs?.edit()?.putBoolean("highQuality", value)?.apply() }
+
+    /** Catat riwayat dengar ke akun (dasar streak, badge, recap, dan aktivitas teman). */
+    var recordPlays by mutableStateOf(true)
+        private set
+
+    fun updateRecordPlays(value: Boolean) {
+        recordPlays = value
+        prefs?.edit()?.putBoolean("recordPlays", value)?.apply()
+    }
+
+    /** Saat lagu terakhir di antrean diputar, tambahkan lagu serupa. */
+    var autoplay by mutableStateOf(true)
+        private set
+
+    fun updateAutoplay(value: Boolean) {
+        autoplay = value
+        prefs?.edit()?.putBoolean("autoplay", value)?.apply()
+    }
 
     var equalizer by mutableStateOf<Equalizer?>(null)
         private set
@@ -107,6 +144,11 @@ object Settings {
         refreshRate = p.getInt("refresh", 120)
         livingEdges = p.getBoolean("edges", true)
         fpsMeter = p.getBoolean("fpsMeter", false)
+        autoplay = p.getBoolean("autoplay", true)
+        recordPlays = p.getBoolean("recordPlays", true)
+        wordLyrics = p.getBoolean("wordLyrics", true)
+        wifiStream = p.getBoolean("wifiStream", false)
+        highQuality = p.getBoolean("highQuality", true)
         eqEnabled = p.getBoolean("eq", false)
         bassStrength = p.getInt("bass", 0)
         virtStrength = p.getInt("virt", 0)

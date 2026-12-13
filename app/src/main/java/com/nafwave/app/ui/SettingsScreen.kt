@@ -80,6 +80,20 @@ fun SettingsScreen() {
 
         Title("Tampilan")
         Toggle("Gradien pinggir bergerak", Settings.livingEdges, Settings::updateLivingEdges)
+
+        Title("Pemutaran dan lirik")
+        Toggle("Kualitas audio tinggi", Settings.highQuality, Settings::updateHighQuality)
+        Text("Mati: sekitar 128 kbps, lebih hemat kuota.", color = Muted, fontSize = 12.sp)
+        Toggle("Putar hanya lewat Wi-Fi", Settings.wifiStream, Settings::updateWifiStream)
+        Text("Streaming ditahan di data seluler. Lagu terunduh tetap bisa diputar.", color = Muted, fontSize = 12.sp)
+        Toggle("Lirik per kata", Settings.wordLyrics, Settings::updateWordLyrics)
+        Text("Sorot kata demi kata mengikuti lagu. Mati: satu baris menyala sekaligus.", color = Muted, fontSize = 12.sp)
+
+        Title("Penyimpanan")
+        StorageSection()
+
+        Title("Privasi")
+        PrivacySection()
     }
 }
 

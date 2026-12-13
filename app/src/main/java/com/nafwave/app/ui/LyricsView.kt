@@ -173,7 +173,7 @@ private fun LyricText(text: String, active: Boolean, progress: () -> Float, modi
     val words = remember(text) { text.split(" ") }
     Box(modifier) {
         when {
-            !active || kind == SPOTIFY -> Text(text, Modifier.fillMaxWidth(), color = Snow, style = style)
+            !active || kind == SPOTIFY || !Settings.wordLyrics -> Text(text, Modifier.fillMaxWidth(), color = Snow, style = style)
 
             kind == POP || kind == WAVE -> FlowRow(
                 Modifier.fillMaxWidth(),

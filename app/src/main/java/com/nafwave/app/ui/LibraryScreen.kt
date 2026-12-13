@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
 import com.nafwave.app.playback.Library
+import com.nafwave.app.playback.Downloads
 import com.nafwave.app.playback.PlayerState
 
 private val sections = listOf("Favorit", "Riwayat", "Playlist", "Otomatis", "Offline")
@@ -76,9 +77,15 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
                 }
                 section == "Favorit" -> songList(Library.favorites, player, "Belum ada lagu favorit.")
                 section == "Riwayat" -> songList(Library.history, player, "Belum ada riwayat.")
-                !granted -> item { Button(onClick = request) { Text("Izinkan akses lagu") } }
-                offline == null -> item { CircularProgressIndicator() }
-                else -> songList(offline, player, "Belum ada lagu di perangkat.")
+                else -> {
+                    downloadsSection(player)
+                    item(key = "device-title") { Text("Di perangkat", color = Snow, fontSize = 18.sp, modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)) }
+                    when {
+                        !granted -> item { Button(onClick = request) { Text("Izinkan akses lagu") } }
+                        offline == null -> item { CircularProgressIndicator() }
+                        else -> songList(offline, player, "Belum ada lagu di perangkat.")
+                    }
+                }
             }
         }
     }

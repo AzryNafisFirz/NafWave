@@ -147,7 +147,7 @@ object Social {
         val rows = JSONArray(
             call(
                 "GET", "rest/v1/comments", mapOf(
-                    "select" to "id,user_id,parent_id,body,profiles(display_name)",
+                    "select" to "id,user_id,parent_id,body,profiles!user_id(display_name)",
                     "song_id" to "eq.$song", "order" to "created_at.desc", "limit" to "200"
                 )
             )
@@ -190,7 +190,7 @@ object Social {
 
     suspend fun groupMembers(id: Long): List<Person> {
         val rows = JSONArray(call("GET", "rest/v1/group_members",
-            mapOf("select" to "user_id,profiles(display_name)", "group_id" to "eq.$id")))
+            mapOf("select" to "user_id,profiles!user_id(display_name)", "group_id" to "eq.$id")))
         return (0 until rows.length()).map {
             val o = rows.getJSONObject(it)
             Person(o.getString("user_id"), o.optJSONObject("profiles")?.str("display_name") ?: "Pengguna")
@@ -208,7 +208,7 @@ object Social {
 
     /** after = 0: 100 pesan terbaru; selain itu hanya pesan yang lebih baru dari id tersebut. */
     suspend fun groupMessages(id: Long, after: Long): List<GroupMsg> {
-        val query = mutableMapOf("select" to "id,sender,body,profiles(display_name)", "group_id" to "eq.$id", "limit" to "100")
+        val query = mutableMapOf("select" to "id,sender,body,profiles!sender(display_name)", "group_id" to "eq.$id", "limit" to "100")
         if (after == 0L) query["order"] = "id.desc" else { query["id"] = "gt.$after"; query["order"] = "id.asc" }
         val rows = JSONArray(call("GET", "rest/v1/group_messages", query))
         val list = (0 until rows.length()).map {
@@ -396,7 +396,7 @@ object Social {
 
     suspend fun publicPlaylists(owner: String? = null): List<PlaylistInfo> {
         val query = mutableMapOf(
-            "select" to "id,name,owner,song_count,profiles(display_name)", "order" to "updated_at.desc", "limit" to "30"
+            "select" to "id,name,owner,song_count,profiles!owner(display_name)", "order" to "updated_at.desc", "limit" to "30"
         )
         if (owner != null) query["owner"] = "eq.$owner"
         val rows = JSONArray(call("GET", "rest/v1/shared_playlists", query))

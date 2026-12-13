@@ -78,21 +78,44 @@ object YouTube {
 
     /** Blocking. URL audio YouTube kedaluwarsa, jadi hanya disimpan 1 jam. */
     fun audioUrl(watchUrl: String): String {
-        cache[watchUrl]?.let { (url, at) -> if (System.currentTimeMillis() - at < 3_600_000) return url }
+        val key = "$watchUrl#a${if (Settings.highQuality) 1 else 0}"
+        cache[key]?.let { (url, at) -> if (System.currentTimeMillis() - at < 3_600_000) return url }
         try {
             val extractor = service.getStreamExtractor(watchUrl)
             extractor.fetchPage()
-            val url = extractor.audioStreams
+            val streams = extractor.audioStreams
                 .filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
-                .maxByOrNull { it.averageBitrate }?.content
-                ?: throw IOException("Audio tidak tersedia")
-            cache[watchUrl] = url to System.currentTimeMillis()
+            val pick = if (Settings.highQuality) streams.maxByOrNull { it.averageBitrate }
+                else streams.filter { it.averageBitrate in 1..130 }.maxByOrNull { it.averageBitrate }
+                    ?: streams.minByOrNull { it.averageBitrate }
+            val url = pick?.content ?: throw IOException("Audio tidak tersedia")
+            cache[key] = url to System.currentTimeMillis()
             return url
         } catch (e: IOException) {
             throw e
         } catch (e: Exception) {
             throw IOException(e)
         }
+    }
+
+    /** Stream video+audio sekaligus (progresif); YouTube hanya memberi beberapa tinggi, biasanya 360p dan kadang 720p. */
+    private fun muxed(watchUrl: String) = service.getStreamExtractor(watchUrl).also { it.fetchPage() }.videoStreams
+        .filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && it.height > 0 }
+
+    /** Blocking. Tinggi video yang tersedia untuk lagu ini, naik. */
+    fun videoHeights(watchUrl: String): List<Int> = try {
+        muxed(watchUrl).map { it.height }.distinct().sorted()
+    } catch (e: Exception) { emptyList() }
+
+    /** Blocking. URL video untuk tinggi yang diminta; bila tidak ada, yang terdekat di bawahnya, atau yang terendah. */
+    fun videoUrl(watchUrl: String, height: Int): String? {
+        val key = "$watchUrl#v$height"
+        cache[key]?.let { (url, at) -> if (System.currentTimeMillis() - at < 3_600_000) return url }
+        return try {
+            val all = muxed(watchUrl)
+            val pick = all.filter { it.height <= height }.maxByOrNull { it.height } ?: all.minByOrNull { it.height }
+            pick?.content?.also { cache[key] = it to System.currentTimeMillis() }
+        } catch (e: Exception) { null }
     }
 
     private object Http : Downloader() {

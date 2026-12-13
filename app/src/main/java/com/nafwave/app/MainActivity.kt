@@ -15,6 +15,7 @@ import com.nafwave.app.playback.Taste
 import com.nafwave.app.ui.Onboarding
 import kotlin.math.abs
 import com.nafwave.app.playback.Library
+import com.nafwave.app.playback.Downloads
 import com.nafwave.app.ui.NafWaveApp
 import com.nafwave.app.ui.NafWaveTheme
 
@@ -22,6 +23,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Library.init(this)
+        Downloads.init(this)
         com.nafwave.app.playback.HomeCache.init(this)
         Settings.init(this)
         Social.init(this)

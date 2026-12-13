@@ -252,7 +252,7 @@ private fun SongRail(id: String, shelf: Shelf?, loading: Boolean, player: Player
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CollectionSheet(
+internal fun CollectionSheet(
     title: String, key: String, player: PlayerState, load: suspend () -> List<MediaItem>, onClose: () -> Unit
 ) {
     var songs by remember(key) { mutableStateOf<List<MediaItem>?>(null) }

@@ -47,6 +47,7 @@ import coil.compose.AsyncImage
 import coil.imageLoader
 import coil.request.ImageRequest
 import com.nafwave.app.playback.Library
+import com.nafwave.app.playback.Downloads
 import com.nafwave.app.playback.PlayerState
 import com.nafwave.app.playback.Settings
 import kotlinx.coroutines.Dispatchers
@@ -58,21 +59,27 @@ import kotlin.math.sin
 
 private fun time(ms: Long) = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
 
-private enum class Panel { LYRICS, COVER, COMMENTS }
+private enum class Panel { LYRICS, COVER, COMMENTS, VIDEO }
 
 private val Glass = Color.White.copy(alpha = .10f)
 
 @Composable
-fun PlayerScreen(item: MediaItem, player: PlayerState, onClose: () -> Unit) {
+fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Unit = {}, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val context = LocalContext.current
     val position = remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
     var adding by remember { mutableStateOf(false) }
-    var sheet by remember { mutableStateOf(0) } // 1 = equalizer, 2 = gaya lirik
+    var sheet by remember { mutableStateOf(0) } // 1 = equalizer, 2 = gaya lirik, 3 = antrean
     var panel by remember { mutableStateOf(Panel.LYRICS) }
     var shuffle by remember { mutableStateOf(player.controller?.shuffleModeEnabled == true) }
     var repeat by remember { mutableIntStateOf(player.controller?.repeatMode ?: Player.REPEAT_MODE_OFF) }
+
+    // Video hanya diminta selama panel video terbuka; keluar dari panel mengembalikan ke audio saja.
+    LaunchedEffect(panel) {
+        if (panel == Panel.VIDEO) { if (Settings.videoQuality == 0) Settings.updateVideoQuality(360); player.reload() }
+        else if (Settings.videoQuality > 0) { Settings.updateVideoQuality(0); player.reload() }
+    }
 
     // Aksen mengikuti rona sampul; berpindah halus saat lagu ganti.
     var seed by remember { mutableStateOf(Lime) }
@@ -117,7 +124,10 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onClose: () -> Unit) {
                                 MenuEntry("Komentar dan rating") { panel = Panel.COMMENTS },
                                 MenuEntry(if (liked) "Hapus dari favorit" else "Tambah ke favorit") { Library.toggleFavorite(item) },
                                 MenuEntry("Tambah ke playlist") { adding = true }
-                            )
+                            ) + (if (Downloads.canDownload(item)) listOf(
+                                if (Downloads.isDownloaded(item)) MenuEntry("Hapus unduhan") { Downloads.remove(item) }
+                                else MenuEntry("Unduh untuk offline") { Downloads.download(item) }
+                            ) else emptyList())
                         )
                     }
                 }
@@ -133,6 +143,7 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onClose: () -> Unit) {
                             Panel.LYRICS -> LyricsView(item, duration, { position.longValue }) { player.controller?.seekTo(it) }
                             Panel.COVER -> Cover(item, player.playing)
                             Panel.COMMENTS -> CommentsView(item.mediaId)
+                            Panel.VIDEO -> VideoPanel(item, player) { panel = Panel.COVER }
                         }
                     }
                 }
@@ -141,7 +152,10 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onClose: () -> Unit) {
                         fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 10.dp))
                     Text(item.mediaMetadata.artist?.toString() ?: "Artis tidak diketahui", color = Muted,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clickable(enabled = item.mediaMetadata.artist != null && item.mediaId.startsWith("http")) {
+                            onArtist(item.mediaMetadata.artist.toString())
+                        })
                     Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(11.dp)) {
                         Key(
                             if (panel == Panel.LYRICS) Icons.Rounded.CloseFullscreen else Icons.Rounded.OpenInFull,
@@ -186,17 +200,20 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onClose: () -> Unit) {
                         MenuKey(
                             cell, round,
                             items = listOf(
+                                MenuEntry("Antrean") { sheet = 3 },
+                                MenuEntry("Mode video") { if (item.mediaId.startsWith("http")) panel = Panel.VIDEO },
                                 MenuEntry("Equalizer") { sheet = 1 },
                                 MenuEntry("Gaya lirik") { sheet = 2; panel = Panel.LYRICS }
                             )
                         )
                     }
-                    if (player.error) Text("Gagal memutar. Cek internet lalu tekan putar lagi.", color = Muted)
+                    if (player.error) Text("Gagal memutar. Cek internet (atau setelan Wi-Fi saja) lalu tekan putar lagi.", color = Muted)
                 }
             }
         }
         if (sheet == 1) EqualizerSheet { sheet = 0 }
         if (sheet == 2) LyricStyleSheet { sheet = 0 }
+        if (sheet == 3) QueueSheet(player) { sheet = 0 }
         if (adding) AddToPlaylistDialog(item) { adding = false }
     }
 }

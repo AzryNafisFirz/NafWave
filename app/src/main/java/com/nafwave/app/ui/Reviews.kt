@@ -45,10 +45,10 @@ private val ratingWords = listOf(
     "", "Buruk sekali", "Buruk", "Kurang", "Biasa", "Lumayan", "Bagus", "Bagus sekali", "Hebat", "Luar biasa", "Mahakarya"
 )
 
-/** Skor, sebaran nilai, bintang 1-10, ulasan, balasan, dan "membantu". Kunci: URL lagu, "album:…", "mix:…", atau "pl:id". */
+/** Skor, sebaran nilai, bintang 1-10, ulasan, balasan, dan "membantu". Kunci: URL lagu, "album:…", "mix:…", "artist:…", atau "pl:id". */
 @Composable
 fun CommentsView(songId: String) {
-    if (listOf("http", "album:", "mix:", "pl:").none { songId.startsWith(it) })
+    if (listOf("http", "album:", "mix:", "pl:", "artist:").none { songId.startsWith(it) })
         return Text("Ulasan hanya untuk musik online.", color = Muted)
     if (!Social.configured) return Text("Ulasan belum aktif di build ini.", color = Muted)
     if (Social.userId == null) return Text("Menyiapkan akunmu… pastikan internet aktif.", color = Muted)

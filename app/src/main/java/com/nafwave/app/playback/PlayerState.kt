@@ -8,12 +8,56 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class PlayerState {
     var controller by mutableStateOf<MediaController?>(null)
     var current by mutableStateOf<MediaItem?>(null)
     var playing by mutableStateOf(false)
     var error by mutableStateOf(false)
+    var queue by mutableStateOf<List<MediaItem>>(emptyList())
+    var queueIndex by mutableIntStateOf(0)
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var filling = false
+    private var emptyFor: String? = null
+
+    /** Muat ulang lagu yang sedang diputar di posisi yang sama (dipakai saat mengganti kualitas video). */
+    fun reload() {
+        controller?.run {
+            if (mediaItemCount == 0) return
+            val items = List(mediaItemCount) { getMediaItemAt(it) }
+            setMediaItems(items, currentMediaItemIndex, currentPosition)
+            prepare()
+        }
+    }
+
+    fun attachVideo(view: android.view.SurfaceView?) {
+        controller?.run { if (view != null) setVideoSurfaceView(view) else clearVideoSurface() }
+    }
+
+    fun seekTo(index: Int) { controller?.run { seekTo(index, 0L); prepare(); play() } }
+
+    fun remove(index: Int) { controller?.removeMediaItem(index) }
+
+    /** Lagu terakhir sedang diputar dan putar otomatis aktif: tambahkan lagu serupa dari artis yang sama. */
+    private fun autofill(p: Player) {
+        val cur = p.currentMediaItem ?: return
+        if (!Settings.autoplay || filling || emptyFor == cur.mediaId || !cur.mediaId.startsWith("http")) return
+        if (p.currentMediaItemIndex < p.mediaItemCount - 1 || p.repeatMode != Player.REPEAT_MODE_OFF) return
+        val seed = cur.mediaMetadata.artist?.toString() ?: cur.mediaMetadata.title?.toString() ?: return
+        filling = true
+        scope.launch {
+            val have = queue.map { it.mediaId }.toSet()
+            val more = runCatching { YouTube.search(seed) }.getOrDefault(emptyList())
+                .filter { it.mediaId !in have }.take(10)
+            if (more.isNotEmpty()) controller?.addMediaItems(more) else emptyFor = cur.mediaId
+            filling = false
+        }
+    }
 
     fun play(songs: List<MediaItem>, index: Int) {
         controller?.run { setMediaItems(songs, index, 0L); prepare(); play() }
@@ -31,6 +75,9 @@ class PlayerState {
         current = p.currentMediaItem
         playing = p.isPlaying
         error = p.playerError != null
+        queue = List(p.mediaItemCount) { p.getMediaItemAt(it) }
+        queueIndex = p.currentMediaItemIndex
+        autofill(p)
     }
 }
 
