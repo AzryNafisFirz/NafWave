@@ -19,3 +19,7 @@
 # Simpan nomor baris agar log kerusakan bisa dibaca dengan mapping.txt
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+-dontwarn org.jspecify.**
+-dontwarn com.google.j2objc.annotations.**
+-dontwarn kotlin.annotations.jvm.**
