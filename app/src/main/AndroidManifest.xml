@@ -8,6 +8,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <queries>
+        <package android:name="com.gojek.gopay" />
+        <package android:name="com.gojek.app" />
+        <package android:name="id.dana" />
+    </queries>
     <application android:allowBackup="false" android:label="NafWave" android:icon="@drawable/logo" android:theme="@style/Theme.NafWave">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

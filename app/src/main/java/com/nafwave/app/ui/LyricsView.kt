@@ -1,0 +1,322 @@
+package com.nafwave.app.ui
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.media3.common.MediaItem
+import com.nafwave.app.playback.LyricLine
+import com.nafwave.app.playback.Lyrics
+import com.nafwave.app.playback.Settings
+import kotlinx.coroutines.CancellationException
+
+/** [position] berupa lambda supaya perubahan tiap frame hanya menggambar ulang baris aktif. */
+@Composable
+fun LyricsView(item: MediaItem, duration: Long, position: () -> Long, onSeek: (Long) -> Unit) {
+    var lines by remember(item.mediaId) { mutableStateOf<List<LyricLine>?>(null) }
+    var failed by remember(item.mediaId) { mutableStateOf(false) }
+    var attempt by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(item.mediaId, duration > 0, attempt) {
+        if (duration <= 0) return@LaunchedEffect
+        failed = false
+        try {
+            lines = Lyrics.load(
+                item.mediaMetadata.title?.toString().orEmpty(),
+                item.mediaMetadata.artist?.toString().orEmpty(),
+                duration
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failed = true
+        }
+    }
+
+    val list = lines
+    when {
+        failed -> TextButton(onClick = { attempt++ }) { Text("Lirik gagal dimuat. Coba lagi") }
+        list == null -> CircularProgressIndicator(color = Lime)
+        list.isEmpty() -> Text("Lirik tidak ditemukan.", color = Muted)
+        else -> SyncedLyrics(list, position, onSeek)
+    }
+}
+
+@Composable
+private fun SyncedLyrics(list: List<LyricLine>, position: () -> Long, onSeek: (Long) -> Unit) {
+    val active by remember(list) {
+        derivedStateOf { val now = position() + Settings.lyricOffset; list.indexOfLast { it.timeMs in 0..now } }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val state = rememberLazyListState()
+        LaunchedEffect(active) { if (active >= 0) state.animateScrollToItem(active) }
+        LazyColumn(
+            Modifier.fillMaxSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent, .2f to Color.Black,
+                            .8f to Color.Black, 1f to Color.Transparent
+                        ),
+                        blendMode = BlendMode.DstIn
+                    )
+                },
+            state,
+            contentPadding = PaddingValues(vertical = maxHeight * .38f)
+        ) {
+            itemsIndexed(list) { i, line ->
+                val on = i == active
+                val synced = line.timeMs >= 0
+                val style = Settings.lyricStyle
+                // Spotify datar tanpa zoom; Apple Music membesar lebih lentur.
+                val rest = when (style) { SPOTIFY -> 1f; APPLE -> .82f; else -> .86f }
+                val scale by animateFloatAsState(
+                    if (on || !synced) 1f else rest, spring(dampingRatio = .65f, stiffness = 260f), label = "scale"
+                )
+                val dim = if (style == SPOTIFY) .45f else if (style == APPLE && kotlin.math.abs(i - active) > 1) .22f else .38f
+                val alpha by animateFloatAsState(if (on || !synced) 1f else dim, label = "alpha")
+                // Apple Music dan Fokus Kabut mengaburkan baris yang jauh dari baris aktif (hanya efek GPU, ringan).
+                val blurTarget = if (!synced || on || active < 0 || (style != APPLE && style != FOG)) 0f
+                    else (kotlin.math.abs(i - active).coerceAtMost(4) * (if (style == FOG) 2.6f else 1.3f))
+                val blur by animateFloatAsState(blurTarget, spring(stiffness = 200f), label = "blur")
+                val end = list.getOrNull(i + 1)?.timeMs ?: (line.timeMs + 5000)
+                LyricText(
+                    text = line.text.ifBlank { "♪" },
+                    active = on && synced,
+                    progress = {
+                        // LRCLIB hanya memberi waktu per baris; waktu per kata diperkirakan dari panjang teks.
+                        val sung = minOf(end - line.timeMs, line.text.length * 90L + 600L).coerceAtLeast(1L)
+                        ((position() + Settings.lyricOffset - line.timeMs).toFloat() / sung).coerceIn(0f, 1f)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                        .graphicsLayer {
+                            scaleX = scale; scaleY = scale; this.alpha = alpha
+                            if (blur > .3f) {
+                                val px = blur.dp.toPx()
+                                renderEffect = androidx.compose.ui.graphics.BlurEffect(px, px, TileMode.Decal)
+                            }
+                            if (Settings.lyricLeft) transformOrigin = TransformOrigin(0f, .5f)
+                        }
+                        .clickable(remember { MutableInteractionSource() }, null, enabled = synced) { onSeek(line.timeMs) }
+                        .padding(vertical = 10.dp)
+                )
+            }
+        }
+    }
+}
+
+private const val FILL = 0
+private const val APPLE = 1
+private const val SPOTIFY = 2
+private const val POP = 3
+private const val WAVE = 4
+private const val TYPE = 5
+private const val NEON = 6
+private const val AURORA = 7
+private const val CHAR = 8
+private const val FIRE = 9
+private const val GLITCH = 10
+private const val FOG = 11
+
+val lyricStyleNames = listOf(
+    "Isi Kata", "Apple Music", "Spotify", "Lompat Kata", "Gelombang", "Mesin Ketik", "Neon", "Aurora NafWave",
+    "Huruf Muncul", "Api", "Glitch", "Fokus Kabut"
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LyricText(text: String, active: Boolean, progress: () -> Float, modifier: Modifier) {
+    var layout by remember(text) { mutableStateOf<TextLayoutResult?>(null) }
+    val left = Settings.lyricLeft
+    val kind = Settings.lyricStyle
+    val size = Settings.lyricSize
+    val style = MaterialTheme.typography.headlineSmall.copy(
+        fontWeight = if (kind == APPLE) FontWeight.ExtraBold else FontWeight.Bold,
+        textAlign = if (left) TextAlign.Start else TextAlign.Center,
+        fontSize = size.sp, lineHeight = (size * 1.3f).sp
+    )
+    val words = remember(text) { text.split(" ") }
+    Box(modifier) {
+        when {
+            !active || kind == SPOTIFY -> Text(text, Modifier.fillMaxWidth(), color = Snow, style = style)
+
+            kind == POP || kind == WAVE -> FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = if (left) Arrangement.Start else Arrangement.Center
+            ) {
+                words.forEachIndexed { i, word ->
+                    Text(
+                        if (i == words.lastIndex) word else "$word ",
+                        color = Lime, style = style,
+                        modifier = Modifier.graphicsLayer {
+                            val at = progress() * words.size - i
+                            val lit = at.coerceIn(0f, 1f)
+                            alpha = .35f + .65f * lit
+                            if (kind == POP) {
+                                val bump = kotlin.math.sin(lit * 3.1416f)
+                                scaleX = 1f + .22f * bump
+                                scaleY = scaleX
+                                translationY = -8.dp.toPx() * bump
+                            } else if (at > -1f && at < 2f) {
+                                translationY = -9.dp.toPx() * kotlin.math.sin((at + 1f) / 3f * 3.1416f)
+                            }
+                        }
+                    )
+                }
+            }
+
+            kind == TYPE -> {
+                val shown by remember(text) { derivedStateOf { (progress() * text.length).toInt() } }
+                Text(
+                    buildAnnotatedString {
+                        append(text.take(shown))
+                        withStyle(SpanStyle(color = Color.Transparent)) { append(text.drop(shown)) }
+                    },
+                    Modifier.fillMaxWidth(), color = Lime, style = style
+                )
+            }
+
+            kind == NEON -> Text(
+                text,
+                Modifier.fillMaxWidth().graphicsLayer {
+                    val pulse = 1f + .025f * kotlin.math.sin(progress() * 25f)
+                    scaleX = pulse; scaleY = pulse
+                },
+                color = Color.White,
+                style = style.copy(shadow = Shadow(Lime, blurRadius = 32f))
+            )
+
+            kind == AURORA -> Text(
+                text,
+                Modifier.fillMaxWidth()
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        val shift = progress() * this.size.width * 2f
+                        drawRect(
+                            Brush.linearGradient(
+                                listOf(Green, Blue, Color(0xFFD58CFF), Lime, Green),
+                                start = Offset(shift, 0f), end = Offset(shift + this.size.width, this.size.height),
+                                tileMode = TileMode.Mirror
+                            ),
+                            blendMode = BlendMode.SrcIn
+                        )
+                    },
+                color = Color.White, style = style
+            )
+
+            kind == CHAR -> {
+                val shown by remember(text) { derivedStateOf { (progress() * (text.length + 4)).toInt() } }
+                Text(
+                    buildAnnotatedString {
+                        text.forEachIndexed { i, c ->
+                            val a = ((shown - i + 1) / 5f).coerceIn(0f, 1f)
+                            withStyle(SpanStyle(color = Lime.copy(alpha = a))) { append(c) }
+                        }
+                    },
+                    Modifier.fillMaxWidth(), style = style
+                )
+            }
+
+            kind == FIRE -> Text(
+                text,
+                Modifier.fillMaxWidth()
+                    .graphicsLayer {
+                        compositingStrategy = CompositingStrategy.Offscreen
+                        translationY = -2.dp.toPx() * kotlin.math.sin(progress() * 40f)
+                    }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            Brush.verticalGradient(listOf(Color(0xFFFFE259), Color(0xFFFF8A00), Color(0xFFFF2D2D))),
+                            blendMode = BlendMode.SrcIn
+                        )
+                    },
+                color = Color.White, style = style
+            )
+
+            kind == GLITCH -> Box(Modifier.fillMaxWidth()) {
+                val jitter: androidx.compose.ui.graphics.GraphicsLayerScope.() -> Float = {
+                    if (kotlin.math.sin(progress() * 70f) > .8f) 6.dp.toPx() else 1.5.dp.toPx()
+                }
+                Text(text, Modifier.fillMaxWidth().graphicsLayer { translationX = -jitter() },
+                    color = Color(0xFFFF2E63).copy(alpha = .75f), style = style)
+                Text(text, Modifier.fillMaxWidth().graphicsLayer { translationX = jitter() },
+                    color = Color(0xFF08F7FE).copy(alpha = .75f), style = style)
+                Text(text, Modifier.fillMaxWidth(), color = Color.White, style = style)
+            }
+
+            else -> {
+                Text(
+                    text, Modifier.fillMaxWidth(), color = Snow.copy(alpha = .35f),
+                    style = style, onTextLayout = { layout = it }
+                )
+                Text(
+                    text, Modifier.fillMaxWidth().drawWithContent { layout?.let { fill(it, progress()) } },
+                    color = Color(0xFFFBFFF0), style = style
+                )
+            }
+        }
+    }
+}
+
+/** Mengisi teks dari kiri ke kanan, baris demi baris, dengan tepi yang lembut. */
+private fun ContentDrawScope.fill(layout: TextLayoutResult, progress: Float) {
+    val length = layout.layoutInput.text.length
+    if (length == 0) return
+    val exact = progress * length
+    val offset = exact.toInt().coerceAtMost(length - 1)
+    val current = layout.getLineForOffset(offset)
+    if (current > 0) clipRect(bottom = layout.getLineTop(current)) { this@fill.drawContent() }
+
+    val box = layout.getBoundingBox(offset)
+    val x = box.left + box.width * (exact - offset).coerceIn(0f, 1f)
+    val top = layout.getLineTop(current)
+    val bottom = layout.getLineBottom(current)
+    val edge = 18.dp.toPx()
+    val area = Rect(0f, top, size.width, bottom)
+    drawIntoCanvas { canvas ->
+        canvas.saveLayer(area, Paint())
+        clipRect(top = top, bottom = bottom) { this@fill.drawContent() }
+        val soft = if (progress >= 1f) size.width else x
+        drawRect(
+            Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = soft, endX = soft + edge),
+            topLeft = area.topLeft, size = area.size, blendMode = BlendMode.DstIn
+        )
+        canvas.restore()
+    }
+}

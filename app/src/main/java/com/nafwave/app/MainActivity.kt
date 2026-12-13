@@ -11,6 +11,8 @@ import com.nafwave.app.playback.Settings
 import com.nafwave.app.playback.Recognizer
 import com.nafwave.app.playback.Scrobbler
 import com.nafwave.app.playback.Social
+import com.nafwave.app.playback.Taste
+import com.nafwave.app.ui.Onboarding
 import kotlin.math.abs
 import com.nafwave.app.playback.Library
 import com.nafwave.app.ui.NafWaveApp
@@ -20,15 +22,35 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Library.init(this)
+        com.nafwave.app.playback.HomeCache.init(this)
         Settings.init(this)
         Social.init(this)
+        Taste.init(this)
         Scrobbler.init(this)
         Recognizer.init(this)
         enableEdgeToEdge()
+        // Minta refresh rate tertinggi sejak jendela dibuat, sebelum UI pertama digambar.
+        applyRefreshRate(Settings.refreshRate)
         setContent {
             LaunchedEffect(Settings.refreshRate) { applyRefreshRate(Settings.refreshRate) }
-            NafWaveTheme { NafWaveApp() }
+            LaunchedEffect(Social.userId, Taste.name, Taste.done) {
+                if (!Taste.done || Taste.name.isBlank()) return@LaunchedEffect
+                // Akun dibuat otomatis dari nama personalisasi; coba lagi bila internet belum siap.
+                repeat(4) {
+                    val ok = runCatching {
+                        if (Social.userId == null) Social.ensureAccount(Taste.name) else Social.updateName(Taste.name)
+                    }.isSuccess
+                    if (ok) return@LaunchedEffect
+                    kotlinx.coroutines.delay(8_000)
+                }
+            }
+            NafWaveTheme { if (Taste.done) NafWaveApp() else Onboarding() }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyRefreshRate(Settings.refreshRate)
     }
 
     /**

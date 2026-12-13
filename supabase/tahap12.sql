@@ -1,0 +1,2 @@
+-- Tahap 12: fungsi popular_songs(p_days) sudah ada di project nafwave; file ini hanya catatan.
+-- Aplikasi memakai kolom song_id, title, artist.

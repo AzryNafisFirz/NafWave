@@ -68,14 +68,10 @@ fun PublicPlaylistScreen(info: PlaylistInfo, player: PlayerState, onClose: () ->
     val task = remember { Task(scope) }
     val mine = info.ownerId == Social.userId
     var songs by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
-    var summary by remember { mutableStateOf<Pair<Double, Int>?>(null) }
-    var score by remember { mutableStateOf<Int?>(null) }
     var saved by remember { mutableStateOf(false) }
     LaunchedEffect(info.id) {
         task.run {
             songs = Social.playlistSongs(info.id)
-            summary = Social.playlistRating(info.id)
-            score = Social.myPlaylistRating(info.id)
         }
     }
 
@@ -91,18 +87,9 @@ fun PublicPlaylistScreen(info: PlaylistInfo, player: PlayerState, onClose: () ->
             }
         }
         task.message?.let { Text(it, color = Green) }
-        summary?.let { (avg, total) -> Text("Rating $avg/10 dari $total pengguna", color = Snow) }
-        if (mine) Text("Kamu tidak bisa menilai playlistmu sendiri.", color = Muted, fontSize = 13.sp)
-        else {
-            Text(score?.let { "Ratingmu: $it" } ?: "Geser untuk memberi rating", color = Muted, fontSize = 13.sp)
-            Slider(
-                value = (score ?: 0).toFloat(), valueRange = 0f..10f, steps = 9, enabled = !task.busy,
-                onValueChange = { score = it.roundToInt() },
-                onValueChangeFinished = {
-                    score?.let { s -> task.run { Social.ratePlaylist(info.id, s); summary = Social.playlistRating(info.id) } }
-                }
-            )
-        }
+        var reviews by remember { mutableStateOf(false) }
+        TextButton(onClick = { reviews = true }) { Text("★ Nilai dan ulasan") }
+        if (reviews) ReviewsSheet("pl:${info.id}") { reviews = false }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(enabled = songs.isNotEmpty(), onClick = { player.play(songs, 0) }) { Text("Putar") }
             OutlinedButton(enabled = songs.isNotEmpty() && !saved, onClick = {
@@ -129,7 +116,7 @@ private val autoKinds = listOf(
 @Composable
 fun AutoPlaylistsScreen(player: PlayerState) {
     if (!Social.configured) return Text("Server belum diatur di build ini.", color = Muted, modifier = Modifier.padding(16.dp))
-    if (Social.userId == null) return Text("Masuk dulu lewat tab Setelan.", color = Muted, modifier = Modifier.padding(16.dp))
+    if (Social.userId == null) return Text("Menyiapkan akunmu… pastikan internet aktif.", color = Muted, modifier = Modifier.padding(16.dp))
 
     var kind by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var songs by remember { mutableStateOf<List<MediaItem>?>(null) }

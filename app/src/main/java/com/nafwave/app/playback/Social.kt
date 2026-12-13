@@ -31,6 +31,15 @@ data class Recap(val plays: Int, val songs: Int, val days: Int, val topSongs: Li
 
 data class PlaylistInfo(val id: Long, val name: String, val ownerId: String, val ownerName: String, val count: Int)
 
+data class Group(val id: Long, val name: String, val mine: Boolean, val count: Int)
+data class GroupMsg(val id: Long, val mine: Boolean, val sender: String, val body: String)
+data class Room(
+    val host: String, val songId: String?, val title: String?, val artist: String?, val art: String?,
+    val playing: Boolean, val positionMs: Long, val ageMs: Long
+)
+
+private fun JSONObject.str(key: String): String? = if (isNull(key)) null else optString(key).ifBlank { null }
+
 class ApiException(val code: Int, message: String) : IOException(message)
 
 /** Klien kecil untuk Supabase Auth dan REST. */
@@ -54,9 +63,25 @@ object Social {
         return store(JSONObject(call("POST", "auth/v1/signup", body = body.toString(), auth = false)))
     }
 
+    /**
+     * Akun otomatis (anonim di sisi server, tapi bernama sesuai nama dari personalisasi), jadi pengguna
+     * tidak perlu daftar atau memasukkan apa pun. Butuh "Allow anonymous sign-ins" aktif di Supabase.
+     */
+    suspend fun ensureAccount(name: String) {
+        if (!configured || userId != null) return
+        val body = JSONObject().put("data", JSONObject().put("display_name", name.take(30)))
+        store(JSONObject(call("POST", "auth/v1/signup", body = body.toString(), auth = false)))
+    }
+
     suspend fun signIn(email: String, password: String) {
         val body = JSONObject().put("email", email).put("password", password)
         store(JSONObject(call("POST", "auth/v1/token", mapOf("grant_type" to "password"), body.toString(), auth = false)))
+    }
+
+    /** Menyamakan nama profil di server dengan nama yang dipilih pengguna. */
+    suspend fun updateName(name: String) {
+        val id = userId ?: return
+        call("PATCH", "rest/v1/profiles", mapOf("id" to "eq.$id"), JSONObject().put("display_name", name).toString())
     }
 
     fun signOut() {
@@ -95,6 +120,28 @@ object Social {
         )
     }
 
+    /** Jumlah pemberi nilai untuk tiap angka 0-10. */
+    suspend fun ratingBoard(key: String): Map<Int, Int> {
+        val rows = JSONArray(call("POST", "rest/v1/rpc/rating_board", body = JSONObject().put("p_key", key).toString()))
+        return (0 until rows.length()).map { rows.getJSONObject(it) }.associate { it.getInt("score") to it.getInt("total") }
+    }
+
+    /** Nilai yang diberikan para penulis ulasan. */
+    suspend fun scoresOf(key: String, users: Collection<String>): Map<String, Int> {
+        if (users.isEmpty()) return emptyMap()
+        val playlist = key.startsWith("pl:")
+        val rows = JSONArray(
+            call(
+                "GET", if (playlist) "rest/v1/playlist_ratings" else "rest/v1/ratings", mapOf(
+                    "select" to "user_id,score",
+                    (if (playlist) "playlist_id" else "song_id") to "eq.${key.removePrefix("pl:")}",
+                    "user_id" to "in.(${users.joinToString(",")})"
+                )
+            )
+        )
+        return (0 until rows.length()).map { rows.getJSONObject(it) }.associate { it.getString("user_id") to it.getInt("score") }
+    }
+
     suspend fun comments(song: String): List<Comment> {
         // Ambil 200 terbaru, lalu tampilkan dari yang lama.
         val rows = JSONArray(
@@ -122,6 +169,118 @@ object Social {
 
     suspend fun deleteComment(id: Long) {
         call("DELETE", "rest/v1/comments", mapOf("id" to "eq.$id"))
+    }
+
+    // ---------- Grup ----------
+
+    suspend fun groups(): List<Group> {
+        val rows = JSONArray(call("GET", "rest/v1/chat_groups",
+            mapOf("select" to "id,name,owner,group_members(count)", "order" to "id.desc", "limit" to "100")))
+        return (0 until rows.length()).map {
+            val o = rows.getJSONObject(it)
+            Group(o.getLong("id"), o.getString("name"), o.getString("owner") == userId,
+                o.optJSONArray("group_members")?.optJSONObject(0)?.optInt("count") ?: 0)
+        }
+    }
+
+    suspend fun createGroup(name: String, members: Collection<String>): Long {
+        val body = JSONObject().put("p_name", name).put("p_members", JSONArray(members.toList()))
+        return call("POST", "rest/v1/rpc/create_group", body = body.toString()).trim().toLong()
+    }
+
+    suspend fun groupMembers(id: Long): List<Person> {
+        val rows = JSONArray(call("GET", "rest/v1/group_members",
+            mapOf("select" to "user_id,profiles(display_name)", "group_id" to "eq.$id")))
+        return (0 until rows.length()).map {
+            val o = rows.getJSONObject(it)
+            Person(o.getString("user_id"), o.optJSONObject("profiles")?.str("display_name") ?: "Pengguna")
+        }
+    }
+
+    suspend fun addGroupMember(group: Long, user: String) {
+        call("POST", "rest/v1/rpc/add_group_member",
+            body = JSONObject().put("p_group", group).put("p_user", user).toString())
+    }
+
+    suspend fun leaveGroup(id: Long) {
+        call("DELETE", "rest/v1/group_members", mapOf("group_id" to "eq.$id", "user_id" to "eq.$userId"))
+    }
+
+    /** after = 0: 100 pesan terbaru; selain itu hanya pesan yang lebih baru dari id tersebut. */
+    suspend fun groupMessages(id: Long, after: Long): List<GroupMsg> {
+        val query = mutableMapOf("select" to "id,sender,body,profiles(display_name)", "group_id" to "eq.$id", "limit" to "100")
+        if (after == 0L) query["order"] = "id.desc" else { query["id"] = "gt.$after"; query["order"] = "id.asc" }
+        val rows = JSONArray(call("GET", "rest/v1/group_messages", query))
+        val list = (0 until rows.length()).map {
+            val o = rows.getJSONObject(it)
+            GroupMsg(o.getLong("id"), o.getString("sender") == userId,
+                o.optJSONObject("profiles")?.str("display_name") ?: "Pengguna", o.getString("body"))
+        }
+        return if (after == 0L) list.reversed() else list
+    }
+
+    suspend fun sendGroup(id: Long, text: String) {
+        call("POST", "rest/v1/group_messages", body = JSONObject().put("group_id", id).put("body", text).toString())
+    }
+
+    // ---------- Dengar bersama ----------
+
+    suspend fun createRoom(): String =
+        JSONArray(call("POST", "rest/v1/rpc/create_room", body = "{}")).getJSONObject(0).getString("code")
+
+    suspend fun roomUpdate(code: String, item: androidx.media3.common.MediaItem, playing: Boolean, positionMs: Long) {
+        val m = item.mediaMetadata
+        val body = JSONObject().put("p_code", code).put("p_song_id", item.mediaId)
+            .put("p_title", m.title?.toString() ?: "").put("p_artist", m.artist?.toString() ?: "")
+            .put("p_art", m.artworkUri?.toString() ?: "").put("p_playing", playing).put("p_pos", positionMs)
+        call("POST", "rest/v1/rpc/room_update", body = body.toString())
+    }
+
+    suspend fun roomState(code: String): Room? {
+        val rows = JSONArray(call("POST", "rest/v1/rpc/room_state", body = JSONObject().put("p_code", code).toString()))
+        if (rows.length() == 0) return null
+        val o = rows.getJSONObject(0)
+        return Room(o.optString("host_name"), o.str("song_id"), o.str("title"), o.str("artist"), o.str("art"),
+            o.optBoolean("playing"), o.optLong("position_ms"), o.optLong("age_ms"))
+    }
+
+    suspend fun roomClose(code: String) {
+        call("POST", "rest/v1/rpc/room_close", body = JSONObject().put("p_code", code).toString())
+    }
+
+    suspend fun roomSend(code: String, text: String) {
+        call("POST", "rest/v1/rpc/room_chat_send", body = JSONObject().put("p_code", code).put("p_body", text).toString())
+    }
+
+    suspend fun roomChat(code: String, after: Long): List<GroupMsg> {
+        val rows = JSONArray(call("POST", "rest/v1/rpc/room_chat_get",
+            body = JSONObject().put("p_code", code).put("p_after", after).toString()))
+        return (0 until rows.length()).map {
+            val o = rows.getJSONObject(it)
+            GroupMsg(o.getLong("id"), o.getString("sender") == userId, o.optString("name", "Pengguna"), o.getString("body"))
+        }
+    }
+
+    /** Hapus nilai milik sendiri (lagu/album/mix, atau playlist dengan awalan "pl:"). */
+    suspend fun unrate(key: String) {
+        if (key.startsWith("pl:")) call("DELETE", "rest/v1/playlist_ratings",
+            mapOf("playlist_id" to "eq.${key.removePrefix("pl:")}", "user_id" to "eq.$userId"))
+        else call("DELETE", "rest/v1/ratings", mapOf("song_id" to "eq.$key", "user_id" to "eq.$userId"))
+    }
+
+    /** Jumlah "membantu" tiap komentar dan apakah saya sudah menekannya. Butuh supabase/tahap14.sql. */
+    suspend fun likes(key: String): Map<Long, Pair<Int, Boolean>> {
+        val rows = JSONArray(call("POST", "rest/v1/rpc/comment_like_counts", body = JSONObject().put("p_key", key).toString()))
+        return (0 until rows.length()).map { rows.getJSONObject(it) }
+            .associate { it.getLong("comment_id") to (it.getInt("total") to it.getBoolean("mine")) }
+    }
+
+    suspend fun like(commentId: Long) {
+        call("POST", "rest/v1/comment_likes", body = JSONObject().put("comment_id", commentId).toString())
+    }
+
+    suspend fun unlike(commentId: Long) {
+        call("DELETE", "rest/v1/comment_likes", mapOf("comment_id" to "eq.$commentId", "user_id" to "eq.$userId"))
     }
 
     suspend fun searchUsers(query: String): List<Person> {
@@ -273,6 +432,16 @@ object Social {
     /** kind: top_month, top_all, atau recent. Hanya lagu YouTube Music. */
     suspend fun autoPlaylist(kind: String): List<androidx.media3.common.MediaItem> {
         val rows = JSONArray(call("POST", "rest/v1/rpc/auto_playlist", body = JSONObject().put("p_kind", kind).toString()))
+        val items = JSONArray()
+        for (i in 0 until rows.length()) {
+            val o = rows.getJSONObject(i)
+            items.put(JSONObject().put("id", o.getString("song_id")).put("title", o.opt("title")).put("artist", o.opt("artist")))
+        }
+        return Library.decode(items)
+    }
+
+    suspend fun popular(days: Int): List<androidx.media3.common.MediaItem> {
+        val rows = JSONArray(call("POST", "rest/v1/rpc/popular_songs", body = JSONObject().put("p_days", days).toString()))
         val items = JSONArray()
         for (i in 0 until rows.length()) {
             val o = rows.getJSONObject(i)

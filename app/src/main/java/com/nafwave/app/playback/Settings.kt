@@ -2,6 +2,9 @@ package com.nafwave.app.playback
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.media.audiofx.BassBoost
+import android.media.audiofx.LoudnessEnhancer
+import android.media.audiofx.Virtualizer
 import android.media.audiofx.Equalizer
 import android.os.Handler
 import android.os.Looper
@@ -14,8 +17,8 @@ import androidx.compose.runtime.setValue
 object Settings {
     private var prefs: SharedPreferences? = null
 
-    /** 0 = otomatis, -1 = tertinggi, selain itu target Hz. */
-    var refreshRate by mutableIntStateOf(0)
+    /** 0 = otomatis, -1 = tertinggi, selain itu target Hz. Bawaan 120 sejak aplikasi dipasang. */
+    var refreshRate by mutableIntStateOf(120)
         private set
     var livingEdges by mutableStateOf(true)
         private set
@@ -29,6 +32,68 @@ object Settings {
     var bandLevels by mutableStateOf<List<Int>>(emptyList())
         private set
 
+    var bassStrength by mutableIntStateOf(0)
+        private set
+    private var bass: BassBoost? = null
+
+    /** Surround/spasial (0..1000) dan penguat volume (milibel, 0..1500). */
+    var virtStrength by mutableIntStateOf(0)
+        private set
+    var loudness by mutableIntStateOf(0)
+        private set
+    private var virt: Virtualizer? = null
+    private var loud: LoudnessEnhancer? = null
+
+    fun updateVirtualizer(value: Int) {
+        virtStrength = value
+        runCatching {
+            if (virt?.strengthSupported == true) virt?.setStrength(value.toShort())
+            virt?.enabled = eqEnabled && value > 0
+        }
+        prefs?.edit()?.putInt("virt", value)?.apply()
+    }
+
+    fun updateLoudness(value: Int) {
+        loudness = value
+        runCatching { loud?.setTargetGain(value); loud?.enabled = eqEnabled && value > 0 }
+        prefs?.edit()?.putInt("loud", value)?.apply()
+    }
+
+    var lyricStyle by mutableIntStateOf(0)
+        private set
+    var lyricSize by mutableIntStateOf(24)
+        private set
+    var lyricLeft by mutableStateOf(false)
+        private set
+    /** Positif = lirik dimajukan (milidetik). */
+    var lyricOffset by mutableIntStateOf(0)
+        private set
+
+    fun updateLyrics(style: Int = lyricStyle, size: Int = lyricSize, left: Boolean = lyricLeft, offset: Int = lyricOffset) {
+        lyricStyle = style
+        lyricSize = size
+        lyricLeft = left
+        lyricOffset = offset
+        prefs?.edit()?.putInt("lyricStyle", style)?.putInt("lyricSize", size)
+            ?.putBoolean("lyricLeft", left)?.putInt("lyricOffset", offset)?.apply()
+    }
+
+    fun updateBass(value: Int) {
+        bassStrength = value
+        runCatching { bass?.setStrength(value.toShort()); bass?.enabled = eqEnabled && value > 0 }
+        prefs?.edit()?.putInt("bass", value)?.apply()
+    }
+
+    /** [gain] menerima frekuensi pita (Hz) dan mengembalikan penguatan dalam milibel. */
+    fun applyPreset(gain: (Int) -> Int) {
+        val eq = equalizer ?: return
+        val range = eq.bandLevelRange
+        enableEqualizer(true)
+        repeat(bandLevels.size) { i ->
+            setBand(i, gain(eq.getCenterFreq(i.toShort()) / 1000).coerceIn(range[0].toInt(), range[1].toInt()))
+        }
+    }
+
     var sleepMinutes by mutableIntStateOf(0)
         private set
     private val handler = Handler(Looper.getMainLooper())
@@ -39,10 +104,17 @@ object Settings {
         if (prefs != null) return
         val p = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
         prefs = p
-        refreshRate = p.getInt("refresh", 0)
+        refreshRate = p.getInt("refresh", 120)
         livingEdges = p.getBoolean("edges", true)
         fpsMeter = p.getBoolean("fpsMeter", false)
         eqEnabled = p.getBoolean("eq", false)
+        bassStrength = p.getInt("bass", 0)
+        virtStrength = p.getInt("virt", 0)
+        loudness = p.getInt("loud", 0)
+        lyricStyle = p.getInt("lyricStyle", 0)
+        lyricSize = p.getInt("lyricSize", 24)
+        lyricLeft = p.getBoolean("lyricLeft", false)
+        lyricOffset = p.getInt("lyricOffset", 0)
     }
 
     fun updateRefreshRate(value: Int) {
@@ -70,16 +142,29 @@ object Settings {
         bandLevels = (0 until eq.numberOfBands).map { eq.getBandLevel(it.toShort()).toInt() }
         eq.enabled = eqEnabled
         equalizer = eq
+        bass = runCatching { BassBoost(0, sessionId) }.getOrNull()
+        updateBass(bassStrength)
+        virt = runCatching { Virtualizer(0, sessionId) }.getOrNull()
+        loud = runCatching { LoudnessEnhancer(sessionId) }.getOrNull()
+        updateVirtualizer(virtStrength)
+        updateLoudness(loudness)
     }
 
     fun releaseEqualizer() {
         equalizer?.release()
         equalizer = null
+        bass?.release()
+        bass = null
+        runCatching { virt?.release(); loud?.release() }
+        virt = null
+        loud = null
     }
 
     fun enableEqualizer(value: Boolean) {
         eqEnabled = value
         equalizer?.enabled = value
+        runCatching { bass?.enabled = value && bassStrength > 0 }
+        runCatching { virt?.enabled = value && virtStrength > 0; loud?.enabled = value && loudness > 0 }
         prefs?.edit()?.putBoolean("eq", value)?.apply()
     }
 

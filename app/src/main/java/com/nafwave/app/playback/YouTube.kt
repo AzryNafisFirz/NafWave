@@ -16,9 +16,12 @@ import org.schabi.newpipe.extractor.downloader.Request
 import org.schabi.newpipe.extractor.downloader.Response
 import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
+import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
+
+data class Album(val url: String, val name: String, val artist: String, val image: String?)
 
 object YouTube {
     const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0"
@@ -46,6 +49,32 @@ object YouTube {
                 .build()
         }
     }
+
+    suspend fun albums(query: String): List<Album> = withContext(Dispatchers.IO) {
+        val extractor = service.getSearchExtractor(query, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_ALBUMS), "")
+        extractor.fetchPage()
+        extractor.initialPage.items.filterIsInstance<PlaylistInfoItem>().distinctBy { it.url }.map {
+            Album(it.url, it.name, it.uploaderName.orEmpty(), it.thumbnails.lastOrNull()?.url)
+        }
+    }
+
+    suspend fun albumSongs(url: String): List<MediaItem> = withContext(Dispatchers.IO) {
+        val extractor = service.getPlaylistExtractor(url)
+        extractor.fetchPage()
+        extractor.initialPage.items.filterIsInstance<StreamInfoItem>().distinctBy { it.url }.map { it.toMedia() }
+    }
+
+    private fun StreamInfoItem.toMedia() = MediaItem.Builder()
+        .setMediaId(url)
+        .setUri(url)
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setTitle(name)
+                .setArtist(uploaderName)
+                .setArtworkUri(thumbnails.lastOrNull()?.url?.let(Uri::parse))
+                .build()
+        )
+        .build()
 
     /** Blocking. URL audio YouTube kedaluwarsa, jadi hanya disimpan 1 jam. */
     fun audioUrl(watchUrl: String): String {

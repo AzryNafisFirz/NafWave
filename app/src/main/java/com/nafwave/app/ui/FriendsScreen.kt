@@ -29,9 +29,12 @@ import com.nafwave.app.playback.Social
 import kotlinx.coroutines.delay
 
 @Composable
-fun FriendsScreen(onChat: (Person) -> Unit, onProfile: (Person) -> Unit, onPlaylist: (com.nafwave.app.playback.PlaylistInfo) -> Unit) {
+fun FriendsScreen(
+    onChat: (Person) -> Unit, onProfile: (Person) -> Unit, onPlaylist: (com.nafwave.app.playback.PlaylistInfo) -> Unit,
+    onTogether: () -> Unit = {}, onGroups: () -> Unit = {}
+) {
     if (!Social.configured) return Notice("Server belum diatur di build ini.")
-    if (Social.userId == null) return Notice("Masuk dulu lewat tab Setelan.")
+    if (Social.userId == null) return Notice("Menyiapkan akunmu… pastikan internet aktif.")
 
     val scope = rememberCoroutineScope()
     val task = remember { Task(scope) }
@@ -51,6 +54,10 @@ fun FriendsScreen(onChat: (Person) -> Unit, onProfile: (Person) -> Unit, onPlayl
         item {
             OutlinedButton(onClick = { onProfile(Person(Social.userId!!, "Profilku")) }, Modifier.fillMaxWidth()) {
                 Text("Profilku")
+            }
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onTogether, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink)) { Text("Dengar bersama") }
+                Button(onClick = onGroups, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink)) { Text("Grup") }
             }
             OutlinedTextField(
                 query, { query = it.take(30); searched = false }, Modifier.fillMaxWidth(), singleLine = true,

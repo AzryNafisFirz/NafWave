@@ -1,10 +1,14 @@
 package com.nafwave.app.ui
 
+import com.nafwave.app.playback.Taste
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -69,6 +73,8 @@ fun NafWaveApp() {
     var profile by remember { mutableStateOf<Person?>(null) }
     var publicPlaylist by remember { mutableStateOf<PlaylistInfo?>(null) }
     var chat by remember { mutableStateOf<Person?>(null) }
+    var together by remember { mutableStateOf(false) }
+    var groupsOpen by remember { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     val search = remember { SearchState() }
     var songs by remember { mutableStateOf<List<MediaItem>?>(null) }
@@ -88,19 +94,29 @@ fun NafWaveApp() {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().hazeSource(haze).livingEdges().statusBarsPadding()) {
-            Header(tab.title)
-            when (tab) {
-                Tab.Home -> LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 200.dp)) {
-                    item {
-                        Text("Terakhir diputar", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Snow,
-                            modifier = Modifier.padding(vertical = 12.dp))
-                    }
-                    songList(Library.history.take(20), player, "Belum ada. Mulai dari tab Cari atau Koleksi.")
+            AnimatedContent(
+                if (tab == Tab.Home && Taste.name.isNotBlank()) "Halo, ${Taste.name}" else tab.title,
+                transitionSpec = { (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 3 }).togetherWith(fadeOut(tween(120))) },
+                label = "header"
+            ) { Header(it) }
+            AnimatedContent(
+                targetState = tab,
+                modifier = Modifier.weight(1f),
+                transitionSpec = {
+                    val dir = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                    (fadeIn(tween(260)) + slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { it / 8 * dir })
+                        .togetherWith(fadeOut(tween(160)) + slideOutHorizontally(tween(260)) { -it / 10 * dir })
+                },
+                label = "tab"
+            ) { t ->
+                when (t) {
+                    Tab.Home -> HomeScreen(player)
+                    Tab.Library -> LibraryScreen(player, songs, granted, request)
+                    Tab.Search -> SearchScreen(search, player)
+                    Tab.Friends -> FriendsScreen(onChat = { chat = it }, onProfile = { profile = it }, onPlaylist = { publicPlaylist = it },
+                        onTogether = { together = true }, onGroups = { groupsOpen = true })
+                    Tab.Settings -> SettingsScreen()
                 }
-                Tab.Library -> LibraryScreen(player, songs, granted, request)
-                Tab.Search -> SearchScreen(search, player)
-                Tab.Friends -> FriendsScreen(onChat = { chat = it }, onProfile = { profile = it }, onPlaylist = { publicPlaylist = it })
-                Tab.Settings -> SettingsScreen()
             }
         }
         publicPlaylist?.let { PublicPlaylistScreen(it, player) { publicPlaylist = null } }
@@ -110,26 +126,44 @@ fun NafWaveApp() {
         ) {
             if (player.error) Text("Gagal memutar. Cek internet lalu tekan putar lagi.", color = Snow,
                 modifier = Modifier.fillMaxWidth().liquidGlass(haze, RoundedCornerShape(20.dp)).padding(12.dp))
-            player.current?.let { MiniPlayer(it, player, haze) { expanded = true } }
+            val mini = player.current
+            AnimatedVisibility(
+                visible = mini != null,
+                enter = slideInVertically(spring(.7f, 300f)) { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut()
+            ) { if (mini != null) MiniPlayer(mini, player, haze) { expanded = true } }
             Row(Modifier.fillMaxWidth().liquidGlass(haze, RoundedCornerShape(32.dp)).padding(8.dp)) {
                 Tab.entries.forEach { t ->
-                    val color = if (t == tab) Green else Muted
+                    val selected = t == tab
+                    val color by animateColorAsState(if (selected) Green else Muted, tween(250), label = "navColor")
+                    val bg by animateColorAsState(if (selected) Green.copy(.16f) else Green.copy(0f), tween(300), label = "navBg")
+                    val lift by animateFloatAsState(if (selected) 1.18f else 1f, spring(.4f, 500f), label = "navLift")
                     Column(
-                        Modifier.weight(1f).clip(CircleShape)
-                            .background(if (t == tab) Green.copy(.14f) else Green.copy(0f))
-                            .clickable { tab = t }.padding(vertical = 6.dp),
+                        Modifier.weight(1f).clip(CircleShape).background(bg)
+                            .bounceClick { tab = t }.padding(vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(t.icon, null, tint = color)
+                        Icon(t.icon, null, tint = color, modifier = Modifier.graphicsLayer { scaleX = lift; scaleY = lift })
                         Text(t.title, color = color, fontSize = 12.sp, maxLines = 1)
                     }
                 }
             }
         }
         if (Settings.fpsMeter) FpsMeter(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp))
-        if (expanded) player.current?.let { PlayerScreen(it, player) { expanded = false } }
+        val cur = player.current
+        AnimatedVisibility(
+            visible = expanded && cur != null,
+            enter = slideInVertically(tween(380, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(250)),
+            exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200))
+        ) { if (cur != null) PlayerScreen(cur, player) { expanded = false } }
         profile?.let { ProfileScreen(it, onPlaylist = { profile = null; publicPlaylist = it }) { profile = null } }
         chat?.let { ChatScreen(it) { chat = null } }
+        AnimatedVisibility(together, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+            TogetherScreen(player) { together = false }
+        }
+        AnimatedVisibility(groupsOpen, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+            GroupsScreen { groupsOpen = false }
+        }
     }
 }
 
@@ -169,7 +203,7 @@ private fun Titles(item: MediaItem, modifier: Modifier) {
 @Composable
 internal fun SongRow(song: MediaItem, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
+        Modifier.fillMaxWidth().bounceClick(onClick = onClick).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Cover(song)
@@ -181,7 +215,7 @@ internal fun SongRow(song: MediaItem, onClick: () -> Unit) {
 private fun MiniPlayer(item: MediaItem, player: PlayerState, haze: HazeState, onOpen: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().liquidGlass(haze, RoundedCornerShape(28.dp))
-            .clickable(onClick = onOpen).padding(10.dp),
+            .bounceClick(onClick = onOpen).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Cover(item)
