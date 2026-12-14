@@ -9,6 +9,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -82,7 +87,7 @@ fun MyAvatar(name: String, size: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-private enum class ProfileTab(val title: String) { PLAYLIST("Playlist"), LIKED("Disukai"), BADGE("Badge"), RECAP("Recap") }
+private enum class ProfileTab(val title: String) { OVERVIEW("Ringkasan"), PLAYLIST("Playlist"), LIKED("Disukai"), BADGE("Badge"), RECAP("Recap") }
 
 @Composable
 fun ProfileScreen(
@@ -99,7 +104,7 @@ fun ProfileScreen(
     var progress by remember { mutableStateOf<Progress?>(null) }
     var shared by remember { mutableStateOf<List<PlaylistInfo>>(emptyList()) }
     var editing by remember { mutableStateOf(false) }
-    var tab by remember { mutableStateOf(ProfileTab.PLAYLIST) }
+    var tab by remember { mutableStateOf(if (mine) ProfileTab.OVERVIEW else ProfileTab.PLAYLIST) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch { MyProfile.savePhoto(context, uri) }
     }
@@ -113,18 +118,20 @@ fun ProfileScreen(
         Modifier.fillMaxSize().livingEdges().driftingDots().pointerInput(Unit) { detectTapGestures {} }
             .statusBarsPadding().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState())
     ) {
-        // Spanduk dengan avatar menimpa tepi bawahnya (gaya kanal video).
-        Box(Modifier.fillMaxWidth().height(170.dp)) {
-            Box(
-                Modifier.fillMaxWidth().height(120.dp).padding(horizontal = 12.dp).clip(RoundedCornerShape(28.dp))
-                    .background(Brush.linearGradient(listOf(Green, Blue, Violet))).driftingDots()
-            )
+        // Hero aurora lembut (bukan spanduk neon): cahaya hijau-biru memudar ke latar, avatar besar di tengah.
+        Box(
+            Modifier.fillMaxWidth().height(200.dp).drawBehind {
+                drawRect(Brush.verticalGradient(listOf(Green.copy(.26f), Blue.copy(.14f), Color.Transparent)))
+                val c = Offset(size.width * .85f, size.height * .15f)
+                drawCircle(Brush.radialGradient(listOf(Violet.copy(.26f), Color.Transparent), c, size.width * .6f), size.width * .6f, c)
+            }
+        ) {
             Box(Modifier.padding(start = 20.dp, top = 8.dp)) { GlassBackButton(onClose) }
             val ring = Modifier.align(Alignment.BottomCenter).clip(CircleShape)
                 .background(Brush.sweepGradient(listOf(Green, Blue, Violet, Green))).padding(3.dp)
                 .clip(CircleShape).background(Ink).padding(3.dp)
             Box(if (mine) ring.clickable { pick.launch("image/*") } else ring) {
-                if (mine) MyAvatar(name, 96.dp) else Avatar(name, 96.dp)
+                if (mine) MyAvatar(name, 112.dp) else Avatar(name, 112.dp)
             }
         }
         Column(
@@ -137,7 +144,10 @@ fun ProfileScreen(
             if (mine && MyProfile.bio.isNotBlank()) Text(MyProfile.bio, color = Snow.copy(.85f), fontSize = 14.sp)
 
             // Deretan angka besar (gaya profil video pendek).
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+            Row(
+                Modifier.fillMaxWidth().glass(24.dp, elevation = 0.dp, sheen = false).padding(vertical = 16.dp),
+                Arrangement.SpaceEvenly
+            ) {
                 Number(stats?.friends, "Teman")
                 Number(stats?.plays, "Diputar")
                 Number(stats?.ratings, "Rating")
@@ -167,12 +177,13 @@ fun ProfileScreen(
             task.message?.let { Text(it, color = Green) }
 
             val tabs = if (mine) ProfileTab.entries else listOf(ProfileTab.PLAYLIST, ProfileTab.BADGE)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 tabs.forEach { t -> GlassChip(t.title, tab == t, Green) { tab = t } }
             }
             AnimatedContent(tab, label = "profileTab") { shown ->
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     when (shown) {
+                        ProfileTab.OVERVIEW -> Overview(player, stats?.streak ?: 0)
                         ProfileTab.PLAYLIST -> {
                             if (mine) Library.playlists.forEach { (title, songs) ->
                                 SongLine(title, "${songs.size} lagu di HP ini") { if (songs.isNotEmpty()) player.play(songs, 0) }
@@ -216,5 +227,37 @@ private fun SongLine(title: String, sub: String, onClick: () -> Unit) {
     ) {
         Text(title, color = Snow, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(sub, color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun Overview(player: PlayerState, streak: Int) {
+    val history = Library.history
+    val artists = remember(history) {
+        history.mapNotNull { it.mediaMetadata.artist?.toString()?.takeIf { a -> a.isNotBlank() } }
+            .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(8)
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        StreakCard(streak)
+        player.current?.let { song ->
+            GlassSectionTitle("Sedang didengar")
+            SongRow(song) { player.play(listOf(song), 0) }
+        }
+        if (artists.isNotEmpty()) {
+            GlassSectionTitle("Artis teratas")
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(artists.size) { i ->
+                    Column(Modifier.width(76.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Avatar(artists[i].key, 68.dp)
+                        Text(artists[i].key, color = Snow, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+            }
+        }
+        if (history.isNotEmpty()) {
+            GlassSectionTitle("Baru diputar")
+            history.take(5).forEachIndexed { i, s -> SongRow(s) { player.play(history, i) } }
+        } else EmptyHint("Putar beberapa lagu, ringkasan seleramu muncul di sini.")
     }
 }

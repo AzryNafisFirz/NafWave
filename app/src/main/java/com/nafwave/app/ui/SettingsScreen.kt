@@ -132,9 +132,9 @@ private fun ModeHero() {
     GlassCard(Modifier.fillMaxWidth(), corner = 32.dp, glow = accent, dots = true, padding = PaddingValues(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(accent, Blue))),
+                Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(accent.copy(.30f), Blue.copy(.12f)))),
                 Alignment.Center
-            ) { Icon(if (saver) NafIcons.Eco else NafIcons.Bolt, null, Modifier.size(28.dp), tint = Ink) }
+            ) { Icon(if (saver) NafIcons.Eco else NafIcons.Bolt, null, Modifier.size(28.dp), tint = accent) }
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 Text("Mode performa", color = Muted, fontSize = 12.sp, letterSpacing = 1.sp)
                 AnimatedContent(
@@ -198,9 +198,9 @@ private fun Title(text: String, icon: ImageVector, a: Color = Green, b: Color = 
     Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(38.dp).glass(13.dp, glow = a, elevation = 8.dp, sheen = false)
-                .background(Brush.linearGradient(listOf(a.copy(.9f), b.copy(.9f)))),
+                .background(Brush.linearGradient(listOf(a.copy(.30f), b.copy(.12f)))),
             Alignment.Center
-        ) { Icon(icon, null, Modifier.size(21.dp), tint = Ink) }
+        ) { Icon(icon, null, Modifier.size(21.dp), tint = a) }
         Text(text, color = Snow, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp))
     }
 }

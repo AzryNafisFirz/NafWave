@@ -160,13 +160,10 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                             if (panel == Panel.LYRICS) NafIcons.CloseFullscreen else NafIcons.OpenInFull,
                             "Ganti tampilan", Modifier.size(width = 55.dp, height = 50.dp), RoundedCornerShape(16.dp)
                         ) { panel = if (panel == Panel.LYRICS) Panel.COVER else Panel.LYRICS }
-                        MenuKey(
-                            Modifier.size(width = 55.dp, height = 50.dp), RoundedCornerShape(16.dp),
-                            items = listOf(
-                                MenuEntry("Gaya lirik") { sheet = 2; panel = Panel.LYRICS },
-                                MenuEntry(if (liked) "Hapus dari favorit" else "Tambah ke favorit") { Library.toggleFavorite(item) }
-                            )
-                        )
+                        Key(
+                            NafIcons.Favorite, if (liked) "Hapus dari favorit" else "Tambah ke favorit",
+                            Modifier.size(width = 55.dp, height = 50.dp), RoundedCornerShape(16.dp), active = liked
+                        ) { Library.toggleFavorite(item) }
                     }
                     WaveSeekBar({ position.longValue }, duration, player.playing) { player.controller?.seekTo(it) }
                     Row(
@@ -342,9 +339,7 @@ private fun PlayPill(playing: Boolean, height: Dp, modifier: Modifier, onClick: 
     ) {
         AnimatedContent(playing, label = "play") { on ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (on) NafIcons.Pause else NafIcons.PlayArrow, null, Modifier.size(34.dp), tint = Ink)
-                Spacer(Modifier.width(4.dp))
-                Text(if (on) "Jeda" else "Putar", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Icon(if (on) NafIcons.Pause else NafIcons.PlayArrow, if (on) "Jeda" else "Putar", Modifier.size(46.dp), tint = Ink)
             }
         }
     }

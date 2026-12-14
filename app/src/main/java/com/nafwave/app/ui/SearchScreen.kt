@@ -28,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
@@ -50,7 +51,11 @@ private val categories = listOf(
     Category("Rock", NafIcons.Bolt, Color(0xFFFF6F7D), Violet),
     Category("Santai", NafIcons.Spa, Lime, Green),
     Category("Fokus Belajar", NafIcons.School, Blue, Violet),
-    Category("Lagu Tidur", NafIcons.Bedtime, Blue, Green)
+    Category("Lagu Tidur", NafIcons.Bedtime, Blue, Green),
+    Category("Indie", NafIcons.Star, Sky, Violet),
+    Category("Akustik", NafIcons.Spa, Amber, Lime),
+    Category("Galau", NafIcons.Bedtime, Violet, Coral),
+    Category("Olahraga", NafIcons.Bolt, Coral, Amber)
 )
 
 /** Petak kategori: muncul berurutan, ikon miring besar, membal saat ditekan. */
@@ -71,6 +76,9 @@ private fun Categories(recent: List<String>, onPick: (String) -> Unit) {
                 }
             }
         }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Text("Jelajahi semua", color = Snow, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+        }
         itemsIndexed(categories) { i, c ->
             val appear = remember { Animatable(0f) }
             LaunchedEffect(Unit) { appear.animateTo(1f, tween(320, delayMillis = i * 45)) }
@@ -78,12 +86,12 @@ private fun Categories(recent: List<String>, onPick: (String) -> Unit) {
                 Modifier.graphicsLayer { alpha = appear.value; val k = .85f + .15f * appear.value; scaleX = k; scaleY = k }
                     .jelly(24.dp) { onPick(c.name) }.height(104.dp)
                     .glass(24.dp, glow = c.from, elevation = 10.dp)
-                    .background(Brush.linearGradient(listOf(c.from.copy(.88f), c.to.copy(.88f))))
+                    .background(Brush.linearGradient(listOf(c.from.copy(.34f), c.to.copy(.12f))))
                     .dotPattern()
             ) {
                 Icon(c.icon, null, Modifier.align(Alignment.TopEnd).offset(10.dp, (-6).dp).size(76.dp)
-                    .graphicsLayer { rotationZ = 18f + 4f * sin(bob + i); translationY = 5.dp.toPx() * sin(bob * 1f + i * 1.3f) }, tint = Color.White.copy(.45f))
-                Text(c.name, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
+                    .graphicsLayer { rotationZ = 18f + 4f * sin(bob + i); translationY = 5.dp.toPx() * sin(bob * 1f + i * 1.3f) }, tint = c.from.copy(.55f))
+                Text(c.name, color = Snow, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.align(Alignment.BottomStart).padding(14.dp))
             }
         }
@@ -168,8 +176,37 @@ fun SearchScreen(state: SearchState, player: PlayerState) {
             when {
                 state.loading -> item { LoadingDots() }
                 state.results.isEmpty() -> item { GlassCard(Modifier.fillMaxWidth(), dots = true) { Text(state.message, color = Muted) } }
-                else -> itemsIndexed(state.results, key = { _, s -> s.mediaId }) { i, song ->
-                    SongRow(song) { player.play(state.results, i) }
+                else -> {
+                    val top = state.results.first()
+                    item(key = "top-result") {
+                        Text("Hasil teratas", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+                        Row(
+                            Modifier.fillMaxWidth().jelly(24.dp) { player.play(state.results, 0) }
+                                .glass(24.dp, glow = Green, elevation = 8.dp, sheen = false)
+                                .background(Brush.linearGradient(listOf(Green.copy(.22f), Blue.copy(.10f)))).padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ArtImage(top.mediaMetadata.artworkUri, null, Modifier.size(88.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
+                            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                                Text(top.mediaMetadata.title?.toString().orEmpty(), color = Snow, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+                                Text(top.mediaMetadata.artist?.toString().orEmpty(), color = Muted, fontSize = 14.sp, maxLines = 1)
+                            }
+                            Box(Modifier.size(46.dp).clip(CircleShape).background(Green), Alignment.Center) { Icon(NafIcons.PlayArrow, "Putar", tint = Ink) }
+                        }
+                    }
+                    val artistNames = state.results.mapNotNull { it.mediaMetadata.artist?.toString()?.takeIf { n -> n.isNotBlank() } }.distinct().take(5)
+                    if (artistNames.size >= 2) item(key = "artists") {
+                        Text("Artis", color = Snow, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
+                            items(artistNames.size) { k -> GlassChip(artistNames[k], false, Blue) { state.query = artistNames[k]; search() } }
+                        }
+                    }
+                    item(key = "songs-title") {
+                        Text("Lagu", color = Snow, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                    }
+                    itemsIndexed(state.results.drop(1), key = { _, s -> s.mediaId }) { i, song ->
+                        SongRow(song) { player.play(state.results, i + 1) }
+                    }
                 }
             }
         }

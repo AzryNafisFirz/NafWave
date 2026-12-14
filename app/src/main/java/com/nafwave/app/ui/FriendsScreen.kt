@@ -102,7 +102,16 @@ fun FriendsScreen(
             }
         }
         item { SectionTitle("Teman (${friends.size})") }
-        if (friends.isEmpty()) item { EmptyHint("Belum ada teman. Cari nama pengguna di atas.") }
+        if (friends.isEmpty()) item {
+            GlassCard(Modifier.fillMaxWidth().padding(vertical = 6.dp), corner = 24.dp, glow = Blue, dots = true, padding = PaddingValues(20.dp)) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(NafIcons.People, null, Modifier.size(40.dp), tint = Green)
+                    Text("Musik lebih seru bareng teman", color = Snow, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                    Text("Cari nama pengguna temanmu di atas, lalu dengar bersama dan saling beri rating.", color = Muted, fontSize = 13.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
         items(friends, key = { "f" + it.id }) { f ->
             PersonRow(f.person.name, onClick = { onChat(f.person) }) {
                 GlassMini("Profil") { onProfile(f.person) }
@@ -264,16 +273,34 @@ internal fun RecapSection() {
         if (error == null) Text("Memuat...", color = Muted)
     } else if (r.plays == 0) {
         EmptyHint("Belum ada lagu yang didengar di periode ini.")
-    } else GlassCard(Modifier.fillMaxWidth(), glow = Violet, dots = true) {
-        Text("${r.plays} putaran · ${r.songs} lagu · ${r.days} hari aktif", color = Snow)
-        Text("Lagu teratas", color = Muted, fontSize = 13.sp)
+    } else {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CountStat(r.plays, "Putaran", NafIcons.PlayArrow, Green, Modifier.weight(1f))
+            CountStat(r.songs, "Lagu", NafIcons.MusicNote, Blue, Modifier.weight(1f))
+            CountStat(r.days, "Hari aktif", NafIcons.LocalFireDepartment, Amber, Modifier.weight(1f))
+        }
+        if (r.topSongs.isNotEmpty()) GlassSectionTitle("Lagu teratas", Green)
         r.topSongs.forEachIndexed { i, s ->
-            Text("${i + 1}. ${s.label}${s.sub?.let { " – $it" } ?: ""} (${s.n}x)", color = Snow, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            RankRow(i + 1, s.label, s.sub, s.n)
         }
-        if (r.topArtists.isNotEmpty()) {
-            Text("Artis teratas", color = Muted, fontSize = 13.sp)
-            r.topArtists.forEachIndexed { i, a -> Text("${i + 1}. ${a.label} (${a.n}x)", color = Snow) }
-        }
+        if (r.topArtists.isNotEmpty()) GlassSectionTitle("Artis teratas", Blue)
+        r.topArtists.forEachIndexed { i, a -> RankRow(i + 1, a.label, null, a.n) }
     }
     Spacer(Modifier.height(24.dp))
+}
+
+/** Baris peringkat bernomor ala Wrapped: angka besar di kiri, jumlah putaran di kanan. */
+@Composable
+private fun RankRow(rank: Int, title: String, sub: String?, count: Int) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 3.dp).glass(18.dp, elevation = 0.dp, sheen = false).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("$rank", color = if (rank == 1) Green else Muted, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.width(34.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Snow, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub != null) Text(sub, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Text("${count}x", color = Muted, fontSize = 13.sp)
+    }
 }

@@ -105,9 +105,9 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
                             ) {
                                 Box(
                                     Modifier.size(48.dp).clip(RoundedCornerShape(16.dp))
-                                        .background(Brush.linearGradient(listOf(Violet, Green))).dotPattern(),
+                                        .background(Brush.linearGradient(listOf(Violet.copy(.35f), Green.copy(.18f)))).dotPattern(),
                                     Alignment.Center
-                                ) { Icon(NafIcons.QueueMusic, null, tint = Ink) }
+                                ) { Icon(NafIcons.QueueMusic, null, tint = Green) }
                                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                     Text(name, color = Snow, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                     Text("${list.size} lagu", color = Muted, fontSize = 13.sp)
@@ -117,8 +117,14 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
                         }
                     }
                 }
-                section == "Favorit" -> songList(Library.favorites, player, "Belum ada lagu favorit.")
-                section == "Riwayat" -> songList(Library.history, player, "Belum ada riwayat.")
+                section == "Favorit" -> {
+                    collectionHeader("Lagu favorit", Library.favorites, player)
+                    songList(Library.favorites, player, "Belum ada lagu favorit.")
+                }
+                section == "Riwayat" -> {
+                    collectionHeader("Terakhir diputar", Library.history, player)
+                    songList(Library.history, player, "Belum ada riwayat.")
+                }
                 else -> {
                     downloadsSection(player)
                     item(key = "device-title") { Text("Di perangkat", color = Snow, fontSize = 18.sp, modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)) }
@@ -196,6 +202,25 @@ fun AddToPlaylistDialog(item: MediaItem, onDone: () -> Unit) {
             GlassButton("Batal", accent = Muted, onClick = onDone)
             Spacer(Modifier.width(8.dp))
             GlassButton("Playlist baru") { creating = true }
+        }
+    }
+}
+
+/** Kepala daftar ala "Lagu yang Disukai" Spotify: judul besar, jumlah lagu, tombol Putar dan Acak. */
+private fun androidx.compose.foundation.lazy.LazyListScope.collectionHeader(title: String, list: List<MediaItem>, player: PlayerState) {
+    if (list.isEmpty()) return
+    item(key = "header-$title") {
+        Column(
+            Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp)
+                .glass(24.dp, glow = Green, elevation = 8.dp, sheen = false)
+                .background(Brush.linearGradient(listOf(Green.copy(.24f), Blue.copy(.10f)))).padding(16.dp)
+        ) {
+            Text(title, color = Snow, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Text("${list.size} lagu", color = Muted, fontSize = 13.sp)
+            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GlassButton("Putar") { player.play(list, 0) }
+                GlassButton("Acak", accent = Blue) { player.play(list.shuffled(), 0) }
+            }
         }
     }
 }

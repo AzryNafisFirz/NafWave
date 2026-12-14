@@ -146,6 +146,8 @@ fun HomeScreen(player: PlayerState) {
                 Pill("Segarkan", NafIcons.Refresh, false, Modifier.weight(1.1f), refresh)
             }
         }
+        val quick = (Library.history + Library.favorites).distinctBy { it.mediaId }.take(6)
+        if (quick.size >= 2) item { QuickPicks(quick, player) }
         item { SectionTitle("Untukmu", "Geser kartunya, ketuk untuk memutar") }
         item {
             val you = cache["you"]
@@ -295,15 +297,15 @@ private fun MoodGrid(mixes: List<Mix>, onOpen: (Mix) -> Unit) {
             Box(
                 Modifier.width(164.dp).fillMaxHeight().jelly(22.dp) { onOpen(mix) }
                     .glass(22.dp, glow = from, elevation = 8.dp)
-                    .background(Brush.linearGradient(listOf(from.copy(.86f), to.copy(.86f))))
+                    .background(Brush.linearGradient(listOf(from.copy(.34f), to.copy(.12f))))
                     .dotPattern()
                     .drawBehind {
-                        drawCircle(Color.White.copy(.25f), size.height * .55f, Offset(size.width * .95f, size.height * .1f))
-                        drawCircle(Color.White.copy(.15f), size.height * .35f, Offset(size.width * .7f, size.height))
+                        drawCircle(from.copy(.18f), size.height * .55f, Offset(size.width * .95f, size.height * .1f))
+                        drawCircle(to.copy(.12f), size.height * .35f, Offset(size.width * .7f, size.height))
                     }
                     .padding(14.dp),
                 Alignment.BottomStart
-            ) { Text(mix.name, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2) }
+            ) { Text(mix.name, color = Snow, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2) }
         }
     }
 }
@@ -480,6 +482,32 @@ internal fun CollectionSheet(
                 }
             }
         }
+        }
+    }
+}
+
+/** Pintasan dua kolom ala Spotify: lagu yang paling sering kamu buka, satu ketukan untuk memutar. */
+@Composable
+private fun QuickPicks(songs: List<MediaItem>, player: PlayerState) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        songs.chunked(2).forEachIndexed { row, pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEachIndexed { col, song ->
+                    val active = player.current?.mediaId == song.mediaId
+                    Row(
+                        Modifier.weight(1f).height(56.dp).jelly(16.dp) { player.play(songs, row * 2 + col) }
+                            .glass(16.dp, glow = if (active) Green else Color.Black, elevation = if (active) 6.dp else 0.dp, sheen = false)
+                            .background(if (active) Green.copy(.14f) else Color.Transparent),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ArtImage(song.mediaMetadata.artworkUri, null, Modifier.size(56.dp), contentScale = ContentScale.Crop)
+                        Text(song.mediaMetadata.title?.toString().orEmpty(), color = if (active) Green else Snow, fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 10.dp))
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
     }
 }

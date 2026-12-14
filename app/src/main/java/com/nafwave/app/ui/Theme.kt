@@ -69,7 +69,7 @@ fun NafWaveTheme(content: @Composable () -> Unit) {
  * dibaca saat menggambar, jadi tidak ada recomposition per frame (tetap ringan).
  */
 @Composable
-fun Modifier.livingEdges(background: Color = Ink, strength: Float = .5f, tint: Color? = null): Modifier {
+fun Modifier.livingEdges(background: Color = Ink, strength: Float = .32f, tint: Color? = null): Modifier {
     if (!Settings.livingEdges) return drawBehind { drawRect(background) }
     // Mode hemat: gumpalan cahaya diam, tanpa animasi per frame.
     if (Settings.saver) return drawBehind {

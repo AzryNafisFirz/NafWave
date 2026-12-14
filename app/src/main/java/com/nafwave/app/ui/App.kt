@@ -101,7 +101,7 @@ fun NafWaveApp() {
         Box(Modifier.fillMaxSize().captureTo(glassEnv.backdrop).livingEdges().driftingDots())
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             AnimatedContent(
-                if (tab == Tab.Home && Taste.name.isNotBlank()) "Halo, ${Taste.name}" else tab.title,
+                if (tab == Tab.Home && Taste.name.isNotBlank()) "${greeting()}, ${Taste.name}" else tab.title,
                 transitionSpec = { (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 3 }).togetherWith(fadeOut(tween(120))) },
                 label = "header"
             ) { Header(it) { profile = Person("", "") } }
@@ -255,9 +255,11 @@ private fun MiniPlayer(item: MediaItem, player: PlayerState, haze: HazeState, on
         Row(verticalAlignment = Alignment.CenterVertically) {
             Cover(item)
             Titles(item, Modifier.weight(1f))
-            IconButton(onClick = player::toggle) {
-                Icon(if (player.playing) NafIcons.Pause else NafIcons.PlayArrow, "Putar atau jeda", tint = Snow)
-            }
+            Box(
+                Modifier.padding(horizontal = 4.dp).size(42.dp).bounceClick(onClick = player::toggle)
+                    .clip(CircleShape).background(Green),
+                Alignment.Center
+            ) { Icon(if (player.playing) NafIcons.Pause else NafIcons.PlayArrow, "Putar atau jeda", Modifier.size(26.dp), tint = Ink) }
             IconButton(onClick = player::next) { Icon(NafIcons.SkipNext, "Berikutnya", tint = Snow) }
         }
         MiniWave(
@@ -293,4 +295,12 @@ private fun FpsMeter(modifier: Modifier) {
     }
     Text("$fps fps · layar $hz Hz", color = Green, fontSize = 12.sp,
         modifier = modifier.clip(RoundedCornerShape(10.dp)).background(Ink.copy(alpha = .7f)).padding(horizontal = 8.dp, vertical = 4.dp))
+}
+
+/** Sapaan menurut jam, seperti beranda Spotify. */
+private fun greeting(): String = when (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) {
+    in 4..10 -> "Selamat pagi"
+    in 11..14 -> "Selamat siang"
+    in 15..17 -> "Selamat sore"
+    else -> "Selamat malam"
 }

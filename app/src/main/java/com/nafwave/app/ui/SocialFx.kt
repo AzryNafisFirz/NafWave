@@ -40,18 +40,18 @@ internal fun ActionTile(title: String, sub: String, icon: ImageVector, from: Col
     )
     Box(
         modifier.jelly(26.dp, onClick = onClick).glass(26.dp, glow = from, elevation = 12.dp)
-            .background(Brush.linearGradient(listOf(from.copy(.82f), to.copy(.82f)))).dotPattern()
+            .background(Brush.linearGradient(listOf(from.copy(.34f), to.copy(.12f)))).dotPattern()
     ) {
         Icon(
             icon, null,
             Modifier.align(Alignment.TopEnd).offset(12.dp, (-8).dp).size(84.dp)
                 .graphicsLayer { rotationZ = 14f + 5f * sin(t); translationY = 4.dp.toPx() * sin(t * 1.3f) },
-            tint = Color.White.copy(.38f)
+            tint = from.copy(.38f)
         )
         Column(Modifier.padding(16.dp)) {
-            Icon(icon, null, Modifier.size(32.dp), tint = Ink)
-            Text(title, color = Ink, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 14.dp))
-            Text(sub, color = Ink.copy(.7f), fontSize = 12.sp)
+            Icon(icon, null, Modifier.size(32.dp), tint = from)
+            Text(title, color = Snow, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 14.dp))
+            Text(sub, color = Muted, fontSize = 12.sp)
         }
     }
 }
@@ -66,22 +66,22 @@ internal fun StreakCard(days: Int) {
     val fire = Color(0xFFFFB45C)
     Column(
         Modifier.fillMaxWidth().glass(28.dp, glow = Color(0xFFFF6F7D), elevation = 14.dp)
-            .background(Brush.linearGradient(listOf(fire.copy(.82f), Color(0xFFFF6F7D).copy(.82f)))).dotPattern().padding(18.dp)
+            .background(Brush.linearGradient(listOf(fire.copy(.30f), Color(0xFFFF6F7D).copy(.12f)))).dotPattern().padding(18.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(56.dp), Alignment.Center) {
                 Box(Modifier.size(56.dp).graphicsLayer { scaleX = pulse.value * 1.15f; scaleY = pulse.value * 1.15f }
-                    .clip(CircleShape).background(Color.White.copy(.22f)))
+                    .clip(CircleShape).background(fire.copy(.18f)))
                 Icon(NafIcons.LocalFireDepartment, null,
-                    Modifier.size(46.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }, tint = Ink)
+                    Modifier.size(46.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }, tint = fire)
             }
             Column(Modifier.padding(start = 10.dp)) {
-                Text("$days hari", color = Ink, fontSize = 30.sp, fontWeight = FontWeight.Black)
-                Text("Streak mendengar", color = Ink.copy(.7f), fontSize = 13.sp)
+                Text("$days hari", color = Snow, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                Text("Streak mendengar", color = Muted, fontSize = 13.sp)
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(7) { Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(Ink.copy(if (it < filled) .85f else .18f))) }
+            repeat(7) { Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(if (it < filled) fire else Snow.copy(.12f))) }
         }
     }
 }
