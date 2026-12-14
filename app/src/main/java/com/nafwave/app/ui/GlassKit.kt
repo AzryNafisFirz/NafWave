@@ -64,6 +64,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -123,7 +126,14 @@ fun rememberGlassEnv(): GlassEnv {
     val animate = !Settings.saver
     LaunchedEffect(animate) {
         if (!animate) return@LaunchedEffect
-        while (true) withFrameNanos { env.phase = (it % 9_000_000_000L) / 9_000_000_000f }
+        var last = 0L
+        while (true) withFrameNanos {
+            // Kilau lambat cukup 30 fps.
+            if (it - last >= 32_000_000L) {
+                last = it
+                env.phase = (it % 9_000_000_000L) / 9_000_000_000f
+            }
+        }
     }
     return env
 }
@@ -143,6 +153,7 @@ uniform float refr;
 uniform float disp;
 uniform float sat;
 uniform float light;
+uniform float gain;
 
 float sdRR(float2 p, float2 b, float r) {
     float2 q = abs(p) - b + float2(r);
@@ -172,7 +183,7 @@ half4 main(float2 fc) {
         content.eval(clamp(uv + sh, lo, hi)).b);
 
     half lum = dot(col, half3(0.299, 0.587, 0.114));
-    col = mix(half3(lum), col, half(sat));
+    col = mix(half3(lum), col, half(sat)) * half(gain);
     float lift = edge * edge * 0.07;
     col += half3(lift);
 
@@ -196,9 +207,9 @@ private class AgslGlass {
 
     fun configure(
         layer: GraphicsLayer, w: Float, h: Float, radius: Float, bevel: Float,
-        refr: Float, disp: Float, sat: Float, light: Float, blur: Float
+        refr: Float, disp: Float, sat: Float, light: Float, blur: Float, gain: Float
     ) {
-        val k = listOf(w, h, radius, bevel, refr, disp, sat, light, blur).hashCode()
+        val k = listOf(w, h, radius, bevel, refr, disp, sat, light, blur, gain).hashCode()
         if (k == key) return
         key = k
         // RuntimeShader baru tiap perubahan: efek lama bisa masih dipakai render thread.
@@ -210,6 +221,7 @@ private class AgslGlass {
         shader.setFloatUniform("disp", disp)
         shader.setFloatUniform("sat", sat)
         shader.setFloatUniform("light", light)
+        shader.setFloatUniform("gain", gain)
         val lens = RenderEffect.createRuntimeShaderEffect(shader, "content")
         val effect = if (blur > .5f) {
             RenderEffect.createChainEffect(lens, RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP))
@@ -219,24 +231,20 @@ private class AgslGlass {
     }
 }
 
-/** Bayangan lembut hanya di luar bentuk (tidak menodai bagian dalam kaca yang tembus pandang). */
+/**
+ * Bayangan lembut berwarna, hanya di luar bentuk. Memakai blur asli (bukan tumpukan persegi), jadi
+ * tidak ada garis kotak bertingkat. Di bawah Android 9 blur tidak didukung GPU, jadi dilewati.
+ */
 private fun Modifier.softShadow(corner: Dp, color: Color, spread: Dp, dy: Dp, alpha: Float): Modifier = drawWithCache {
     val r = corner.toPx()
     val hole = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r))) }
-    val steps = 7
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = color.copy(alpha = (alpha * 1.6f).coerceAtMost(1f)).toArgb()
+        maskFilter = android.graphics.BlurMaskFilter(spread.toPx().coerceAtLeast(1f), android.graphics.BlurMaskFilter.Blur.NORMAL)
+    }
     onDrawBehind {
-        clipPath(hole, ClipOp.Difference) {
-            for (i in steps downTo 1) {
-                val t = i / steps.toFloat()
-                val grow = spread.toPx() * t
-                val a = alpha * (1f - t) * (1f - t) + alpha * .04f
-                drawRoundRect(
-                    color.copy(alpha = a.coerceIn(0f, 1f)),
-                    Offset(-grow, -grow + dy.toPx()),
-                    Size(size.width + grow * 2, size.height + grow * 2),
-                    CornerRadius(r + grow)
-                )
-            }
+        if (Build.VERSION.SDK_INT >= 28) clipPath(hole, ClipOp.Difference) {
+            drawIntoCanvas { it.nativeCanvas.drawRoundRect(0f, dy.toPx(), size.width, size.height + dy.toPx(), r, r, paint) }
         }
     }
 }
@@ -260,11 +268,12 @@ fun Modifier.glass(
     sheen: Boolean = true,
     refraction: Float = 1f,
     haze: HazeState? = null,
-    lite: Boolean = false
+    lite: Boolean = false,
+    blur: Dp = 10.dp
 ): Modifier {
     val env = LocalGlass.current
     val saver = Settings.saver
-    val real = Build.VERSION.SDK_INT >= 33 && env != null && !saver && !lite
+    val real = Build.VERSION.SDK_INT >= 33 && env != null && !saver && !lite && floating
     val shape = RoundedCornerShape(corner)
     val layer = rememberGraphicsLayer()
     val fx = remember(real) { if (real) AgslGlass() else null }
@@ -274,11 +283,11 @@ fun Modifier.glass(
     var m = this
     if (elevation > 0.dp && !saver) {
         val shadowColor = if (glow == Color.Black) Color.Black else glow
-        m = m.softShadow(corner, shadowColor, elevation * 1.6f, elevation / 2.2f, if (glow == Color.Black) .34f else .30f)
+        m = m.softShadow(corner, shadowColor, elevation * 1.1f, elevation / 2.2f, if (glow == Color.Black) .34f else .30f)
     }
     m = m.onGloballyPositioned { pos = it.positionInRoot() }.clip(shape)
     if (!real && !saver && !lite && floating && haze != null) {
-        m = m.hazeEffect(haze, HazeStyle(backgroundColor = Ink, blurRadius = 26.dp, tint = HazeTint(Color.White.copy(alpha = .06f))))
+        m = m.hazeEffect(haze, HazeStyle(backgroundColor = Ink.copy(alpha = .38f), blurRadius = 20.dp, tint = HazeTint(Color.White.copy(alpha = .10f))))
     }
     val rimStroke = with(density) { 1.2.dp.toPx() }
     return m.drawWithContent {
@@ -289,10 +298,9 @@ fun Modifier.glass(
             val k = refraction
             fx.configure(
                 layer, w, h, r, minOf(minOf(w, h) * .5f, 26.dp.toPx()),
-                (if (floating) 30.dp.toPx() else 18.dp.toPx()) * k, .55f, if (floating) 1.45f else 1.25f, .6f,
-                if (floating) 16.dp.toPx() else 0f
+                34.dp.toPx() * k, .7f, 1.8f, .8f, blur.toPx(), 1.22f
             )
-            val source = if (floating) env.scene else env.backdrop
+            val source = env.scene
             val p = pos
             layer.record(this, layoutDirection, size.toIntSize()) {
                 clipRect { translate(-p.x, -p.y) { drawLayer(source) } }
@@ -300,12 +308,12 @@ fun Modifier.glass(
             drawLayer(layer)
         } else if (saver || lite || (floating && haze == null) || !floating || env == null) {
             // Kaca ringan: tanpa blur, tetap berlapis dan berkilau.
-            drawRect(Brush.verticalGradient(listOf(Color.White.copy(.15f), Color.White.copy(.06f))))
-            drawRect(Ink.copy(alpha = .22f))
+            drawRect(Brush.verticalGradient(listOf(Color.White.copy(.17f), Color.White.copy(.07f))))
+            if (lite) drawRect(Ink.copy(alpha = .22f)) else if (floating) drawRect(Ink.copy(alpha = .12f))
         }
         drawRect(tint.copy(alpha = tintAlpha))
         drawRect(Brush.verticalGradient(0f to Color.White.copy(.10f), .38f to Color.Transparent))
-        drawRect(Brush.verticalGradient(.55f to Color.Transparent, 1f to Color.Black.copy(.16f)))
+        if (!floating) drawRect(Brush.verticalGradient(.55f to Color.Transparent, 1f to Color.Black.copy(.12f)))
         if (glow != Color.Black) {
             drawRect(
                 Brush.radialGradient(
@@ -377,28 +385,8 @@ fun Modifier.jelly(corner: Dp = 20.dp, enabled: Boolean = true, onClick: () -> U
 // ---------------------------------------------------------------------------------------------
 
 /** Pola titik halus yang memudar menjauhi pojok kanan atas. */
-fun Modifier.dotPattern(color: Color = Color.White, spacing: Dp = 14.dp, radius: Dp = 1.3.dp): Modifier = drawWithCache {
-    val gap = spacing.toPx()
-    val near = ArrayList<Offset>()
-    val mid = ArrayList<Offset>()
-    val far = ArrayList<Offset>()
-    var y = gap / 2
-    while (y < size.height) {
-        var x = gap / 2
-        while (x < size.width) {
-            val d = (1f - x / size.width) + (y / size.height)
-            (if (d < .7f) near else if (d < 1.2f) mid else far).add(Offset(x, y))
-            x += gap
-        }
-        y += gap
-    }
-    onDrawBehind {
-        val sw = radius.toPx() * 2
-        drawPoints(far, PointMode.Points, color.copy(alpha = .05f), sw, StrokeCap.Round)
-        drawPoints(mid, PointMode.Points, color.copy(alpha = .11f), sw, StrokeCap.Round)
-        drawPoints(near, PointMode.Points, color.copy(alpha = .22f), sw, StrokeCap.Round)
-    }
-}
+@Suppress("UNUSED_PARAMETER")
+fun Modifier.dotPattern(color: Color = Color.White, spacing: Dp = 14.dp, radius: Dp = 1.3.dp): Modifier = this
 
 @Composable
 fun PulseDot(color: Color = Green, size: Dp = 8.dp) {

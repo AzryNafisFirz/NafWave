@@ -9,8 +9,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.animation.core.*
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -45,14 +43,14 @@ import kotlinx.coroutines.launch
 private class Category(val name: String, val icon: ImageVector, val from: Color, val to: Color)
 
 private val categories = listOf(
-    Category("Pop Indonesia", Icons.Rounded.Star, Green, Blue),
-    Category("Dangdut", Icons.Rounded.Celebration, Color(0xFFFFB45C), Color(0xFFFF6F7D)),
-    Category("Hip Hop", Icons.Rounded.Mic, Violet, Color(0xFFFF6FB5)),
-    Category("K-Pop", Icons.Rounded.Favorite, Color(0xFFFF6FB5), Color(0xFFFFB45C)),
-    Category("Rock", Icons.Rounded.Bolt, Color(0xFFFF6F7D), Violet),
-    Category("Santai", Icons.Rounded.Spa, Lime, Green),
-    Category("Fokus Belajar", Icons.Rounded.School, Blue, Violet),
-    Category("Lagu Tidur", Icons.Rounded.Bedtime, Blue, Green)
+    Category("Pop Indonesia", NafIcons.Star, Green, Blue),
+    Category("Dangdut", NafIcons.Celebration, Color(0xFFFFB45C), Color(0xFFFF6F7D)),
+    Category("Hip Hop", NafIcons.Mic, Violet, Color(0xFFFF6FB5)),
+    Category("K-Pop", NafIcons.Favorite, Color(0xFFFF6FB5), Color(0xFFFFB45C)),
+    Category("Rock", NafIcons.Bolt, Color(0xFFFF6F7D), Violet),
+    Category("Santai", NafIcons.Spa, Lime, Green),
+    Category("Fokus Belajar", NafIcons.School, Blue, Violet),
+    Category("Lagu Tidur", NafIcons.Bedtime, Blue, Green)
 )
 
 /** Petak kategori: muncul berurutan, ikon miring besar, membal saat ditekan. */
@@ -156,7 +154,7 @@ fun SearchScreen(state: SearchState, player: PlayerState) {
                 Modifier.size(48.dp).jelly(24.dp) { search() }.clip(CircleShape)
                     .background(Brush.linearGradient(listOf(Green, Blue))),
                 Alignment.Center
-            ) { Icon(Icons.Rounded.Search, "Cari", tint = Ink) }
+            ) { Icon(NafIcons.Search, "Cari", tint = Ink) }
         }
         if (state.results.isEmpty() && !state.loading && state.query.isBlank()) {
             Categories(state.recent.toList()) { state.query = it; search() }

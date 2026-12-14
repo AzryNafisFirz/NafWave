@@ -17,8 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -56,13 +54,13 @@ fun SettingsScreen() {
     ) {
         Box(Modifier.stagger(0)) { ModeHero() }
 
-        Title("Unduhan", Icons.Rounded.Download, Violet, Coral)
+        Title("Unduhan", NafIcons.Download, Violet, Coral)
         Box(Modifier.stagger(1)) { DownloadQualityCard() }
 
-        Title("Akun", Icons.Rounded.Person)
+        Title("Akun", NafIcons.Person)
         Box(Modifier.stagger(2)) { SettingsCard(glow = Green) { AccountSection() } }
 
-        Title("Equalizer", Icons.Rounded.Equalizer, Blue, Violet)
+        Title("Equalizer", NafIcons.Equalizer, Blue, Violet)
         val eq = Settings.equalizer
         if (eq == null) SettingsCard { Text("Equalizer tidak tersedia di perangkat ini.", color = Muted) }
         else {
@@ -86,10 +84,10 @@ fun SettingsScreen() {
             }
         }
 
-        Title("Timer tidur", Icons.Rounded.Bedtime, Violet, Blue)
+        Title("Timer tidur", NafIcons.Bedtime, Violet, Blue)
         SettingsCard(glow = Violet) { Choices(listOf(0 to "Mati", 15 to "15 mnt", 30 to "30 mnt", 60 to "60 mnt"), Settings.sleepMinutes, Settings::sleep) }
 
-        Title("Refresh rate dan FPS", Icons.Rounded.Speed, Amber, Coral)
+        Title("Refresh rate dan FPS", NafIcons.Speed, Amber, Coral)
         SettingsCard(glow = Amber) {
             if (Settings.saver) Text("Mode hemat aktif: layar dibatasi 60 Hz.", color = Amber, fontSize = 13.sp)
             Choices(
@@ -108,20 +106,20 @@ fun SettingsScreen() {
         }
         Row(toggleRow()) { ToggleBody("Tampilkan meter FPS", null, Settings.fpsMeter, Settings::updateFpsMeter) }
 
-        Title("Tampilan", Icons.Rounded.Palette, Coral, Violet)
+        Title("Tampilan", NafIcons.Palette, Coral, Violet)
         Row(toggleRow()) { ToggleBody("Gradien pinggir bergerak", "Mode hemat membuatnya diam.", Settings.livingEdges, Settings::updateLivingEdges) }
 
-        Title("Pemutaran dan lirik", Icons.Rounded.PlayCircle)
+        Title("Pemutaran dan lirik", NafIcons.PlayCircle)
         Row(toggleRow()) {
             ToggleBody("Kualitas audio tinggi", "Mati: sekitar 128 kbps, lebih hemat kuota. Mode hemat selalu memakai 128 kbps.", Settings.highQuality, Settings::updateHighQuality)
         }
         Row(toggleRow()) { ToggleBody("Putar hanya lewat Wi-Fi", "Streaming ditahan di data seluler. Lagu terunduh tetap bisa diputar.", Settings.wifiStream, Settings::updateWifiStream) }
         Row(toggleRow()) { ToggleBody("Lirik per kata", "Sorot kata demi kata mengikuti lagu. Mati: satu baris menyala sekaligus.", Settings.wordLyrics, Settings::updateWordLyrics) }
 
-        Title("Penyimpanan", Icons.Rounded.Storage, Sky, Green)
+        Title("Penyimpanan", NafIcons.Storage, Sky, Green)
         SettingsCard(glow = Sky) { StorageSection() }
 
-        Title("Privasi", Icons.Rounded.Lock, Violet, Blue)
+        Title("Privasi", NafIcons.Lock, Violet, Blue)
         SettingsCard(glow = Violet) { PrivacySection() }
     }
 }
@@ -136,7 +134,7 @@ private fun ModeHero() {
             Box(
                 Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(accent, Blue))),
                 Alignment.Center
-            ) { Icon(if (saver) Icons.Rounded.Eco else Icons.Rounded.Bolt, null, Modifier.size(28.dp), tint = Ink) }
+            ) { Icon(if (saver) NafIcons.Eco else NafIcons.Bolt, null, Modifier.size(28.dp), tint = Ink) }
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 Text("Mode performa", color = Muted, fontSize = 12.sp, letterSpacing = 1.sp)
                 AnimatedContent(

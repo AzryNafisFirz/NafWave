@@ -9,10 +9,6 @@ import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.runtime.CompositionLocalProvider
@@ -142,12 +138,12 @@ fun HomeScreen(player: PlayerState) {
 
     LazyColumn(contentPadding = PaddingValues(bottom = 200.dp)) {
         item {
-            Row(Modifier.padding(start = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 cache["you"]?.let { you ->
-                    Pill("Putar semua", Icons.Rounded.PlayArrow, true) { player.play(you.songs, 0) }
-                    Pill("Acak", Icons.Rounded.Shuffle, false) { player.play(you.songs.shuffled(), 0) }
+                    Pill("Putar semua", NafIcons.PlayArrow, true, Modifier.weight(1.35f)) { player.play(you.songs, 0) }
+                    Pill("Acak", NafIcons.Shuffle, false, Modifier.weight(.9f)) { player.play(you.songs.shuffled(), 0) }
                 }
-                Pill("Segarkan", Icons.Rounded.Refresh, false, refresh)
+                Pill("Segarkan", NafIcons.Refresh, false, Modifier.weight(1.1f), refresh)
             }
         }
         item { SectionTitle("Untukmu", "Geser kartunya, ketuk untuk memutar") }
@@ -231,7 +227,7 @@ private fun HeroCarousel(songs: List<MediaItem>, player: PlayerState) {
                 }
                 Box(Modifier.padding(start = 12.dp).size(52.dp).clip(CircleShape).background(Green), Alignment.Center) {
                     if (player.current?.mediaId == song.mediaId && player.playing) Bars(Ink)
-                    else Icon(Icons.Rounded.PlayArrow, "Putar", tint = Ink, modifier = Modifier.size(30.dp))
+                    else Icon(NafIcons.PlayArrow, "Putar", tint = Ink, modifier = Modifier.size(30.dp))
                 }
             }
             Box(Modifier.fillMaxSize().border(1.dp, Brush.linearGradient(listOf(Color.White.copy(.6f), Color.Transparent, Color.White.copy(.2f))), RoundedCornerShape(32.dp)))
@@ -257,17 +253,18 @@ private fun Bars(color: Color) {
 }
 
 @Composable
-private fun Pill(label: String, icon: ImageVector, filled: Boolean, onClick: () -> Unit) {
+private fun Pill(label: String, icon: ImageVector, filled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val content = if (filled) Ink else Snow
     Row(
-        Modifier.jelly(22.dp, onClick = onClick)
-            .glass(22.dp, glow = if (filled) Green else Color.Black, elevation = if (filled) 12.dp else 6.dp, sheen = filled)
+        modifier.jelly(22.dp, onClick = onClick)
+            .glass(22.dp, glow = if (filled) Green else Violet, elevation = if (filled) 12.dp else 8.dp, sheen = filled)
             .then(if (filled) Modifier.background(Brush.horizontalGradient(listOf(Green.copy(.92f), Blue.copy(.92f)))) else Modifier)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 8.dp, vertical = 11.dp),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, null, tint = content, modifier = Modifier.size(18.dp))
-        Text(label, color = content, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp))
+        Text(label, color = content, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 4.dp))
     }
 }
 

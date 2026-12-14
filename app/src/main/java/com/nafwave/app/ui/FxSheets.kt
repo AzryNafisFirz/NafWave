@@ -145,11 +145,12 @@ private fun Band(level: Int, min: Int, max: Int, onChange: (Int) -> Unit) {
 fun LyricStyleSheet(onClose: () -> Unit) {
     // Latar tidak digelapkan agar perubahan gaya langsung terlihat.
     ModalBottomSheet(onDismissRequest = onClose, containerColor = sheetColor, scrimColor = Color.Transparent) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             Text("Animasi lirik", color = Snow, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("${lyricStyleNames.size} gaya. \"Campur\" mengganti gaya tiap baris.", color = Muted, fontSize = 12.sp)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 10.dp)) {
                 lyricStyleNames.forEachIndexed { i, name ->
-                    FilterChip(Settings.lyricStyle == i, { Settings.updateLyrics(style = i) }, { Text(name) })
+                    GlassChip(name, Settings.lyricStyle == i) { Settings.updateLyrics(style = i) }
                 }
             }
             Text("Ukuran huruf: ${Settings.lyricSize}", color = Muted)

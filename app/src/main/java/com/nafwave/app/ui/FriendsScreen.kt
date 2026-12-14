@@ -11,8 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -54,12 +52,12 @@ fun FriendsScreen(
 
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 200.dp)) {
         item {
-            ActionTile("Profilku", "Streak, badge, dan recap", Icons.Rounded.AccountCircle, Green, Blue, Modifier.fillMaxWidth()) {
+            ActionTile("Profilku", "Streak, badge, dan recap", NafIcons.AccountCircle, Green, Blue, Modifier.fillMaxWidth()) {
                 onProfile(Person(Social.userId!!, "Profilku"))
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ActionTile("Dengar bersama", "Putar serempak", Icons.Rounded.Headphones, Violet, Color(0xFFFF6FB5), Modifier.weight(1f), onTogether)
-                ActionTile("Grup", "Ngobrol ramai", Icons.Rounded.Forum, Lime, Green, Modifier.weight(1f), onGroups)
+                ActionTile("Dengar bersama", "Putar serempak", NafIcons.Headphones, Violet, Color(0xFFFF6FB5), Modifier.weight(1f), onTogether)
+                ActionTile("Grup", "Ngobrol ramai", NafIcons.Forum, Lime, Green, Modifier.weight(1f), onGroups)
             }
             GlassField(
                 query, { query = it.take(30); searched = false }, "Cari pengguna", Modifier.fillMaxWidth(),
@@ -204,57 +202,10 @@ fun ChatScreen(friend: Person, onClose: () -> Unit) {
     }
 }
 
-@Composable
-fun ProfileScreen(person: Person, onPlaylist: (com.nafwave.app.playback.PlaylistInfo) -> Unit, onClose: () -> Unit) {
-    BackHandler(onBack = onClose)
-    val scope = rememberCoroutineScope()
-    val task = remember { Task(scope) }
-    var stats by remember { mutableStateOf<com.nafwave.app.playback.Stats?>(null) }
-    var progress by remember { mutableStateOf<com.nafwave.app.playback.Progress?>(null) }
-    var shared by remember { mutableStateOf<List<com.nafwave.app.playback.PlaylistInfo>>(emptyList()) }
-    LaunchedEffect(person.id) {
-        task.run { stats = Social.stats(person.id); progress = Social.progress(person.id); shared = Social.publicPlaylists(person.id) }
-    }
-
-    Column(
-        Modifier.fillMaxSize().livingEdges().driftingDots().pointerInput(Unit) { detectTapGestures {} }
-            .statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            GlassBackButton(onClose)
-            Avatar(person.name, 56.dp)
-            Spacer(Modifier.width(12.dp))
-            Text(person.name, color = Green, fontSize = 24.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        task.message?.let { Text(it, color = Green) }
-        val s = stats
-        if (s == null) {
-            if (task.busy) Text("Memuat...", color = Muted)
-        } else {
-            Box(Modifier.stagger(0)) { StreakCard(s.streak) }
-            Row(Modifier.stagger(1), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CountStat(s.friends, "Teman", Icons.Rounded.People, Blue, Modifier.weight(1f))
-                CountStat(s.songs, "Lagu didengar", Icons.Rounded.MusicNote, Green, Modifier.weight(1f))
-            }
-            Row(Modifier.stagger(2), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CountStat(s.plays, "Total putar", Icons.Rounded.PlayArrow, Violet, Modifier.weight(1f))
-                CountStat(s.ratings, "Rating diberi", Icons.Rounded.Star, Lime, Modifier.weight(1f))
-            }
-            if (shared.isNotEmpty()) {
-                GlassSectionTitle("Playlist publik", Violet)
-                PublicPlaylistRows(shared, onPlaylist)
-            }
-            progress?.let { BadgeList(s, it) }
-            if (person.id == Social.userId) RecapSection()
-        }
-    }
-}
-
 private data class Badge(val name: String, val desc: String, val value: Int, val target: Int)
 
 @Composable
-private fun BadgeList(s: com.nafwave.app.playback.Stats, p: com.nafwave.app.playback.Progress) {
+internal fun BadgeList(s: com.nafwave.app.playback.Stats, p: com.nafwave.app.playback.Progress) {
     val badges = listOf(
         Badge("Pendengar Baru", "Dengarkan lagu pertamamu", s.plays, 1),
         Badge("Rutin 7 Hari", "Dengar musik 7 hari beruntun", p.bestStreak, 7),
@@ -274,7 +225,7 @@ private fun BadgeList(s: com.nafwave.app.playback.Stats, p: com.nafwave.app.play
 }
 
 @Composable
-private fun RecapSection() {
+internal fun RecapSection() {
     var yearly by remember { mutableStateOf(false) }
     var anchor by remember { mutableStateOf(java.time.LocalDate.now().withDayOfMonth(1)) }
     var recap by remember { mutableStateOf<com.nafwave.app.playback.Recap?>(null) }

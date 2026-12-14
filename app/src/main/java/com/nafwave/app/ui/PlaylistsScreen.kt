@@ -6,10 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -41,12 +37,12 @@ fun PublicPlaylistRows(list: List<PlaylistInfo>, onOpen: (PlaylistInfo) -> Unit)
             Box(
                 Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Violet, Blue))).dotPattern(),
                 Alignment.Center
-            ) { Icon(Icons.Rounded.QueueMusic, null, tint = Ink) }
+            ) { Icon(NafIcons.QueueMusic, null, tint = Ink) }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(p.name, color = Snow, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${p.ownerName} · ${p.count} lagu", color = Muted, fontSize = 12.sp)
             }
-            Icon(Icons.Rounded.ChevronRight, null, tint = Muted)
+            Icon(NafIcons.ChevronRight, null, tint = Muted)
         }
     }
 }
@@ -171,7 +167,7 @@ fun AutoPlaylistsScreen(player: PlayerState) {
                             Text(title, color = Snow, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                             Text(desc, color = Muted, fontSize = 13.sp)
                         }
-                        Icon(Icons.Rounded.ChevronRight, null, tint = tone)
+                        Icon(NafIcons.ChevronRight, null, tint = tone)
                     }
                 }
             }

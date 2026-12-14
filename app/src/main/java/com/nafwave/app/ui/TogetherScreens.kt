@@ -15,9 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,7 +52,7 @@ private val screenModifier = Modifier.fillMaxSize().background(Ink)
 @Composable
 private fun TopBar(title: String, onBack: () -> Unit, trailing: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, "Kembali", tint = Snow) }
+        IconButton(onClick = onBack) { Icon(NafIcons.ArrowBack, "Kembali", tint = Snow) }
         Text(title, Modifier.weight(1f), color = Green, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         trailing()
     }
@@ -115,7 +112,7 @@ internal fun ChatPanel(modifier: Modifier, load: suspend (Long) -> List<GroupMsg
                         val fresh = load(msgs.lastOrNull()?.id ?: 0L)
                         if (fresh.isNotEmpty()) msgs = (msgs + fresh).distinctBy { it.id }
                     }
-                }) { Icon(Icons.Rounded.Send, "Kirim", tint = Lime) }
+                }) { Icon(NafIcons.Send, "Kirim", tint = Lime) }
             }
         )
     }

@@ -16,8 +16,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -109,13 +107,13 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Key(Icons.Rounded.KeyboardArrowDown, "Tutup", Modifier.size(46.dp), CircleShape, dark = true, onClick = onClose)
+                    Key(NafIcons.KeyboardArrowDown, "Tutup", Modifier.size(46.dp), CircleShape, dark = true, onClick = onClose)
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("SEDANG DIPUTAR", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
                         Text("NafWave", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     }
                     if (panel == Panel.COMMENTS) {
-                        Key(Icons.Rounded.Forum, "Tutup komentar", Modifier.size(46.dp), CircleShape, active = true) {
+                        Key(NafIcons.Forum, "Tutup komentar", Modifier.size(46.dp), CircleShape, active = true) {
                             panel = Panel.LYRICS
                         }
                     } else {
@@ -159,7 +157,7 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                         })
                     Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(11.dp)) {
                         Key(
-                            if (panel == Panel.LYRICS) Icons.Rounded.CloseFullscreen else Icons.Rounded.OpenInFull,
+                            if (panel == Panel.LYRICS) NafIcons.CloseFullscreen else NafIcons.OpenInFull,
                             "Ganti tampilan", Modifier.size(width = 55.dp, height = 50.dp), RoundedCornerShape(16.dp)
                         ) { panel = if (panel == Panel.LYRICS) Panel.COVER else Panel.LYRICS }
                         MenuKey(
@@ -170,29 +168,29 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                             )
                         )
                     }
-                    SeekBar({ position.longValue }, duration) { player.controller?.seekTo(it) }
+                    WaveSeekBar({ position.longValue }, duration, player.playing) { player.controller?.seekTo(it) }
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 12.dp),
                         Arrangement.spacedBy(14.dp), Alignment.CenterVertically
                     ) {
-                        SideKey(Icons.Rounded.SkipPrevious, "Sebelumnya", big, player::previous)
+                        SideKey(NafIcons.SkipPrevious, "Sebelumnya", big, player::previous)
                         PlayPill(player.playing, big, Modifier.weight(1f), player::toggle)
-                        SideKey(Icons.Rounded.SkipNext, "Berikutnya", big, player::next)
+                        SideKey(NafIcons.SkipNext, "Berikutnya", big, player::next)
                     }
                     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
                         val cell = Modifier.weight(1f).height(56.dp)
                         val round = RoundedCornerShape(26.dp)
-                        Key(Icons.Rounded.QueueMusic, "Tambah ke playlist", cell, round) { adding = true }
+                        Key(NafIcons.QueueMusic, "Tambah ke playlist", cell, round) { adding = true }
                         SleepButton(cell, round)
-                        Key(Icons.Rounded.Shuffle, "Acak", cell, round, active = shuffle) {
+                        Key(NafIcons.Shuffle, "Acak", cell, round, active = shuffle) {
                             shuffle = !shuffle
                             player.controller?.shuffleModeEnabled = shuffle
                         }
-                        Key(Icons.Rounded.Chat, "Lirik", cell, round, active = panel == Panel.LYRICS) {
+                        Key(NafIcons.Chat, "Lirik", cell, round, active = panel == Panel.LYRICS) {
                             panel = if (panel == Panel.LYRICS) Panel.COVER else Panel.LYRICS
                         }
                         Key(
-                            if (repeat == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                            if (repeat == Player.REPEAT_MODE_ONE) NafIcons.RepeatOne else NafIcons.Repeat,
                             "Ulangi", cell, round, active = repeat != Player.REPEAT_MODE_OFF
                         ) {
                             repeat = (repeat + 1) % 3
@@ -304,7 +302,7 @@ private fun Key(
 private fun MenuKey(modifier: Modifier, shape: Shape, dark: Boolean = false, items: List<MenuEntry>) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        Key(Icons.Rounded.MoreVert, "Menu lainnya", Modifier.fillMaxSize(), shape, dark = dark) { open = true }
+        Key(NafIcons.MoreVert, "Menu lainnya", Modifier.fillMaxSize(), shape, dark = dark) { open = true }
         DropdownMenu(open, { open = false }) {
             items.forEach { entry ->
                 DropdownMenuItem(text = { Text(entry.label) }, onClick = { open = false; entry.action() })
@@ -344,8 +342,8 @@ private fun PlayPill(playing: Boolean, height: Dp, modifier: Modifier, onClick: 
     ) {
         AnimatedContent(playing, label = "play") { on ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (on) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, Modifier.size(34.dp), tint = Ink)
-                Spacer(Modifier.width(10.dp))
+                Icon(if (on) NafIcons.Pause else NafIcons.PlayArrow, null, Modifier.size(34.dp), tint = Ink)
+                Spacer(Modifier.width(4.dp))
                 Text(if (on) "Jeda" else "Putar", color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
             }
         }
@@ -356,7 +354,7 @@ private fun PlayPill(playing: Boolean, height: Dp, modifier: Modifier, onClick: 
 private fun SleepButton(modifier: Modifier, shape: Shape) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        Key(Icons.Rounded.Bedtime, "Timer tidur", Modifier.fillMaxSize(), shape, active = Settings.sleepMinutes > 0) {
+        Key(NafIcons.Bedtime, "Timer tidur", Modifier.fillMaxSize(), shape, active = Settings.sleepMinutes > 0) {
             open = true
         }
         DropdownMenu(open, { open = false }) {
@@ -366,49 +364,6 @@ private fun SleepButton(modifier: Modifier, shape: Shape) {
                     onClick = { Settings.sleep(minutes); open = false }
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun SeekBar(position: () -> Long, duration: Long, onSeek: (Long) -> Unit) {
-    val accent = LocalAccent.current
-    val trackEmpty = tone(accent, .31f, .26f)
-    var drag by remember { mutableStateOf<Float?>(null) }
-    val length by rememberUpdatedState(duration)
-    val seek by rememberUpdatedState(onSeek)
-    val thumb by animateDpAsState(if (drag != null) 14.dp else 9.dp, androidx.compose.animation.core.spring(.45f, 520f), label = "thumb")
-    fun fraction() = drag ?: if (length > 0) (position().toFloat() / length).coerceIn(0f, 1f) else 0f
-    val shownSecond by remember {
-        derivedStateOf { (drag?.let { (it * length).toLong() } ?: position()) / 1000 }
-    }
-
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Canvas(
-            Modifier.fillMaxWidth().height(30.dp)
-                .pointerInput(Unit) {
-                    detectTapGestures { if (length > 0) seek((it.x / size.width * length).toLong()) }
-                }
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { drag = (it.x / size.width).coerceIn(0f, 1f) },
-                        onDragEnd = { drag?.let { seek((it * length).toLong()) }; drag = null },
-                        onDragCancel = { drag = null }
-                    ) { change, _ -> drag = (change.position.x / size.width).coerceIn(0f, 1f) }
-                }
-        ) {
-            val y = center.y
-            val x = size.width * fraction()
-            drawLine(trackEmpty, Offset(0f, y), Offset(size.width, y), 7.dp.toPx(), StrokeCap.Round)
-            drawLine(accent, Offset(0f, y), Offset(x, y), 7.dp.toPx(), StrokeCap.Round)
-            drawCircle(accent.copy(.25f), thumb.toPx() * 1.7f, Offset(x, y))
-            drawCircle(Color.Black.copy(.22f), thumb.toPx() + 1.dp.toPx(), Offset(x, y + 2.dp.toPx()))
-            drawCircle(Color.White, thumb.toPx(), Offset(x, y))
-            drawCircle(accent, thumb.toPx() * .4f, Offset(x, y))
-        }
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            Text(time(shownSecond * 1000), color = Muted, fontSize = 12.sp)
-            Text(time(duration), color = Muted, fontSize = 12.sp)
         }
     }
 }

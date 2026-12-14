@@ -82,9 +82,7 @@ fun Modifier.livingEdges(background: Color = Ink, strength: Float = .5f, tint: C
             drawCircle(Brush.radialGradient(listOf((tint?.let { hueShift(it, 26f) } ?: Blue).copy(alpha = strength), Color.Transparent), Offset.Zero, r), r, Offset.Zero)
         }
     }
-    val phase = rememberInfiniteTransition(label = "edge").animateFloat(
-        0f, 6.2831855f, infiniteRepeatable(tween(11000, easing = LinearEasing)), label = "phase"
-    )
+    val phase = rememberAmbientPhase(11000)
     return drawWithCache {
         val r = size.width * .95f
         fun brush(color: Color) =
@@ -96,7 +94,7 @@ fun Modifier.livingEdges(background: Color = Ink, strength: Float = .5f, tint: C
         val violet = brush(if (tint != null) hueShift(tint, 13f) else Violet)
         onDrawBehind {
             drawRect(background)
-            val p = phase.value
+            val p = phase.value * 6.2831855f
             fun glow(b: Brush, x: Float, y: Float) =
                 translate(size.width * x, size.height * y) { drawCircle(b, r, Offset.Zero) }
             glow(green, .2f + .55f * cos(p), .22f + .3f * sin(p))

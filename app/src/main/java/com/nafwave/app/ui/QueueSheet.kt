@@ -3,8 +3,6 @@ package com.nafwave.app.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,7 +36,7 @@ fun QueueSheet(player: PlayerState, onClose: () -> Unit) {
                     if (i == now + 1) Text("Berikutnya", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { SongRow(song) { player.seekTo(i) } }
-                        if (i != now) IconButton(onClick = { player.remove(i) }) { Icon(Icons.Rounded.Close, "Buang dari antrean", tint = Muted) }
+                        if (i != now) IconButton(onClick = { player.remove(i) }) { Icon(NafIcons.Close, "Buang dari antrean", tint = Muted) }
                     }
                 }
             }

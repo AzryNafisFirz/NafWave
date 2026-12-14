@@ -17,8 +17,6 @@ import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -185,7 +183,7 @@ private fun ColumnScope.Picker(
                     ArtImage(pick.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     androidx.compose.animation.AnimatedVisibility(on, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
                         Box(Modifier.size(40.dp).clip(CircleShape).background(Lime), Alignment.Center) {
-                            Icon(Icons.Rounded.Check, "Dipilih", tint = Ink)
+                            Icon(NafIcons.Check, "Dipilih", tint = Ink)
                         }
                     }
                 }

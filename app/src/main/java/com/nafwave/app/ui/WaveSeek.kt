@@ -1,0 +1,183 @@
+package com.nafwave.app.ui
+
+import android.content.Context
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.abs
+import kotlin.math.sin
+
+private val waveNames = listOf("Ombak", "Batang", "Ganda", "Komet")
+private const val TAU = 6.2831855f
+
+private fun clock(ms: Long) = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
+
+/** Fase animasi 0..1000 detik. Hanya berjalan saat diputar, jadi diam = tanpa beban. */
+@Composable
+private fun wavePhase(playing: Boolean): State<Float> {
+    val phase = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(playing) {
+        var last = 0L
+        while (playing) withFrameNanos { now ->
+            if (last != 0L) phase.floatValue = (phase.floatValue + (now - last) / 1e9f) % 1000f
+            last = now
+        }
+    }
+    return phase
+}
+
+/** Bar progres bergelombang: geser atau ketuk untuk pindah, ketuk nama gaya untuk ganti animasi. */
+@Composable
+fun WaveSeekBar(position: () -> Long, duration: Long, playing: Boolean, onSeek: (Long) -> Unit) {
+    val accent = LocalAccent.current
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("wave", Context.MODE_PRIVATE) }
+    var style by remember { mutableIntStateOf(prefs.getInt("style", 0)) }
+    var drag by remember { mutableStateOf<Float?>(null) }
+    val length by rememberUpdatedState(duration)
+    val seek by rememberUpdatedState(onSeek)
+    val phase = wavePhase(playing)
+    // Gelombang membesar saat diputar, merata halus saat jeda.
+    val energy = animateFloatAsState(if (playing) 1f else .18f, spring(.6f, 120f), label = "energy")
+    val thumb = animateFloatAsState(if (drag != null) 13f else 8f, spring(.45f, 520f), label = "thumb")
+    val path = remember { Path() }
+    fun fraction() = drag ?: if (length > 0) (position().toFloat() / length).coerceIn(0f, 1f) else 0f
+    val shownSecond by remember {
+        derivedStateOf { (drag?.let { (it * length).toLong() } ?: position()) / 1000 }
+    }
+
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Canvas(
+            Modifier.fillMaxWidth().height(46.dp)
+                .pointerInput(Unit) {
+                    detectTapGestures { if (length > 0) seek((it.x / size.width * length).toLong()) }
+                }
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { drag = (it.x / size.width).coerceIn(0f, 1f) },
+                        onDragEnd = { drag?.let { seek((it * length).toLong()) }; drag = null },
+                        onDragCancel = { drag = null }
+                    ) { change, _ -> drag = (change.position.x / size.width).coerceIn(0f, 1f) }
+                }
+        ) {
+            val x = size.width * fraction()
+            val t = phase.value
+            val e = energy.value
+            val empty = Color.White.copy(.18f)
+            when (style) {
+                1 -> bars(x, t, e, accent, empty)
+                2 -> {
+                    rest(x, empty)
+                    wave(path, x, t * 1.3f + .5f, 9.dp.toPx() * e, 46.dp.toPx(), accent.copy(.4f), 3.dp.toPx())
+                    wave(path, x, -t * 1.8f, 7.dp.toPx() * e, 30.dp.toPx(), accent, 3.dp.toPx())
+                }
+                3 -> comet(x, t, e, accent, empty)
+                else -> {
+                    rest(x, empty)
+                    wave(path, x, t * 1.6f, 6.dp.toPx() * e, 34.dp.toPx(), accent, 5.dp.toPx())
+                }
+            }
+            val r = thumb.value.dp.toPx()
+            val beat = 1f + e * .25f * abs(sin(t * 4f))
+            drawCircle(accent.copy(.22f), r * 1.8f * beat, Offset(x, center.y))
+            drawCircle(Color.White, r, Offset(x, center.y))
+            drawCircle(accent, r * .4f, Offset(x, center.y))
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Text(clock(shownSecond * 1000), color = Muted, fontSize = 12.sp)
+            Text(
+                waveNames[style % waveNames.size], color = accent, fontSize = 11.sp,
+                modifier = Modifier.clip(CircleShape).background(accent.copy(.14f)).clickable {
+                    style = (style + 1) % waveNames.size
+                    prefs.edit().putInt("style", style).apply()
+                }.padding(horizontal = 12.dp, vertical = 4.dp)
+            )
+            Text(clock(duration), color = Muted, fontSize = 12.sp)
+        }
+    }
+}
+
+/** Garis progres bergelombang tipis untuk pemutar mini. */
+@Composable
+fun MiniWave(position: () -> Long, duration: () -> Long, playing: Boolean, color: Color, modifier: Modifier) {
+    var at by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(playing) {
+        do {
+            val total = duration()
+            at = if (total > 0) (position().toFloat() / total).coerceIn(0f, 1f) else 0f
+            kotlinx.coroutines.delay(250)
+        } while (true)
+    }
+    val phase = wavePhase(playing)
+    val path = remember { Path() }
+    Canvas(modifier.height(10.dp)) {
+        val x = size.width * at
+        rest(x, Color.White.copy(.16f))
+        wave(path, x, phase.value * 1.6f, if (playing) 3.dp.toPx() else 0f, 22.dp.toPx(), color, 2.5.dp.toPx())
+    }
+}
+
+private fun DrawScope.rest(x: Float, color: Color) =
+    drawLine(color, Offset(x, center.y), Offset(size.width, center.y), 4.dp.toPx(), StrokeCap.Round)
+
+private fun DrawScope.wave(path: Path, end: Float, t: Float, amp: Float, length: Float, color: Color, width: Float) {
+    path.rewind()
+    path.moveTo(0f, center.y)
+    val step = 4.dp.toPx()
+    var x = 0f
+    while (x < end) {
+        x = minOf(x + step, end)
+        // Kedua ujung diredam supaya menyatu dengan tombol geser.
+        val fade = (minOf(x, end - x) / (length * .6f)).coerceIn(0f, 1f)
+        path.lineTo(x, center.y + sin((x / length - t) * TAU) * amp * fade)
+    }
+    drawPath(path, color, style = Stroke(width, cap = StrokeCap.Round))
+}
+
+private fun DrawScope.bars(x: Float, t: Float, e: Float, accent: Color, empty: Color) {
+    val gap = 6.dp.toPx()
+    val w = 3.5.dp.toPx()
+    val count = (size.width / gap).toInt()
+    for (i in 0 until count) {
+        val left = i * gap
+        val shape = abs(sin(i * .71f) * sin(i * .23f + 1f))
+        val move = 1f - e * .5f + e * .5f * abs(sin(t * 3f + i * .9f))
+        val h = 5.dp.toPx() + shape * 34.dp.toPx() * move
+        drawRoundRect(if (left <= x) accent else empty, Offset(left, center.y - h / 2), Size(w, h), CornerRadius(w / 2))
+    }
+}
+
+private fun DrawScope.comet(x: Float, t: Float, e: Float, accent: Color, empty: Color) {
+    rest(x, empty)
+    drawLine(accent, Offset(0f, center.y), Offset(x, center.y), 4.dp.toPx(), StrokeCap.Round)
+    for (i in 0 until 22) {
+        val age = (t * .9f + i * .137f) % 1f
+        val px = x - age * 90.dp.toPx()
+        if (px < 0f) continue
+        val py = center.y + sin(i * 2.4f + t * 2f) * age * 18.dp.toPx() * e
+        drawCircle(accent.copy((1f - age) * e), (1f - age) * 3.5.dp.toPx() + 1f, Offset(px, py))
+    }
+}

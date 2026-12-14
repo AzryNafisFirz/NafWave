@@ -9,12 +9,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Send
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarBorder
-import androidx.compose.material.icons.rounded.ThumbUp
-import androidx.compose.material.icons.rounded.ThumbUpOffAlt
 import kotlinx.coroutines.launch
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -152,7 +146,7 @@ fun CommentsView(songId: String) {
                                 }.padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(if (liked) Icons.Rounded.ThumbUp else Icons.Rounded.ThumbUpOffAlt, "Membantu",
+                                Icon(if (liked) NafIcons.ThumbUp else NafIcons.ThumbUpOffAlt, "Membantu",
                                     Modifier.size(18.dp), tint = if (liked) Lime else Muted)
                                 if (likeCount > 0) Text(" $likeCount", color = if (liked) Lime else Muted, fontSize = 13.sp)
                             }
@@ -181,7 +175,7 @@ fun CommentsView(songId: String) {
                             replyTo = null
                             reload()
                         }
-                    }) { Icon(Icons.Rounded.Send, "Kirim", tint = Lime) }
+                    }) { Icon(NafIcons.Send, "Kirim", tint = Lime) }
                 }
             )
         }
@@ -196,7 +190,7 @@ private fun Scoreboard(board: Map<Int, Int>) {
     val top = board.values.maxOrNull() ?: 1
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.Bottom) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Rounded.Star, null, Modifier.size(34.dp), tint = Gold)
+            Icon(NafIcons.Star, null, Modifier.size(34.dp), tint = Gold)
             Text("%.1f".format(shown), color = Snow, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold)
             Text("$total penilai", color = Muted, fontSize = 12.sp)
         }
@@ -222,7 +216,7 @@ private fun Stars(score: Int, enabled: Boolean, onPick: (Int) -> Unit) {
             val on = value <= score
             val scale by animateFloatAsState(if (on) 1.12f else 1f, spring(dampingRatio = .3f), label = "star")
             Icon(
-                if (on) Icons.Rounded.Star else Icons.Rounded.StarBorder, "Nilai $value",
+                if (on) NafIcons.Star else NafIcons.StarBorder, "Nilai $value",
                 Modifier.weight(1f).height(34.dp).graphicsLayer { scaleX = scale; scaleY = scale }
                     .clickable(enabled = enabled) { onPick(value) },
                 tint = if (on) Gold else Muted

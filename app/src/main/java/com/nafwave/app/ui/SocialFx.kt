@@ -5,8 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -74,7 +72,7 @@ internal fun StreakCard(days: Int) {
             Box(Modifier.size(56.dp), Alignment.Center) {
                 Box(Modifier.size(56.dp).graphicsLayer { scaleX = pulse.value * 1.15f; scaleY = pulse.value * 1.15f }
                     .clip(CircleShape).background(Color.White.copy(.22f)))
-                Icon(Icons.Rounded.LocalFireDepartment, null,
+                Icon(NafIcons.LocalFireDepartment, null,
                     Modifier.size(46.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }, tint = Ink)
             }
             Column(Modifier.padding(start = 10.dp)) {
@@ -116,7 +114,7 @@ internal fun BadgeRow(name: String, desc: String, value: Int, target: Int) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(46.dp).clip(CircleShape).background(if (done) Green else Snow.copy(.1f)), Alignment.Center) {
-            Icon(if (done) Icons.Rounded.EmojiEvents else Icons.Rounded.Lock, null, tint = if (done) Ink else Muted)
+            Icon(if (done) NafIcons.EmojiEvents else NafIcons.Lock, null, tint = if (done) Ink else Muted)
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(name, color = if (done) Green else Snow, fontWeight = FontWeight.Bold)

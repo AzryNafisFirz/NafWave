@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,8 +43,8 @@ private fun SectionChip(label: String, icon: ImageVector, selected: Boolean, onC
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, label, Modifier.size(18.dp), tint = content)
-        if (selected) Text(label, color = content, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
-        else Text(label, color = content, modifier = Modifier.padding(start = 6.dp))
+        if (selected) Text(label, color = content, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp))
+        else Text(label, color = content, modifier = Modifier.padding(start = 4.dp))
     }
 }
 
@@ -66,8 +64,8 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val icons = listOf(Icons.Rounded.Favorite, Icons.Rounded.History, Icons.Rounded.QueueMusic,
-                Icons.Rounded.AutoAwesome, Icons.Rounded.Download)
+            val icons = listOf(NafIcons.Favorite, NafIcons.History, NafIcons.QueueMusic,
+                NafIcons.AutoAwesome, NafIcons.Download)
             sections.forEachIndexed { i, name ->
                 SectionChip(name, icons[i], name == section) { section = name; opened = null }
             }
@@ -81,7 +79,7 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
                             GlassBackButton({ opened = null })
                             Text(playlist, Modifier.weight(1f), color = Snow, fontSize = 22.sp, maxLines = 1)
                             IconButton(onClick = { Library.deletePlaylist(playlist); opened = null }) {
-                                Icon(Icons.Rounded.Delete, "Hapus playlist", tint = Muted)
+                                Icon(NafIcons.Delete, "Hapus playlist", tint = Muted)
                             }
                         }
                     }
@@ -109,12 +107,12 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
                                     Modifier.size(48.dp).clip(RoundedCornerShape(16.dp))
                                         .background(Brush.linearGradient(listOf(Violet, Green))).dotPattern(),
                                     Alignment.Center
-                                ) { Icon(Icons.Rounded.QueueMusic, null, tint = Ink) }
+                                ) { Icon(NafIcons.QueueMusic, null, tint = Ink) }
                                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                     Text(name, color = Snow, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                     Text("${list.size} lagu", color = Muted, fontSize = 13.sp)
                                 }
-                                Icon(Icons.Rounded.ChevronRight, null, tint = Muted)
+                                Icon(NafIcons.ChevronRight, null, tint = Muted)
                             }
                         }
                     }
@@ -154,7 +152,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.songList(
         ) {
             Box(Modifier.weight(1f)) { SongRow(song) { player.play(list, i) } }
             if (onRemove != null) IconButton(onClick = { onRemove(song) }) {
-                Icon(Icons.Rounded.Close, "Hapus dari playlist", tint = Muted)
+                Icon(NafIcons.Close, "Hapus dari playlist", tint = Muted)
             }
         }
     }
@@ -190,7 +188,7 @@ fun AddToPlaylistDialog(item: MediaItem, onDone: () -> Unit) {
                     .glass(18.dp, glow = Color.Black, elevation = 0.dp, sheen = false).padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.QueueMusic, null, Modifier.size(20.dp), tint = Green)
+                Icon(NafIcons.QueueMusic, null, Modifier.size(20.dp), tint = Green)
                 Text(name, color = Snow, modifier = Modifier.padding(start = 10.dp), maxLines = 1)
             }
         }

@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -88,10 +86,9 @@ fun Modifier.stagger(index: Int, key: Any = Unit): Modifier {
 @Composable
 fun Modifier.driftingDots(color: Color = Color.White, count: Int = 18): Modifier {
     if (Settings.saver) return this
-    val t by rememberInfiniteTransition(label = "drift").animateFloat(
-        0f, 6.2831855f, infiniteRepeatable(tween(18000, easing = LinearEasing)), label = "driftT"
-    )
+    val phase = rememberAmbientPhase(18000)
     return drawBehind {
+        val t = phase.value * 6.2831855f
         for (i in 0 until count) {
             val sx = (i * 0.6180339f) % 1f
             val sy = (i * 0.381966f + .13f) % 1f
@@ -165,7 +162,7 @@ fun GlassBackButton(onClick: () -> Unit, accent: Color = Green) {
         Modifier.padding(end = 8.dp).size(44.dp).jelly(22.dp, onClick = onClick)
             .glass(22.dp, glow = accent, elevation = 8.dp, sheen = false),
         Alignment.Center
-    ) { Icon(Icons.Rounded.ArrowBack, "Kembali", tint = Snow) }
+    ) { Icon(NafIcons.ArrowBack, "Kembali", tint = Snow) }
 }
 
 /** Bilah judul layar penuh: tombol kembali kaca, judul, dan aksi di kanan. */

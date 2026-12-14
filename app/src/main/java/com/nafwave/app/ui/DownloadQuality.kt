@@ -8,8 +8,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -72,7 +70,7 @@ fun DownloadQualityDialog(item: MediaItem, onDismiss: () -> Unit) {
                             Modifier.size(38.dp).clip(CircleShape)
                                 .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Green, Blue))),
                             Alignment.Center
-                        ) { Icon(Icons.Rounded.GraphicEq, null, Modifier.size(22.dp), tint = Ink) }
+                        ) { Icon(NafIcons.GraphicEq, null, Modifier.size(22.dp), tint = Ink) }
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text("${o.kbps} kbps", color = Snow, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                             Text(o.codec, color = Muted, fontSize = 12.sp)

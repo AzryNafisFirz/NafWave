@@ -31,6 +31,13 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -110,13 +117,14 @@ private fun SyncedLyrics(list: List<LyricLine>, position: () -> Long, onSeek: (L
                 val dim = if (style == SPOTIFY) .45f else if (style == APPLE && kotlin.math.abs(i - active) > 1) .22f else .38f
                 val alpha by animateFloatAsState(if (on || !synced) 1f else dim, label = "alpha")
                 // Apple Music dan Fokus Kabut mengaburkan baris yang jauh dari baris aktif (hanya efek GPU, ringan).
-                val blurTarget = if (!synced || on || active < 0 || (style != APPLE && style != FOG && style != FILL)) 0f
+                val blurTarget = if (!synced || on || active < 0 || (style != APPLE && style != FOG && style != FILL && style != MIX)) 0f
                     else (kotlin.math.abs(i - active).coerceAtMost(4) * (if (style == FOG) 2.6f else 1.3f))
                 val blur by animateFloatAsState(blurTarget, spring(stiffness = 200f), label = "blur")
                 val end = list.getOrNull(i + 1)?.timeMs ?: (line.timeMs + 5000)
                 LyricText(
                     text = line.text.ifBlank { "♪" },
                     active = on && synced,
+                    index = i,
                     progress = {
                         // LRCLIB hanya memberi waktu per baris; waktu per kata diperkirakan dari panjang teks.
                         val sung = minOf(end - line.timeMs, line.text.length * 90L + 600L).coerceAtLeast(1L)
@@ -151,19 +159,58 @@ private const val CHAR = 8
 private const val FIRE = 9
 private const val GLITCH = 10
 private const val FOG = 11
+private const val SLIDE = 12
+private const val FLIP = 13
+private const val STAMP = 14
+private const val DROP = 15
+private const val BLURIN = 16
+private const val SWING = 17
+private const val SHIMMER = 18
+private const val RAINBOW = 19
+private const val BREATH = 20
+private const val SHAKE = 21
+private const val KARAOKE = 22
+private const val MIX = 23
+private const val ZOOM = 24
+private const val ELASTIC = 25
+private const val ROLL = 26
+private const val SIDES = 27
+private const val BALLOON = 28
+private const val HEARTBEAT = 29
+
+/** Gaya yang animasinya per kata: tiap kata masuk bergantian mengikuti nyanyian. */
+private val WORD_KINDS = setOf(SLIDE, FLIP, STAMP, DROP, BLURIN, SWING, ZOOM, ELASTIC, ROLL, SIDES, BALLOON, HEARTBEAT)
+
+/** "Campur": tiap baris memakai gaya berbeda dari kumpulan ini, jadi lirik selalu berganti nuansa. */
+private val MIX_POOL = listOf(POP, SLIDE, FLIP, STAMP, SHIMMER, DROP, BLURIN, RAINBOW, SWING, BREATH, NEON, AURORA, KARAOKE, FIRE, WAVE, ZOOM, ELASTIC, ROLL, SIDES, BALLOON, HEARTBEAT)
+
+private val SPECTRUM = listOf(
+    Color(0xFFFF5A5A), Color(0xFFFFB84D), Color(0xFFFFF04D), Color(0xFF5CF2A6),
+    Color(0xFF4DD8FF), Color(0xFF8B5CFF), Color(0xFFFF6FB5), Color(0xFFFF5A5A)
+)
+
+/** Mencuat melewati titik akhir lalu kembali (easeOutBack). */
+private fun backOut(t: Float): Float {
+    val c1 = 1.70158f
+    val c3 = c1 + 1f
+    val x = t - 1f
+    return 1f + c3 * x * x * x + c1 * x * x
+}
 
 val lyricStyleNames = listOf(
     "Isi Kata", "Apple Music", "Spotify", "Lompat Kata", "Gelombang", "Mesin Ketik", "Neon", "Aurora NafWave",
-    "Huruf Muncul", "Api", "Glitch", "Fokus Kabut"
+    "Huruf Muncul", "Api", "Glitch", "Fokus Kabut",
+    "Geser Masuk", "Putar Kata", "Cap", "Jatuh", "Fokus Masuk", "Ayun", "Kilau", "Pelangi", "Napas", "Getar", "Karaoke",
+    "Campur (acak)", "Zoom", "Elastis", "Gelinding", "Dua Arah", "Balon", "Detak"
 )
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LyricText(text: String, active: Boolean, progress: () -> Float, modifier: Modifier) {
+private fun LyricText(text: String, active: Boolean, index: Int, progress: () -> Float, modifier: Modifier) {
     var layout by remember(text) { mutableStateOf<TextLayoutResult?>(null) }
     val accent = LocalAccent.current
     val left = Settings.lyricLeft
-    val kind = Settings.lyricStyle
+    val kind = if (Settings.lyricStyle == MIX) MIX_POOL[index % MIX_POOL.size] else Settings.lyricStyle
     val size = Settings.lyricSize
     val style = MaterialTheme.typography.headlineSmall.copy(
         fontWeight = if (kind == APPLE) FontWeight.ExtraBold else FontWeight.Bold,
@@ -198,6 +245,128 @@ private fun LyricText(text: String, active: Boolean, progress: () -> Float, modi
                         }
                     )
                 }
+            }
+
+            kind in WORD_KINDS -> FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = if (left) Arrangement.Start else Arrangement.Center
+            ) {
+                words.forEachIndexed { i, word ->
+                    Text(
+                        if (i == words.lastIndex) word else "$word ",
+                        color = accent, style = style,
+                        modifier = Modifier.graphicsLayer {
+                            val t = (progress() * words.size - i).coerceIn(0f, 1f)
+                            val e = 1f - (1f - t) * (1f - t)
+                            when (kind) {
+                                ZOOM -> { val sc = .2f + .8f * e; scaleX = sc; scaleY = sc; alpha = .15f + .85f * e }
+                                ELASTIC -> { scaleX = 1f + (1f - backOut(t)) * .6f; scaleY = .4f + .6f * backOut(t); alpha = .2f + .8f * e }
+                                ROLL -> { rotationZ = (1f - e) * -180f; translationX = (1f - e) * -24.dp.toPx(); alpha = .15f + .85f * e }
+                                SIDES -> { translationX = (1f - e) * (if (i % 2 == 0) -48 else 48).dp.toPx(); alpha = .1f + .9f * e }
+                                BALLOON -> { translationY = (1f - backOut(t)) * 34.dp.toPx(); rotationZ = kotlin.math.sin(t * 6.28f) * 6f; alpha = .15f + .85f * e }
+                                HEARTBEAT -> { val sc = 1f + .28f * kotlin.math.abs(kotlin.math.sin(t * 6.28f)); scaleX = sc; scaleY = sc; alpha = .3f + .7f * e }
+                                SLIDE -> { alpha = .15f + .85f * e; translationY = (1f - e) * 18.dp.toPx() }
+                                FLIP -> {
+                                    alpha = .2f + .8f * e; rotationX = (1f - e) * 85f
+                                    cameraDistance = 14f * density; transformOrigin = TransformOrigin(.5f, 1f)
+                                }
+                                STAMP -> {
+                                    val sc = 1f + (1f - backOut(t)) * 1.1f
+                                    scaleX = sc; scaleY = sc; alpha = .15f + .85f * e
+                                }
+                                DROP -> { translationY = -(1f - backOut(t)) * 30.dp.toPx(); alpha = .15f + .85f * e }
+                                BLURIN -> {
+                                    alpha = .25f + .75f * e
+                                    val b = (1f - e) * 10.dp.toPx()
+                                    if (b > .5f) renderEffect = BlurEffect(b, b, TileMode.Decal)
+                                }
+                                SWING -> {
+                                    transformOrigin = TransformOrigin(.5f, 0f)
+                                    rotationZ = (1f - e) * 25f * (if (i % 2 == 0) 1f else -1f); alpha = .25f + .75f * e
+                                }
+                            }
+                        }
+                    )
+                }
+            }
+
+            kind == SHIMMER -> Text(
+                text,
+                Modifier.fillMaxWidth()
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        val w = this.size.width
+                        val x = progress() * w * 1.7f - w * .35f
+                        drawRect(
+                            Brush.linearGradient(
+                                listOf(Color.Transparent, Color.White.copy(.95f), Color.Transparent),
+                                start = Offset(x, 0f), end = Offset(x + w * .3f, this.size.height)
+                            ),
+                            blendMode = BlendMode.SrcAtop
+                        )
+                    },
+                color = accent.copy(alpha = .75f), style = style
+            )
+
+            kind == RAINBOW -> Text(
+                text,
+                Modifier.fillMaxWidth()
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        val shift = progress() * this.size.width * 3f
+                        drawRect(
+                            Brush.horizontalGradient(SPECTRUM, startX = shift, endX = shift + this.size.width * 1.2f, tileMode = TileMode.Mirror),
+                            blendMode = BlendMode.SrcIn
+                        )
+                    },
+                color = Color.White, style = style
+            )
+
+            kind == BREATH -> Text(
+                text,
+                Modifier.fillMaxWidth().graphicsLayer {
+                    val s = 1f + .035f * kotlin.math.sin(progress() * 18f)
+                    scaleX = s; scaleY = s
+                },
+                color = Color.White, style = style.copy(shadow = Shadow(accent, blurRadius = 36f))
+            )
+
+            kind == SHAKE -> Text(
+                text,
+                Modifier.fillMaxWidth().graphicsLayer {
+                    val p = progress()
+                    translationX = kotlin.math.sin(p * 90f) * 1.8.dp.toPx()
+                    translationY = kotlin.math.cos(p * 70f) * 1.2.dp.toPx()
+                    rotationZ = kotlin.math.sin(p * 55f) * .8f
+                },
+                color = Color.White, style = style.copy(shadow = Shadow(accent, blurRadius = 14f))
+            )
+
+            kind == KARAOKE -> Column(Modifier.fillMaxWidth()) {
+                Box(Modifier.fillMaxWidth()) {
+                    Text(
+                        text, Modifier.fillMaxWidth(), color = Snow.copy(alpha = .35f),
+                        style = style, onTextLayout = { layout = it }
+                    )
+                    Text(
+                        text, Modifier.fillMaxWidth().drawWithContent { layout?.let { fill(it, progress()) } },
+                        color = tone(accent, .24f, 1f), style = style
+                    )
+                }
+                Box(
+                    Modifier.padding(top = 8.dp).fillMaxWidth().height(4.dp).clip(CircleShape)
+                        .background(Snow.copy(alpha = .12f))
+                        .drawBehind {
+                            val w = size.width * progress()
+                            drawRoundRect(
+                                Brush.horizontalGradient(listOf(Green, accent)),
+                                size = Size(w, size.height), cornerRadius = CornerRadius(size.height / 2)
+                            )
+                            drawCircle(Color.White, size.height * .9f, Offset(w, size.height / 2))
+                        }
+                )
             }
 
             kind == TYPE -> {

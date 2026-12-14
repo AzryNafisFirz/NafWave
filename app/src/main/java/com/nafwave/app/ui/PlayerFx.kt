@@ -9,9 +9,6 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -115,7 +112,7 @@ internal fun VinylStage(item: MediaItem, playing: Boolean, onToggle: () -> Unit,
                 Modifier.fillMaxSize(.8f).graphicsLayer { rotationZ = angle }.clip(CircleShape).background(Ink),
                 Alignment.Center
             ) {
-                Icon(Icons.Rounded.MusicNote, null, Modifier.size(80.dp), tint = accent)
+                Icon(NafIcons.MusicNote, null, Modifier.size(80.dp), tint = accent)
                 ArtImage(item.mediaMetadata.artworkUri, null, Modifier.fillMaxSize().padding(10.dp).clip(CircleShape),
                     contentScale = ContentScale.Crop)
                 Box(Modifier.size(34.dp).clip(CircleShape).background(Ink), Alignment.Center) {
@@ -123,7 +120,7 @@ internal fun VinylStage(item: MediaItem, playing: Boolean, onToggle: () -> Unit,
                 }
             }
             Icon(
-                Icons.Rounded.Favorite, null,
+                NafIcons.Favorite, null,
                 Modifier.size(130.dp).graphicsLayer {
                     val p = heart.value
                     alpha = if (p == 0f || p == 1f) 0f else 1f - p * p

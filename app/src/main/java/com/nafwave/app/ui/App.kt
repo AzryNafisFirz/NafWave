@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -47,11 +45,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 
 private enum class Tab(val title: String, val icon: ImageVector) {
-    Home("Beranda", Icons.Rounded.Home),
-    Search("Cari", Icons.Rounded.Search),
-    Library("Koleksi", Icons.Rounded.LibraryMusic),
-    Friends("Teman", Icons.Rounded.People),
-    Settings("Setelan", Icons.Rounded.Settings)
+    Home("Beranda", NafIcons.Home),
+    Search("Cari", NafIcons.Search),
+    Library("Koleksi", NafIcons.LibraryMusic),
+    Friends("Teman", NafIcons.People),
+    Settings("Setelan", NafIcons.Settings)
 }
 
 @Composable
@@ -106,7 +104,7 @@ fun NafWaveApp() {
                 if (tab == Tab.Home && Taste.name.isNotBlank()) "Halo, ${Taste.name}" else tab.title,
                 transitionSpec = { (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 3 }).togetherWith(fadeOut(tween(120))) },
                 label = "header"
-            ) { Header(it) }
+            ) { Header(it) { profile = Person("", "") } }
             AnimatedContent(
                 targetState = tab,
                 modifier = Modifier.weight(1f),
@@ -151,7 +149,7 @@ fun NafWaveApp() {
             exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200))
         ) { if (cur != null) PlayerScreen(cur, player, onArtist = { artist = it }) { expanded = false } }
         artist?.let { ArtistScreen(it, player) { artist = null } }
-        profile?.let { ProfileScreen(it, onPlaylist = { profile = null; publicPlaylist = it }) { profile = null } }
+        profile?.let { ProfileScreen(it, player, onPlaylist = { profile = null; publicPlaylist = it }) { profile = null } }
         chat?.let { ChatScreen(it) { chat = null } }
         AnimatedVisibility(together, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
             TogetherScreen(player) { together = false }
@@ -170,35 +168,32 @@ fun NafWaveApp() {
 @Composable
 private fun NavBar(tab: Tab, haze: HazeState, onSelect: (Tab) -> Unit) {
     val index = Tab.entries.indexOf(tab)
-    BoxWithConstraints(Modifier.fillMaxWidth().glass(34.dp, floating = true, haze = haze, glow = Green, elevation = 16.dp).padding(8.dp)) {
+    BoxWithConstraints(
+        Modifier.fillMaxWidth()
+            .glass(34.dp, floating = true, haze = haze, elevation = 14.dp, tintAlpha = .02f, refraction = 1.8f, blur = 2.dp)
+            .padding(6.dp)
+    ) {
         val itemW = maxWidth / Tab.entries.size
         val x by animateDpAsState(itemW * index, spring(.6f, 280f), label = "navX")
         val travel = (x - itemW * index).value / itemW.value
         val stretch = 1f + (kotlin.math.abs(travel)).coerceAtMost(1f) * .45f
+        // Lensa cair: kaca kedua yang meluncur, membiaskan isi layar di bawahnya lebih kuat dan lebih jernih.
         Box(
-            Modifier.offset(x = x).width(itemW).height(60.dp)
+            Modifier.offset(x = x).width(itemW).height(56.dp)
                 .graphicsLayer { scaleX = stretch; scaleY = 1f / (1f + (stretch - 1f) * .4f) }
-                .clip(RoundedCornerShape(26.dp))
-                .background(Brush.linearGradient(listOf(Green.copy(.34f), Blue.copy(.26f))))
-                .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(.55f), Color.White.copy(.08f))), RoundedCornerShape(26.dp))
+                .glass(28.dp, floating = true, glow = Green, elevation = 0.dp, tintAlpha = .16f, refraction = 1.7f, blur = 1.dp, sheen = false)
         )
         Row {
             Tab.entries.forEach { t ->
                 val selected = t == tab
-                val color by animateColorAsState(if (selected) Green else Muted, tween(250), label = "navColor")
-                val lift by animateFloatAsState(if (selected) 1.2f else 1f, spring(.35f, 480f), label = "navLift")
-                val rise by animateFloatAsState(if (selected) -3f else 0f, spring(.5f, 400f), label = "navRise")
-                val dot by animateFloatAsState(if (selected) 1f else 0f, spring(.45f, 500f), label = "navDot")
+                val color by animateColorAsState(if (selected) Green else Snow.copy(.78f), tween(250), label = "navColor")
+                val lift by animateFloatAsState(if (selected) 1.14f else 1f, spring(.35f, 480f), label = "navLift")
                 Column(
-                    Modifier.weight(1f).height(60.dp).jelly(26.dp) { onSelect(t) },
+                    Modifier.weight(1f).height(56.dp).jelly(28.dp) { onSelect(t) },
                     Arrangement.Center, Alignment.CenterHorizontally
                 ) {
-                    Icon(t.icon, null, tint = color, modifier = Modifier.graphicsLayer { scaleX = lift; scaleY = lift; translationY = rise.dp.toPx() })
-                    Text(t.title, color = color, fontSize = 12.sp, maxLines = 1)
-                    Box(
-                        Modifier.padding(top = 2.dp).size(4.dp).graphicsLayer { scaleX = dot; scaleY = dot }
-                            .clip(CircleShape).background(Green)
-                    )
+                    Icon(t.icon, null, tint = color, modifier = Modifier.size(22.dp).graphicsLayer { scaleX = lift; scaleY = lift })
+                    Text(t.title, color = color, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(top = 1.dp))
                 }
             }
         }
@@ -206,14 +201,15 @@ private fun NavBar(tab: Tab, haze: HazeState, onSelect: (Tab) -> Unit) {
 }
 
 @Composable
-private fun Header(title: String) {
-    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun Header(title: String, onProfile: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
         Image(painterResource(R.drawable.logo), "NafWave", Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)))
         Spacer(Modifier.width(12.dp))
-        Column {
+        Column(Modifier.weight(1f)) {
             Text("NAFWAVE", color = Green, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
-            Text(title, color = Green, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = Green, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        MyAvatar(Taste.name, 44.dp, Modifier.jelly(22.dp, onClick = onProfile))
     }
 }
 
@@ -223,7 +219,7 @@ private fun Cover(item: MediaItem) {
         Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Green, Blue))),
         Alignment.Center
     ) {
-        Icon(Icons.Rounded.MusicNote, null, tint = Ink)
+        Icon(NafIcons.MusicNote, null, tint = Ink)
         ArtImage(item.mediaMetadata.artworkUri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
 }
@@ -252,17 +248,22 @@ internal fun SongRow(song: MediaItem, onClick: () -> Unit) {
 
 @Composable
 private fun MiniPlayer(item: MediaItem, player: PlayerState, haze: HazeState, onOpen: () -> Unit) {
-    Row(
+    Column(
         Modifier.fillMaxWidth().swipeSongs(player::next, player::previous).jelly(28.dp, onClick = onOpen)
-            .glass(28.dp, floating = true, haze = haze, glow = Green).padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .glass(28.dp, floating = true, haze = haze, glow = Green).padding(10.dp)
     ) {
-        Cover(item)
-        Titles(item, Modifier.weight(1f))
-        IconButton(onClick = player::toggle) {
-            Icon(if (player.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Putar atau jeda", tint = Snow)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Cover(item)
+            Titles(item, Modifier.weight(1f))
+            IconButton(onClick = player::toggle) {
+                Icon(if (player.playing) NafIcons.Pause else NafIcons.PlayArrow, "Putar atau jeda", tint = Snow)
+            }
+            IconButton(onClick = player::next) { Icon(NafIcons.SkipNext, "Berikutnya", tint = Snow) }
         }
-        IconButton(onClick = player::next) { Icon(Icons.Rounded.SkipNext, "Berikutnya", tint = Snow) }
+        MiniWave(
+            { player.controller?.currentPosition ?: 0L }, { player.controller?.duration ?: 0L },
+            player.playing, Green, Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp)
+        )
     }
 }
 
