@@ -49,22 +49,20 @@ fun AccountSection() {
 
     when {
         !Social.configured -> Text("Server belum diatur di build ini.", color = Muted)
-        Social.userId != null -> TextButton(onClick = Social::signOut) { Text("Keluar dari akun") }
+        Social.userId != null -> GlassButton("Keluar dari akun", accent = Coral, onClick = Social::signOut)
         else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Email") })
-            OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text("Kata sandi") }, visualTransformation = PasswordVisualTransformation())
-            OutlinedTextField(name, { name = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text("Nama (untuk daftar)") })
+            GlassField(email, { email = it }, "Email", lite = true)
+            GlassField(password, { password = it }, "Kata sandi", password = true, lite = true)
+            GlassField(name, { name = it.take(30) }, "Nama (untuk daftar)", lite = true)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(enabled = !task.busy, onClick = { task.run { Social.signIn(email.trim(), password) } }) { Text("Masuk") }
-                OutlinedButton(enabled = !task.busy && name.isNotBlank(), onClick = {
+                GlassButton("Masuk", enabled = !task.busy) { task.run { Social.signIn(email.trim(), password) } }
+                GlassButton("Daftar", accent = Blue, enabled = !task.busy && name.isNotBlank()) {
                     task.run {
                         if (!Social.signUp(email.trim(), password, name.trim())) {
                             task.message = "Cek email untuk konfirmasi, lalu masuk."
                         }
                     }
-                }) { Text("Daftar") }
+                }
             }
             task.message?.let { Text(it, color = Muted) }
         }

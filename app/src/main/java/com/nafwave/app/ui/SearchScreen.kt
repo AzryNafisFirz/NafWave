@@ -5,12 +5,17 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.*
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.ui.focus.onFocusChanged
+import kotlin.math.sin
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -52,21 +57,34 @@ private val categories = listOf(
 
 /** Petak kategori: muncul berurutan, ikon miring besar, membal saat ditekan. */
 @Composable
-private fun Categories(onPick: (String) -> Unit) {
+private fun Categories(recent: List<String>, onPick: (String) -> Unit) {
+    val bob by rememberInfiniteTransition(label = "bob").animateFloat(
+        0f, 6.2831855f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "b"
+    )
     LazyVerticalGrid(
         GridCells.Fixed(2), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 200.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (recent.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+            Column {
+                Text("Pencarian terakhir", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
+                    items(recent.size) { k -> GlassChip(recent[k], false) { onPick(recent[k]) } }
+                }
+            }
+        }
         itemsIndexed(categories) { i, c ->
             val appear = remember { Animatable(0f) }
             LaunchedEffect(Unit) { appear.animateTo(1f, tween(320, delayMillis = i * 45)) }
             Box(
                 Modifier.graphicsLayer { alpha = appear.value; val k = .85f + .15f * appear.value; scaleX = k; scaleY = k }
-                    .bounceClick { onPick(c.name) }.height(104.dp).clip(RoundedCornerShape(24.dp))
-                    .background(Brush.linearGradient(listOf(c.from, c.to)))
+                    .jelly(24.dp) { onPick(c.name) }.height(104.dp)
+                    .glass(24.dp, glow = c.from, elevation = 10.dp)
+                    .background(Brush.linearGradient(listOf(c.from.copy(.88f), c.to.copy(.88f))))
+                    .dotPattern()
             ) {
                 Icon(c.icon, null, Modifier.align(Alignment.TopEnd).offset(10.dp, (-6).dp).size(76.dp)
-                    .graphicsLayer { rotationZ = 18f }, tint = Color.White.copy(.4f))
+                    .graphicsLayer { rotationZ = 18f + 4f * sin(bob + i); translationY = 5.dp.toPx() * sin(bob * 1f + i * 1.3f) }, tint = Color.White.copy(.45f))
                 Text(c.name, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.align(Alignment.BottomStart).padding(14.dp))
             }
@@ -80,6 +98,7 @@ class SearchState {
     var loading by mutableStateOf(false)
     var message by mutableStateOf("Cari lagu di YouTube Music.")
     var job: Job? = null
+    val recent = mutableStateListOf<String>()
 }
 
 @Composable
@@ -94,6 +113,8 @@ fun SearchScreen(state: SearchState, player: PlayerState) {
         val q = state.query.trim()
         if (q.isEmpty()) return
         focus.clearFocus()
+        state.recent.remove(q); state.recent.add(0, q)
+        while (state.recent.size > 8) state.recent.removeAt(state.recent.size - 1)
         state.job?.cancel()
         state.loading = true
         state.results = emptyList()
@@ -110,10 +131,12 @@ fun SearchScreen(state: SearchState, player: PlayerState) {
         }
     }
 
+    var focused by remember { mutableStateOf(false) }
+    val glowColor by animateColorAsState(if (focused) Green else Color.Black, tween(300), label = "searchGlow")
     Column {
         Row(
-            Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(CircleShape).background(Color.White.copy(alpha = .08f))
-                .border(1.dp, Color.White.copy(alpha = .22f), CircleShape).padding(6.dp),
+            Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()
+                .glass(32.dp, glow = glowColor, elevation = if (focused) 14.dp else 8.dp, sheen = false).padding(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             TextField(
@@ -127,17 +150,26 @@ fun SearchScreen(state: SearchState, player: PlayerState) {
                     focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent
                 ),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused }
             )
-            FilledIconButton(onClick = { search() }) { Icon(Icons.Rounded.Search, "Cari") }
+            Box(
+                Modifier.size(48.dp).jelly(24.dp) { search() }.clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(Green, Blue))),
+                Alignment.Center
+            ) { Icon(Icons.Rounded.Search, "Cari", tint = Ink) }
         }
         if (state.results.isEmpty() && !state.loading && state.query.isBlank()) {
-            Categories { state.query = it; search() }
+            Categories(state.recent.toList()) { state.query = it; search() }
         } else LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 200.dp)) {
-            item { Text("YouTube Music", fontSize = 22.sp, color = Snow, modifier = Modifier.padding(vertical = 8.dp)) }
+            item {
+                Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PulseDot(Green, 6.dp)
+                    Text("YouTube Music", fontSize = 22.sp, color = Snow, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp))
+                }
+            }
             when {
-                state.loading -> item { CircularProgressIndicator() }
-                state.results.isEmpty() -> item { Text(state.message, color = Muted) }
+                state.loading -> item { LoadingDots() }
+                state.results.isEmpty() -> item { GlassCard(Modifier.fillMaxWidth(), dots = true) { Text(state.message, color = Muted) } }
                 else -> itemsIndexed(state.results, key = { _, s -> s.mediaId }) { i, song ->
                     SongRow(song) { player.play(state.results, i) }
                 }

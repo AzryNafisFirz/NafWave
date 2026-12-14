@@ -36,19 +36,19 @@ fun StorageSection() {
             Text("Lagu terunduh", color = Snow)
             Text("${Downloads.items.size} lagu · ${size(downloads)}", color = Muted, fontSize = 13.sp)
         }
-        OutlinedButton(enabled = Downloads.items.isNotEmpty(), onClick = { confirm = true }) { Text("Hapus semua") }
+        GlassButton("Hapus semua", enabled = Downloads.items.isNotEmpty(), accent = Coral) { confirm = true }
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Cache gambar dan sementara", color = Snow)
             Text(size(cache), color = Muted, fontSize = 13.sp)
         }
-        OutlinedButton(enabled = cache > 0, onClick = {
+        GlassButton("Bersihkan", enabled = cache > 0) {
             context.imageLoader.memoryCache?.clear()
             context.imageLoader.diskCache?.clear()
             context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
             refresh++
-        }) { Text("Bersihkan") }
+        }
     }
     Text("Playlist dan akunmu tidak ikut terhapus.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
 
@@ -56,8 +56,8 @@ fun StorageSection() {
         onDismissRequest = { confirm = false },
         title = { Text("Hapus semua unduhan?") },
         text = { Text("Lagu tidak lagi bisa diputar offline. Kamu bisa mengunduhnya lagi nanti.") },
-        confirmButton = { TextButton({ Downloads.clearAll(); confirm = false; refresh++ }) { Text("Hapus") } },
-        dismissButton = { TextButton({ confirm = false }) { Text("Batal") } }
+        confirmButton = { GlassMini("Hapus") { Downloads.clearAll(); confirm = false; refresh++ } },
+        dismissButton = { GlassMini("Batal") { confirm = false } }
     )
 }
 
@@ -69,7 +69,7 @@ fun PrivacySection() {
             Text("Catat riwayat dengar", color = Snow)
             Text("Dipakai untuk streak, badge, recap, dan aktivitas teman.", color = Muted, fontSize = 12.sp)
         }
-        Switch(Settings.recordPlays, Settings::updateRecordPlays)
+        GlassSwitch(Settings.recordPlays, Settings::updateRecordPlays)
     }
     Text(
         "Dikirim ke akunmu: judul dan artis lagu yang kamu dengar selama 30 detik atau lebih (bila saklar menyala), " +

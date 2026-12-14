@@ -110,29 +110,17 @@ fun Onboarding() {
                     3 -> {
                         Heading("Siapa namamu?")
                         Text("Dipakai sebagai nama penggunamu di komentar, chat, dan dengar bersama.", color = Muted, textAlign = TextAlign.Center)
-                        OutlinedTextField(name, { name = it.take(30) }, Modifier.fillMaxWidth().padding(top = 24.dp),
-                            singleLine = true, label = { Text("Nama pengguna") }, shape = RoundedCornerShape(20.dp),
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done))
+                        GlassField(name, { name = it.take(30) }, "Nama pengguna", Modifier.padding(top = 24.dp))
                     }
                     else -> Donate()
                 }
             }
         }
-        if (step in 1..2) TextButton(onClick = { step++ }, Modifier.align(Alignment.CenterHorizontally)) {
-            Text("Lewati", color = Muted)
-        }
-        Button(
-            onClick = { if (step < LAST) step++ else Taste.save(name.trim(), genres, artists) },
-            enabled = step != 3 || name.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().height(58.dp),
-            shape = RoundedCornerShape(22.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink)
-        ) {
-            Text(
-                when (step) { 0 -> "Mulai"; LAST -> "Masuk ke NafWave"; else -> "Lanjut" },
-                fontSize = 18.sp, fontWeight = FontWeight.Bold
-            )
-        }
+        if (step in 1..2) GlassMini("Lewati", Modifier.align(Alignment.CenterHorizontally), accent = Muted) { step++ }
+        GlassButton(
+            when (step) { 0 -> "Mulai"; LAST -> "Masuk ke NafWave"; else -> "Lanjut" },
+            Modifier.fillMaxWidth().height(58.dp), enabled = step != 3 || name.isNotBlank(), accent = Lime
+        ) { if (step < LAST) step++ else Taste.save(name.trim(), genres, artists) }
     }
 }
 
@@ -168,10 +156,9 @@ private fun ColumnScope.Picker(
 ) {
     Heading(title)
     Text(if (selected.isEmpty()) "Boleh pilih beberapa" else "${selected.size} dipilih", color = Muted)
-    if (search != null) OutlinedTextField(search, onSearch, Modifier.fillMaxWidth().padding(top = 10.dp),
-        singleLine = true, placeholder = { Text("Cari artis lain…") }, shape = RoundedCornerShape(20.dp))
+    if (search != null) GlassField(search, onSearch, "Cari artis lain…", Modifier.padding(top = 10.dp))
     if (items == null) {
-        Box(Modifier.weight(1f), Alignment.Center) { CircularProgressIndicator(color = Lime) }
+        Box(Modifier.weight(1f), Alignment.Center) { LoadingDots() }
         return
     }
     if (items.isEmpty()) {
@@ -195,7 +182,7 @@ private fun ColumnScope.Picker(
                         .border(if (on) 3.dp else 0.dp, if (on) Lime else Color.Transparent, shape),
                     Alignment.Center
                 ) {
-                    AsyncImage(pick.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    ArtImage(pick.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     androidx.compose.animation.AnimatedVisibility(on, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
                         Box(Modifier.size(40.dp).clip(CircleShape).background(Lime), Alignment.Center) {
                             Icon(Icons.Rounded.Check, "Dipilih", tint = Ink)

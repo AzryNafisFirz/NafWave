@@ -21,6 +21,8 @@ import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQu
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 
+data class AudioOption(val kbps: Int, val codec: String)
+
 data class Album(val url: String, val name: String, val artist: String, val image: String?)
 
 object YouTube {
@@ -31,6 +33,10 @@ object YouTube {
         NewPipe.init(Http, Localization("id", "ID"), ContentCountry("ID"))
         ServiceList.YouTube
     }
+
+    /** Gambar beresolusi tertinggi dari daftar thumbnail (bukan sekadar yang terakhir). */
+    private fun List<org.schabi.newpipe.extractor.Image>.best(): String? =
+        filter { it.height > 0 }.maxByOrNull { it.height }?.url ?: lastOrNull()?.url
 
     suspend fun search(query: String): List<MediaItem> = withContext(Dispatchers.IO) {
         val extractor = service.getSearchExtractor(query, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), "")
@@ -43,7 +49,7 @@ object YouTube {
                     MediaMetadata.Builder()
                         .setTitle(it.name)
                         .setArtist(it.uploaderName)
-                        .setArtworkUri(it.thumbnails.lastOrNull()?.url?.let(Uri::parse))
+                        .setArtworkUri(it.thumbnails.best()?.let(Uri::parse))
                         .build()
                 )
                 .build()
@@ -54,7 +60,7 @@ object YouTube {
         val extractor = service.getSearchExtractor(query, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_ALBUMS), "")
         extractor.fetchPage()
         extractor.initialPage.items.filterIsInstance<PlaylistInfoItem>().distinctBy { it.url }.map {
-            Album(it.url, it.name, it.uploaderName.orEmpty(), it.thumbnails.lastOrNull()?.url)
+            Album(it.url, it.name, it.uploaderName.orEmpty(), it.thumbnails.best())
         }
     }
 
@@ -71,22 +77,23 @@ object YouTube {
             MediaMetadata.Builder()
                 .setTitle(name)
                 .setArtist(uploaderName)
-                .setArtworkUri(thumbnails.lastOrNull()?.url?.let(Uri::parse))
+                .setArtworkUri(thumbnails.best()?.let(Uri::parse))
                 .build()
         )
         .build()
 
-    /** Blocking. URL audio YouTube kedaluwarsa, jadi hanya disimpan 1 jam. */
-    fun audioUrl(watchUrl: String): String {
-        val key = "$watchUrl#a${if (Settings.highQuality) 1 else 0}"
+    /**
+     * Blocking. URL audio YouTube kedaluwarsa, jadi hanya disimpan 1 jam. [cap] = batas kbps (0 = tertinggi);
+     * bila null, mengikuti setelan streaming (hemat: sekitar 128 kbps).
+     */
+    fun audioUrl(watchUrl: String, cap: Int? = null): String {
+        val limit = cap ?: if (Settings.streamHigh) 0 else 130
+        val key = "$watchUrl#a$limit"
         cache[key]?.let { (url, at) -> if (System.currentTimeMillis() - at < 3_600_000) return url }
         try {
-            val extractor = service.getStreamExtractor(watchUrl)
-            extractor.fetchPage()
-            val streams = extractor.audioStreams
-                .filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
-            val pick = if (Settings.highQuality) streams.maxByOrNull { it.averageBitrate }
-                else streams.filter { it.averageBitrate in 1..130 }.maxByOrNull { it.averageBitrate }
+            val streams = audioStreams(watchUrl)
+            val pick = if (limit == 0) streams.maxByOrNull { it.averageBitrate }
+                else streams.filter { it.averageBitrate in 1..limit }.maxByOrNull { it.averageBitrate }
                     ?: streams.minByOrNull { it.averageBitrate }
             val url = pick?.content ?: throw IOException("Audio tidak tersedia")
             cache[key] = url to System.currentTimeMillis()
@@ -97,6 +104,17 @@ object YouTube {
             throw IOException(e)
         }
     }
+
+    private fun audioStreams(watchUrl: String) = service.getStreamExtractor(watchUrl)
+        .also { it.fetchPage() }.audioStreams
+        .filter { it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
+
+    /** Blocking. Pilihan resolusi audio nyata yang tersedia untuk lagu ini, dari tertinggi. */
+    fun audioOptions(watchUrl: String): List<AudioOption> = audioStreams(watchUrl)
+        .filter { it.averageBitrate > 0 }
+        .map { AudioOption(it.averageBitrate, if (it.format?.suffix == "webm") "Opus" else "AAC") }
+        .distinctBy { it.kbps }
+        .sortedByDescending { it.kbps }
 
     /** Stream video+audio sekaligus (progresif); YouTube hanya memberi beberapa tinggi, biasanya 360p dan kadang 720p. */
     private fun muxed(watchUrl: String) = service.getStreamExtractor(watchUrl).also { it.fetchPage() }.videoStreams

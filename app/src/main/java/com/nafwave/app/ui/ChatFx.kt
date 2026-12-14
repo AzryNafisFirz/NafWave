@@ -19,12 +19,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Gelembung chat berekor yang muncul memantul dari sisi pengirim. */
+/** Gelembung chat kaca yang muncul memantul dari sisi pengirim; milikku berwarna dan bercahaya. */
 @Composable
 internal fun Bubble(body: String, mine: Boolean) {
     val pop = remember { Animatable(.7f) }
     LaunchedEffect(Unit) { pop.animateTo(1f, spring(.55f, 450f)) }
-    val shape = RoundedCornerShape(20.dp, 20.dp, if (mine) 6.dp else 20.dp, if (mine) 20.dp else 6.dp)
     Text(
         body, color = if (mine) Ink else Snow,
         modifier = Modifier.widthIn(max = 280.dp)
@@ -32,8 +31,8 @@ internal fun Bubble(body: String, mine: Boolean) {
                 scaleX = pop.value; scaleY = pop.value
                 transformOrigin = TransformOrigin(if (mine) 1f else 0f, 1f)
             }
-            .clip(shape)
-            .background(Brush.linearGradient(if (mine) listOf(Green, Blue) else listOf(Color.White.copy(.12f), Violet.copy(.22f))))
+            .glass(20.dp, glow = if (mine) Green else Color.Black, elevation = if (mine) 8.dp else 0.dp, sheen = false, lite = true)
+            .background(Brush.linearGradient(if (mine) listOf(Green.copy(.9f), Blue.copy(.9f)) else listOf(Color.White.copy(.06f), Violet.copy(.20f))))
             .padding(horizontal = 14.dp, vertical = 9.dp)
     )
 }

@@ -11,6 +11,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,6 +41,10 @@ import com.nafwave.app.R
 import com.nafwave.app.playback.*
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 
 private enum class Tab(val title: String, val icon: ImageVector) {
     Home("Beranda", Icons.Rounded.Home),
@@ -91,8 +96,12 @@ fun NafWaveApp() {
     }
     LaunchedEffect(granted) { if (granted) songs = loadLocalSongs(context) }
 
+    val glassEnv = rememberGlassEnv()
+    CompositionLocalProvider(LocalGlass provides glassEnv) {
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().hazeSource(haze).livingEdges().statusBarsPadding()) {
+        Box(Modifier.fillMaxSize().hazeSource(haze).captureTo(glassEnv.scene)) {
+        Box(Modifier.fillMaxSize().captureTo(glassEnv.backdrop).livingEdges().driftingDots())
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
             AnimatedContent(
                 if (tab == Tab.Home && Taste.name.isNotBlank()) "Halo, ${Taste.name}" else tab.title,
                 transitionSpec = { (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 3 }).togetherWith(fadeOut(tween(120))) },
@@ -118,35 +127,21 @@ fun NafWaveApp() {
                 }
             }
         }
+        }
         publicPlaylist?.let { PublicPlaylistScreen(it, player) { publicPlaylist = null } }
         Column(
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (player.error) Text("Gagal memutar. Cek internet (atau setelan Wi-Fi saja) lalu tekan putar lagi.", color = Snow,
-                modifier = Modifier.fillMaxWidth().liquidGlass(haze, RoundedCornerShape(20.dp)).padding(12.dp))
+                modifier = Modifier.fillMaxWidth().glass(20.dp, floating = true, haze = haze, glow = Coral).padding(12.dp))
             val mini = player.current
             AnimatedVisibility(
                 visible = mini != null,
                 enter = slideInVertically(spring(.7f, 300f)) { it } + fadeIn(),
                 exit = slideOutVertically { it } + fadeOut()
             ) { if (mini != null) MiniPlayer(mini, player, haze) { expanded = true } }
-            Row(Modifier.fillMaxWidth().liquidGlass(haze, RoundedCornerShape(32.dp)).padding(8.dp)) {
-                Tab.entries.forEach { t ->
-                    val selected = t == tab
-                    val color by animateColorAsState(if (selected) Green else Muted, tween(250), label = "navColor")
-                    val bg by animateColorAsState(if (selected) Green.copy(.16f) else Green.copy(0f), tween(300), label = "navBg")
-                    val lift by animateFloatAsState(if (selected) 1.18f else 1f, spring(.4f, 500f), label = "navLift")
-                    Column(
-                        Modifier.weight(1f).clip(CircleShape).background(bg)
-                            .bounceClick { tab = t }.padding(vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(t.icon, null, tint = color, modifier = Modifier.graphicsLayer { scaleX = lift; scaleY = lift })
-                        Text(t.title, color = color, fontSize = 12.sp, maxLines = 1)
-                    }
-                }
-            }
+            NavBar(tab, haze) { tab = it }
         }
         if (Settings.fpsMeter) FpsMeter(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp))
         val cur = player.current
@@ -163,6 +158,49 @@ fun NafWaveApp() {
         }
         AnimatedVisibility(groupsOpen, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
             GroupsScreen { groupsOpen = false }
+        }
+    }
+    }
+}
+
+/**
+ * Bilah navigasi kaca cair: gelembung hijau meluncur dengan pegas dan melar saat berpindah,
+ * ikon naik dan membesar, serta titik kecil menandai tab aktif.
+ */
+@Composable
+private fun NavBar(tab: Tab, haze: HazeState, onSelect: (Tab) -> Unit) {
+    val index = Tab.entries.indexOf(tab)
+    BoxWithConstraints(Modifier.fillMaxWidth().glass(34.dp, floating = true, haze = haze, glow = Green, elevation = 16.dp).padding(8.dp)) {
+        val itemW = maxWidth / Tab.entries.size
+        val x by animateDpAsState(itemW * index, spring(.6f, 280f), label = "navX")
+        val travel = (x - itemW * index).value / itemW.value
+        val stretch = 1f + (kotlin.math.abs(travel)).coerceAtMost(1f) * .45f
+        Box(
+            Modifier.offset(x = x).width(itemW).height(60.dp)
+                .graphicsLayer { scaleX = stretch; scaleY = 1f / (1f + (stretch - 1f) * .4f) }
+                .clip(RoundedCornerShape(26.dp))
+                .background(Brush.linearGradient(listOf(Green.copy(.34f), Blue.copy(.26f))))
+                .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(.55f), Color.White.copy(.08f))), RoundedCornerShape(26.dp))
+        )
+        Row {
+            Tab.entries.forEach { t ->
+                val selected = t == tab
+                val color by animateColorAsState(if (selected) Green else Muted, tween(250), label = "navColor")
+                val lift by animateFloatAsState(if (selected) 1.2f else 1f, spring(.35f, 480f), label = "navLift")
+                val rise by animateFloatAsState(if (selected) -3f else 0f, spring(.5f, 400f), label = "navRise")
+                val dot by animateFloatAsState(if (selected) 1f else 0f, spring(.45f, 500f), label = "navDot")
+                Column(
+                    Modifier.weight(1f).height(60.dp).jelly(26.dp) { onSelect(t) },
+                    Arrangement.Center, Alignment.CenterHorizontally
+                ) {
+                    Icon(t.icon, null, tint = color, modifier = Modifier.graphicsLayer { scaleX = lift; scaleY = lift; translationY = rise.dp.toPx() })
+                    Text(t.title, color = color, fontSize = 12.sp, maxLines = 1)
+                    Box(
+                        Modifier.padding(top = 2.dp).size(4.dp).graphicsLayer { scaleX = dot; scaleY = dot }
+                            .clip(CircleShape).background(Green)
+                    )
+                }
+            }
         }
     }
 }
@@ -186,7 +224,7 @@ private fun Cover(item: MediaItem) {
         Alignment.Center
     ) {
         Icon(Icons.Rounded.MusicNote, null, tint = Ink)
-        AsyncImage(item.mediaMetadata.artworkUri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        ArtImage(item.mediaMetadata.artworkUri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
 }
 
@@ -203,7 +241,8 @@ private fun Titles(item: MediaItem, modifier: Modifier) {
 @Composable
 internal fun SongRow(song: MediaItem, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().bounceClick(onClick = onClick).padding(vertical = 8.dp),
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).jelly(18.dp, onClick = onClick)
+            .glass(18.dp, elevation = 0.dp, sheen = false).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Cover(song)
@@ -214,8 +253,8 @@ internal fun SongRow(song: MediaItem, onClick: () -> Unit) {
 @Composable
 private fun MiniPlayer(item: MediaItem, player: PlayerState, haze: HazeState, onOpen: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().swipeSongs(player::next, player::previous).liquidGlass(haze, RoundedCornerShape(28.dp))
-            .bounceClick(onClick = onOpen).padding(10.dp),
+        Modifier.fillMaxWidth().swipeSongs(player::next, player::previous).jelly(28.dp, onClick = onOpen)
+            .glass(28.dp, floating = true, haze = haze, glow = Green).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Cover(item)

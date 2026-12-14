@@ -71,6 +71,17 @@ fun NafWaveTheme(content: @Composable () -> Unit) {
 @Composable
 fun Modifier.livingEdges(background: Color = Ink, strength: Float = .5f, tint: Color? = null): Modifier {
     if (!Settings.livingEdges) return drawBehind { drawRect(background) }
+    // Mode hemat: gumpalan cahaya diam, tanpa animasi per frame.
+    if (Settings.saver) return drawBehind {
+        drawRect(background)
+        val r = size.width * .95f
+        translate(size.width * .2f, size.height * .2f) {
+            drawCircle(Brush.radialGradient(listOf((tint ?: Green).copy(alpha = strength), Color.Transparent), Offset.Zero, r), r, Offset.Zero)
+        }
+        translate(size.width * .85f, size.height * .75f) {
+            drawCircle(Brush.radialGradient(listOf((tint?.let { hueShift(it, 26f) } ?: Blue).copy(alpha = strength), Color.Transparent), Offset.Zero, r), r, Offset.Zero)
+        }
+    }
     val phase = rememberInfiniteTransition(label = "edge").animateFloat(
         0f, 6.2831855f, infiniteRepeatable(tween(11000, easing = LinearEasing)), label = "phase"
     )
@@ -107,8 +118,3 @@ fun Modifier.bounceClick(enabled: Boolean = true, onClick: () -> Unit): Modifier
         .graphicsLayer { scaleX = scale; scaleY = scale }
         .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
 }
-
-fun Modifier.liquidGlass(haze: HazeState, shape: Shape): Modifier = this
-    .clip(shape)
-    .hazeEffect(haze, HazeStyle(backgroundColor = Ink, blurRadius = 24.dp, tint = HazeTint(Color.White.copy(alpha = .08f))))
-    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(.35f), Color.White.copy(.06f))), shape)

@@ -76,7 +76,8 @@ object Downloads {
         progress = if (value == null) progress - id else progress + (id to value)
     }
 
-    fun download(item: MediaItem) {
+    /** [kbps] = batas bitrate pilihan pengguna (0 = tertinggi); null memakai default di setelan. */
+    fun download(item: MediaItem, kbps: Int? = null) {
         val id = item.mediaId
         if (!canDownload(item) || isDownloaded(item) || id in progress) return
         if (wifiOnly && !onWifi()) { toast("Pengaturan: hanya unduh lewat Wi-Fi. Matikan di Koleksi > Offline."); return }
@@ -85,7 +86,7 @@ object Downloads {
             withContext(Dispatchers.Main) { setProgress(id, 0f) }
             val part = File(target.path + ".part")
             try {
-                val url = YouTube.audioUrl(id)
+                val url = YouTube.audioUrl(id, kbps ?: Settings.downloadKbps)
                 val request = Request.Builder().url(url).header("User-Agent", YouTube.USER_AGENT).build()
                 client.newCall(request).execute().use { r ->
                     if (!r.isSuccessful) throw IOException("HTTP ${r.code}")

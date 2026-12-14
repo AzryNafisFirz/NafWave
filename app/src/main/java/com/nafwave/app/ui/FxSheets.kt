@@ -160,8 +160,8 @@ fun LyricStyleSheet(onClose: () -> Unit) {
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Geser waktu: %+.1f dtk".format(Settings.lyricOffset / 1000f), Modifier.weight(1f), color = Snow)
-                TextButton({ Settings.updateLyrics(offset = Settings.lyricOffset - 250) }) { Text("−") }
-                TextButton({ Settings.updateLyrics(offset = Settings.lyricOffset + 250) }) { Text("+") }
+                GlassMini("−") { Settings.updateLyrics(offset = Settings.lyricOffset - 250) }
+                GlassMini("+") { Settings.updateLyrics(offset = Settings.lyricOffset + 250) }
             }
         }
     }

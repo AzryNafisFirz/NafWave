@@ -116,7 +116,7 @@ internal fun VinylStage(item: MediaItem, playing: Boolean, onToggle: () -> Unit,
                 Alignment.Center
             ) {
                 Icon(Icons.Rounded.MusicNote, null, Modifier.size(80.dp), tint = accent)
-                AsyncImage(item.mediaMetadata.artworkUri, null, Modifier.fillMaxSize().padding(10.dp).clip(CircleShape),
+                ArtImage(item.mediaMetadata.artworkUri, null, Modifier.fillMaxSize().padding(10.dp).clip(CircleShape),
                     contentScale = ContentScale.Crop)
                 Box(Modifier.size(34.dp).clip(CircleShape).background(Ink), Alignment.Center) {
                     Box(Modifier.size(10.dp).clip(CircleShape).background(accent))

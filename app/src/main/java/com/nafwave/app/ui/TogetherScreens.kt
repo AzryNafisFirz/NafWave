@@ -104,10 +104,9 @@ internal fun ChatPanel(modifier: Modifier, load: suspend (Long) -> List<GroupMsg
             }
         }
         task.message?.let { Text(it, color = Green, modifier = Modifier.padding(horizontal = 16.dp)) }
-        OutlinedTextField(
-            text, { text = it.take(500) }, Modifier.fillMaxWidth().padding(8.dp), label = { Text("Pesan") }, maxLines = 3,
-            shape = RoundedCornerShape(20.dp),
-            trailingIcon = {
+        GlassField(
+            text, { text = it.take(500) }, "Tulis pesan", Modifier.padding(8.dp), singleLine = false, maxLines = 3,
+            trailing = {
                 IconButton(enabled = !task.busy && text.isNotBlank(), onClick = {
                     val body = text.trim()
                     task.run {
@@ -205,30 +204,22 @@ fun TogetherScreen(player: PlayerState, onClose: () -> Unit) {
     }
 
     Column(screenModifier) {
-        TopBar("Dengar bersama", exit) { if (code != null) TextButton(onClick = { leave() }) { Text(if (host) "Tutup ruang" else "Keluar") } }
+        TopBar("Dengar bersama", exit) { if (code != null) GlassMini(if (host) "Tutup ruang" else "Keluar", accent = Coral) { leave() } }
         val c = code
         if (c == null) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("Putar lagu yang sama, di waktu yang sama, lalu ngobrol di ruang yang sama.", color = Muted)
-                Button(
-                    enabled = !task.busy, onClick = { task.run { code = Social.createRoom(); host = true } },
-                    modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(20.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink)
-                ) { Text("Buat ruang baru", fontWeight = FontWeight.Bold) }
+                GlassButton("Buat ruang baru", Modifier.fillMaxWidth().height(56.dp), enabled = !task.busy, accent = Lime) {
+                    task.run { code = Social.createRoom(); host = true }
+                }
                 Text("atau gabung dengan kode", color = Muted)
-                OutlinedTextField(
-                    entry, { entry = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(6) }, Modifier.fillMaxWidth(),
-                    singleLine = true, label = { Text("Kode ruang (6 karakter)") }, shape = RoundedCornerShape(20.dp)
-                )
-                OutlinedButton(
-                    enabled = !task.busy && entry.length == 6, onClick = {
-                        task.run {
-                            if (Social.roomState(entry) == null) throw IllegalStateException("Ruang tidak ditemukan atau sudah ditutup")
-                            code = entry; host = false
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(20.dp)
-                ) { Text("Gabung") }
+                GlassField(entry, { entry = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(6) }, "Kode ruang (6 karakter)")
+                GlassButton("Gabung", Modifier.fillMaxWidth().height(52.dp), enabled = !task.busy && entry.length == 6, accent = Blue) {
+                    task.run {
+                        if (Social.roomState(entry) == null) throw IllegalStateException("Ruang tidak ditemukan atau sudah ditutup")
+                        code = entry; host = false
+                    }
+                }
                 task.message?.let { Text(it, color = Green) }
             }
         } else {
@@ -236,8 +227,8 @@ fun TogetherScreen(player: PlayerState, onClose: () -> Unit) {
                 Text("Kode ruang", color = Muted, fontSize = 12.sp)
                 CodeBoxes(c)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { copyText(context, c) }) { Text("Salin") }
-                    TextButton(onClick = { shareText(context, "Dengar bareng aku di NafWave! Kode ruang: $c") }) { Text("Bagikan") }
+                    GlassMini("Salin") { copyText(context, c) }
+                    GlassMini("Bagikan") { shareText(context, "Dengar bareng aku di NafWave! Kode ruang: $c") }
                 }
                 val r = room
                 Text(
@@ -286,11 +277,11 @@ fun GroupsScreen(onClose: () -> Unit) {
         return
     }
     Column(screenModifier) {
-        TopBar("Grup", onClose) { TextButton(onClick = { creating = true }) { Text("Buat grup") } }
+        TopBar("Grup", onClose) { GlassMini("Buat grup") { creating = true } }
         task.message?.let { Text(it, color = Green, modifier = Modifier.padding(horizontal = 16.dp)) }
         val list = groups
         when {
-            list == null -> Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { CircularProgressIndicator(color = Lime) }
+            list == null -> Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { LoadingDots() }
             list.isEmpty() -> Text("Belum ada grup. Buat grup dan ajak temanmu.", color = Muted, modifier = Modifier.padding(20.dp))
             else -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(list, key = { it.id }) { g ->
@@ -324,11 +315,11 @@ private fun CreateGroupDialog(onDismiss: () -> Unit, onCreated: () -> Unit) {
         title = { Text("Grup baru") },
         text = {
             Column {
-                OutlinedTextField(name, { name = it.take(40) }, singleLine = true, label = { Text("Nama grup") })
+                GlassField(name, { name = it.take(40) }, "Nama grup", lite = true)
                 Text("Pilih teman", color = Muted, modifier = Modifier.padding(top = 12.dp))
                 val list = friends
                 when {
-                    list == null -> CircularProgressIndicator(color = Lime)
+                    list == null -> LoadingDots()
                     list.isEmpty() -> Text("Belum punya teman. Tambah teman di tab Teman dulu.", color = Muted)
                     else -> LazyColumn(Modifier.heightIn(max = 240.dp)) {
                         items(list, key = { it.id }) { p ->
@@ -348,7 +339,7 @@ private fun CreateGroupDialog(onDismiss: () -> Unit, onCreated: () -> Unit) {
                 task.run { Social.createGroup(name.trim(), picked); onCreated() }
             }) { Text("Buat") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } }
+        dismissButton = { GlassMini("Batal", accent = Muted) { onDismiss() } }
     )
 }
 
@@ -356,7 +347,7 @@ private fun CreateGroupDialog(onDismiss: () -> Unit, onCreated: () -> Unit) {
 private fun GroupChat(group: Group, onBack: () -> Unit) {
     var showMembers by remember { mutableStateOf(false) }
     Column(screenModifier) {
-        TopBar(group.name, onBack) { TextButton(onClick = { showMembers = true }) { Text("Anggota") } }
+        TopBar(group.name, onBack) { GlassMini("Anggota") { showMembers = true } }
         ChatPanel(Modifier.weight(1f), { Social.groupMessages(group.id, it) }, { Social.sendGroup(group.id, it) })
     }
     if (showMembers) MembersDialog(group, onDismiss = { showMembers = false }, onLeft = onBack)
@@ -388,16 +379,16 @@ private fun MembersDialog(group: Group, onDismiss: () -> Unit, onLeft: () -> Uni
                     items(addable, key = { "a" + it.id }) { p ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(p.name, Modifier.weight(1f), color = Snow)
-                            TextButton(enabled = !task.busy, onClick = { task.run { Social.addGroupMember(group.id, p.id); reload() } }) { Text("Tambah") }
+                            GlassMini("Tambah", enabled = !task.busy) { task.run { Social.addGroupMember(group.id, p.id); reload() } }
                         }
                     }
                 }
                 task.message?.let { item { Text(it, color = Green) } }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Tutup") } },
+        confirmButton = { GlassMini("Tutup") { onDismiss() } },
         dismissButton = {
-            TextButton(enabled = !task.busy, onClick = { task.run { Social.leaveGroup(group.id); onLeft() } }) { Text("Keluar grup") }
+            GlassMini("Keluar grup", enabled = !task.busy) { task.run { Social.leaveGroup(group.id); onLeft() } }
         }
     )
 }

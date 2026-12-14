@@ -14,6 +14,8 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
@@ -195,6 +197,7 @@ fun HomeScreen(player: PlayerState) {
 @Composable
 private fun HeroCarousel(songs: List<MediaItem>, player: PlayerState) {
     val pager = rememberPagerState { songs.size }
+    Column {
     HorizontalPager(pager, contentPadding = PaddingValues(horizontal = 44.dp), pageSpacing = 12.dp) { i ->
         val song = songs[i]
         fun offset() = ((pager.currentPage - i) + pager.currentPageOffsetFraction).coerceIn(-1f, 1f)
@@ -206,19 +209,23 @@ private fun HeroCarousel(songs: List<MediaItem>, player: PlayerState) {
                     scaleX = k; scaleY = k; rotationY = o * 24f; alpha = 1f - .35f * abs(o)
                     cameraDistance = 12f * density
                 }
+                .jelly(32.dp) { player.play(songs, i) }
                 .clip(RoundedCornerShape(32.dp))
                 .background(Brush.linearGradient(listOf(Blue, Violet)))
-                .bounceClick { player.play(songs, i) }
         ) {
-            AsyncImage(
+            ArtImage(
                 song.mediaMetadata.artworkUri, null,
                 Modifier.fillMaxSize().graphicsLayer { scaleX = 1.2f; scaleY = 1.2f; translationX = offset() * size.width * .1f },
                 contentScale = ContentScale.Crop
             )
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.45f to Color.Transparent, 1f to Ink.copy(.92f))))
-            Row(Modifier.align(Alignment.BottomStart).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp)
+                    .glass(24.dp, lite = true, elevation = 0.dp, sheen = false).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Column(Modifier.weight(1f)) {
-                    Text(song.mediaMetadata.title?.toString() ?: "Tanpa judul", color = Snow, fontSize = 20.sp,
+                    Text(song.mediaMetadata.title?.toString() ?: "Tanpa judul", color = Snow, fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(song.mediaMetadata.artist?.toString().orEmpty(), color = Snow.copy(.7f), maxLines = 1)
                 }
@@ -227,7 +234,10 @@ private fun HeroCarousel(songs: List<MediaItem>, player: PlayerState) {
                     else Icon(Icons.Rounded.PlayArrow, "Putar", tint = Ink, modifier = Modifier.size(30.dp))
                 }
             }
+            Box(Modifier.fillMaxSize().border(1.dp, Brush.linearGradient(listOf(Color.White.copy(.6f), Color.Transparent, Color.White.copy(.2f))), RoundedCornerShape(32.dp)))
         }
+    }
+    PagerDots(songs.size, pager.currentPage, Modifier.align(Alignment.CenterHorizontally).padding(top = 14.dp))
     }
 }
 
@@ -250,9 +260,9 @@ private fun Bars(color: Color) {
 private fun Pill(label: String, icon: ImageVector, filled: Boolean, onClick: () -> Unit) {
     val content = if (filled) Ink else Snow
     Row(
-        Modifier.bounceClick(onClick = onClick).clip(CircleShape)
-            .background(if (filled) Brush.horizontalGradient(listOf(Green, Blue))
-                else Brush.horizontalGradient(listOf(Color.White.copy(.1f), Color.White.copy(.1f))))
+        Modifier.jelly(22.dp, onClick = onClick)
+            .glass(22.dp, glow = if (filled) Green else Color.Black, elevation = if (filled) 12.dp else 6.dp, sheen = filled)
+            .then(if (filled) Modifier.background(Brush.horizontalGradient(listOf(Green.copy(.92f), Blue.copy(.92f)))) else Modifier)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -261,19 +271,35 @@ private fun Pill(label: String, icon: ImageVector, filled: Boolean, onClick: () 
     }
 }
 
+/** Titik halaman: titik aktif memanjang jadi kapsul dengan pegas. */
+@Composable
+private fun PagerDots(count: Int, current: Int, modifier: Modifier = Modifier) {
+    val n = minOf(count, 8)
+    val active = if (count <= 8) current else current * n / count
+    Row(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        repeat(n) { i ->
+            val w by animateDpAsState(if (i == active) 22.dp else 6.dp, spring(.55f, 380f), label = "dotW")
+            val c by animateColorAsState(if (i == active) Green else Color.White.copy(.25f), label = "dotC")
+            Box(Modifier.width(w).height(6.dp).clip(CircleShape).background(c))
+        }
+    }
+}
+
 /** Kartu suasana dua baris, bergeser menyamping, dengan lingkaran hias. */
 @Composable
 private fun MoodGrid(mixes: List<Mix>, onOpen: (Mix) -> Unit) {
     val colors = listOf(Green to Blue, Blue to Violet, Violet to Color(0xFFFF6FB5), Color(0xFFFFB45C) to Color(0xFFFF6F7D), Lime to Green)
     LazyHorizontalGrid(
-        GridCells.Fixed(2), Modifier.height(190.dp), contentPadding = PaddingValues(horizontal = 16.dp),
+        GridCells.Fixed(2), Modifier.height(210.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         gridItemsIndexed(mixes, key = { _, m -> m.name }) { i, mix ->
             val (from, to) = colors[i % colors.size]
             Box(
-                Modifier.width(164.dp).fillMaxHeight().bounceClick { onOpen(mix) }.clip(RoundedCornerShape(22.dp))
-                    .background(Brush.linearGradient(listOf(from, to)))
+                Modifier.width(164.dp).fillMaxHeight().jelly(22.dp) { onOpen(mix) }
+                    .glass(22.dp, glow = from, elevation = 8.dp)
+                    .background(Brush.linearGradient(listOf(from.copy(.86f), to.copy(.86f))))
+                    .dotPattern()
                     .drawBehind {
                         drawCircle(Color.White.copy(.25f), size.height * .55f, Offset(size.width * .95f, size.height * .1f))
                         drawCircle(Color.White.copy(.15f), size.height * .35f, Offset(size.width * .7f, size.height))
@@ -298,13 +324,14 @@ private fun Chart(songs: List<MediaItem>, player: PlayerState) {
                 val active = player.current?.mediaId == song.mediaId
                 val bg by animateColorAsState(if (active) Green.copy(.18f) else Color.White.copy(.06f), label = "row")
                 Row(
-                    Modifier.fillMaxWidth().bounceClick { player.play(songs, index) }.clip(RoundedCornerShape(18.dp))
+                    Modifier.fillMaxWidth().jelly(18.dp) { player.play(songs, index) }
+                        .glass(18.dp, glow = if (active) Green else Color.Black, elevation = if (active) 8.dp else 0.dp, sheen = false)
                         .background(bg).padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("${index + 1}", color = if (index < 3) Green else Muted, fontSize = 22.sp,
                         fontWeight = FontWeight.Black, textAlign = TextAlign.Center, modifier = Modifier.width(36.dp))
-                    AsyncImage(song.mediaMetadata.artworkUri, null, Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)),
+                    ArtImage(song.mediaMetadata.artworkUri, null, Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)),
                         contentScale = ContentScale.Crop)
                     Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                         Text(song.mediaMetadata.title?.toString() ?: "Tanpa judul", color = Snow, maxLines = 1,
@@ -325,7 +352,7 @@ private fun ArtistBubbles(names: List<String>, onOpen: (String) -> Unit) {
             Column(Modifier.appear("artist:$name", i).width(86.dp).bounceClick { onOpen(name) },
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    Modifier.size(82.dp).border(2.dp, Brush.sweepGradient(listOf(Green, Blue, Violet, Green)), CircleShape)
+                    Modifier.size(82.dp).glass(41.dp, glow = Blue, elevation = 8.dp, sheen = false).border(2.dp, Brush.sweepGradient(listOf(Green, Blue, Violet, Green)), CircleShape)
                         .padding(6.dp).clip(CircleShape).background(Color.White.copy(.08f)),
                     Alignment.Center
                 ) { Text(name.take(1).uppercase(), color = Snow, fontSize = 28.sp, fontWeight = FontWeight.Black) }
@@ -349,7 +376,7 @@ private fun VinylAlbum(item: Album, modifier: Modifier, onClick: () -> Unit) {
                 drawCircle(Green, size.width * .14f)
                 drawArc(Color.White.copy(.22f), 200f, 50f, false, style = Stroke(5.dp.toPx()))
             }
-            AsyncImage(item.image, null, Modifier.size(140.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
+            ArtImage(item.image, null, Modifier.size(140.dp).shadow(14.dp, RoundedCornerShape(18.dp), spotColor = Green.copy(.85f)).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
         }
         Text(item.name, color = Snow, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(item.artist, color = Muted, fontSize = 12.sp, maxLines = 1)
@@ -361,9 +388,12 @@ private fun origin(shelf: Shelf?) =
 
 @Composable
 private fun SectionTitle(title: String, sub: String?) {
-    Column(Modifier.padding(start = 16.dp, top = 22.dp, bottom = 10.dp)) {
-        Text(title, color = Snow, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        if (sub != null) Text(sub, color = Muted, fontSize = 12.sp)
+    Row(Modifier.padding(start = 16.dp, top = 22.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(4.dp).height(if (sub != null) 36.dp else 24.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(Green, Blue))))
+        Column(Modifier.padding(start = 10.dp)) {
+            Text(title, color = Snow, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            if (sub != null) Text(sub, color = Muted, fontSize = 12.sp)
+        }
     }
 }
 
@@ -411,10 +441,10 @@ private fun SongRail(id: String, shelf: Shelf?, loading: Boolean, player: Player
     }
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(shelf.songs, key = { _, s -> s.mediaId }) { i, song ->
-            Column(Modifier.appear("$id:${song.mediaId}", i).width(140.dp).bounceClick { player.play(shelf.songs, i) }) {
-                AsyncImage(
+            Column(Modifier.appear("$id:${song.mediaId}", i).width(140.dp).jelly(22.dp) { player.play(shelf.songs, i) }) {
+                ArtImage(
                     song.mediaMetadata.artworkUri, null,
-                    Modifier.size(140.dp).clip(RoundedCornerShape(22.dp))
+                    Modifier.size(140.dp).shadow(10.dp, RoundedCornerShape(22.dp), spotColor = Color.Black).clip(RoundedCornerShape(22.dp))
                         .background(Brush.linearGradient(listOf(Green, Blue))),
                     contentScale = ContentScale.Crop
                 )
@@ -436,6 +466,8 @@ internal fun CollectionSheet(
     var tab by remember(key) { mutableIntStateOf(0) }
     LaunchedEffect(key) { songs = load() }
     ModalBottomSheet(onDismissRequest = onClose, containerColor = Color(0xF2101522)) {
+        // Sheet punya jendela sendiri: kaca memakai versi ringan di sini.
+        CompositionLocalProvider(LocalGlass provides null) {
         Column(Modifier.fillMaxHeight(.9f)) {
             Text(title, color = Snow, fontSize = 24.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 20.dp))
@@ -445,13 +477,12 @@ internal fun CollectionSheet(
             val list = songs
             when {
                 tab == 1 -> Box(Modifier.padding(horizontal = 16.dp)) { CommentsView(key) }
-                list == null -> Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) {
-                    CircularProgressIndicator(color = Lime)
-                }
+                list == null -> Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { LoadingDots() }
                 else -> LazyColumn(contentPadding = PaddingValues(16.dp)) {
                     songList(list, player, "Tidak bisa memuat. Cek internet.")
                 }
             }
+        }
         }
     }
 }

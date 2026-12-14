@@ -105,10 +105,10 @@ fun CommentsView(songId: String) {
                             score?.let { "Nilaimu: $it/10 · ${ratingWords.getOrElse(it) { "" }}" } ?: "Ketuk bintang untuk menilai",
                             Modifier.weight(1f), color = Muted, fontSize = 13.sp
                         )
-                        if (score != null) TextButton(enabled = !task.busy, onClick = {
+                        if (score != null) GlassMini("Hapus nilai", accent = Coral, enabled = !task.busy) {
                             score = null
                             task.run { Social.unrate(songId); reload() }
-                        }) { Text("Hapus nilai", fontSize = 12.sp) }
+                        }
                     }
                     Stars(score ?: 0, !task.busy) { value ->
                         score = value
@@ -156,7 +156,7 @@ fun CommentsView(songId: String) {
                                     Modifier.size(18.dp), tint = if (liked) Lime else Muted)
                                 if (likeCount > 0) Text(" $likeCount", color = if (liked) Lime else Muted, fontSize = 13.sp)
                             }
-                            TextButton(onClick = { replyTo = c }) { Text("Balas") }
+                            GlassMini("Balas") { replyTo = c }
                             if (count > 0) TextButton(onClick = { if (c.id in open) open.remove(c.id) else open.add(c.id) }) {
                                 Text(if (c.id in open) "Sembunyikan" else "$count balasan")
                             }
@@ -168,11 +168,11 @@ fun CommentsView(songId: String) {
                 }
             }
             task.message?.let { Text(it, color = Green) }
-            replyTo?.let { TextButton(onClick = { replyTo = null }) { Text("Membalas ${it.name} · batal") } }
-            OutlinedTextField(
-                text, { text = it.take(500) }, Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                label = { Text(if (replyTo != null) "Tulis balasan" else "Tulis ulasan") }, maxLines = 3, shape = RoundedCornerShape(20.dp),
-                trailingIcon = {
+            replyTo?.let { GlassMini("Membalas ${it.name} · batal") { replyTo = null } }
+            GlassField(
+                text, { text = it.take(500) }, if (replyTo != null) "Tulis balasan" else "Tulis ulasan", Modifier.padding(bottom = 8.dp),
+                singleLine = false, maxLines = 3,
+                trailing = {
                     IconButton(enabled = !task.busy && text.isNotBlank(), onClick = {
                         task.run {
                             Social.comment(songId, text.trim(), replyTo?.id)

@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -36,7 +38,9 @@ private fun SectionChip(label: String, icon: ImageVector, selected: Boolean, onC
     val fill by animateColorAsState(if (selected) Green else Color.White.copy(.08f), label = "chip")
     val content by animateColorAsState(if (selected) Ink else Snow, label = "chipText")
     Row(
-        Modifier.bounceClick(onClick = onClick).clip(CircleShape).background(fill)
+        Modifier.jelly(22.dp, onClick = onClick)
+            .glass(22.dp, glow = if (selected) Green else Color.Black, elevation = if (selected) 10.dp else 4.dp, sheen = false)
+            .background(fill.copy(alpha = fill.alpha * .9f))
             .animateContentSize().padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -74,7 +78,7 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
                 playlist != null -> {
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { opened = null }) { Icon(Icons.Rounded.ArrowBack, "Kembali", tint = Snow) }
+                            GlassBackButton({ opened = null })
                             Text(playlist, Modifier.weight(1f), color = Snow, fontSize = 22.sp, maxLines = 1)
                             IconButton(onClick = { Library.deletePlaylist(playlist); opened = null }) {
                                 Icon(Icons.Rounded.Delete, "Hapus playlist", tint = Muted)
@@ -89,15 +93,28 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
                 section == "Playlist" -> {
                     item {
                         Row {
-                            TextButton(onClick = { creating = true }) { Text("+ Buat playlist") }
-                            TextButton(onClick = { importing = true }) { Text("Impor") }
+                            GlassButton("+ Buat playlist") { creating = true }
+                            Spacer(Modifier.width(8.dp))
+                            GlassButton("Impor", accent = Blue) { importing = true }
                         }
                     }
                     Library.playlists.forEach { (name, list) ->
                         item(key = name) {
-                            Column(Modifier.fillMaxWidth().clickable { opened = name }.padding(vertical = 12.dp)) {
-                                Text(name, color = Snow, fontSize = 18.sp, maxLines = 1)
-                                Text("${list.size} lagu", color = Muted, fontSize = 13.sp)
+                            Row(
+                                Modifier.fillMaxWidth().padding(vertical = 5.dp).jelly(24.dp) { opened = name }
+                                    .glass(24.dp, glow = Violet, elevation = 8.dp, sheen = false).padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    Modifier.size(48.dp).clip(RoundedCornerShape(16.dp))
+                                        .background(Brush.linearGradient(listOf(Violet, Green))).dotPattern(),
+                                    Alignment.Center
+                                ) { Icon(Icons.Rounded.QueueMusic, null, tint = Ink) }
+                                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                    Text(name, color = Snow, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                    Text("${list.size} lagu", color = Muted, fontSize = 13.sp)
+                                }
+                                Icon(Icons.Rounded.ChevronRight, null, tint = Muted)
                             }
                         }
                     }
@@ -108,8 +125,8 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
                     downloadsSection(player)
                     item(key = "device-title") { Text("Di perangkat", color = Snow, fontSize = 18.sp, modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)) }
                     when {
-                        !granted -> item { Button(onClick = request) { Text("Izinkan akses lagu") } }
-                        offline == null -> item { CircularProgressIndicator() }
+                        !granted -> item { GlassButton("Izinkan akses lagu", onClick = request) }
+                        offline == null -> item { LoadingDots() }
                         else -> songList(offline, player, "Belum ada lagu di perangkat.")
                     }
                 }
@@ -146,13 +163,15 @@ fun androidx.compose.foundation.lazy.LazyListScope.songList(
 @Composable
 fun NewPlaylistDialog(onDone: () -> Unit) {
     var name by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDone,
-        title = { Text("Playlist baru") },
-        text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Nama") }) },
-        confirmButton = { TextButton(onClick = { Library.createPlaylist(name.trim()); onDone() }) { Text("Buat") } },
-        dismissButton = { TextButton(onClick = onDone) { Text("Batal") } }
-    )
+    GlassDialog(onDone) {
+        Text("Playlist baru", color = Snow, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        GlassField(name, { name = it }, "Nama playlist", lite = true)
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
+            GlassButton("Batal", accent = Muted, onClick = onDone)
+            Spacer(Modifier.width(8.dp))
+            GlassButton("Buat", enabled = name.isNotBlank()) { Library.createPlaylist(name.trim()); onDone() }
+        }
+    }
 }
 
 @Composable
@@ -162,19 +181,23 @@ fun AddToPlaylistDialog(item: MediaItem, onDone: () -> Unit) {
         NewPlaylistDialog { creating = false }
         return
     }
-    AlertDialog(
-        onDismissRequest = onDone,
-        title = { Text("Tambah ke playlist") },
-        text = {
-            LazyColumn {
-                Library.playlists.keys.forEach { name ->
-                    item(key = name) {
-                        Text(name, Modifier.fillMaxWidth().clickable { Library.addTo(name, item); onDone() }.padding(12.dp))
-                    }
-                }
+    GlassDialog(onDone) {
+        Text("Tambah ke playlist", color = Snow, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        if (Library.playlists.isEmpty()) Text("Belum ada playlist.", color = Muted)
+        Library.playlists.keys.forEach { name ->
+            Row(
+                Modifier.fillMaxWidth().jelly(18.dp) { Library.addTo(name, item); onDone() }
+                    .glass(18.dp, glow = Color.Black, elevation = 0.dp, sheen = false).padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.QueueMusic, null, Modifier.size(20.dp), tint = Green)
+                Text(name, color = Snow, modifier = Modifier.padding(start = 10.dp), maxLines = 1)
             }
-        },
-        confirmButton = { TextButton(onClick = { creating = true }) { Text("Playlist baru") } },
-        dismissButton = { TextButton(onClick = onDone) { Text("Batal") } }
-    )
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
+            GlassButton("Batal", accent = Muted, onClick = onDone)
+            Spacer(Modifier.width(8.dp))
+            GlassButton("Playlist baru") { creating = true }
+        }
+    }
 }

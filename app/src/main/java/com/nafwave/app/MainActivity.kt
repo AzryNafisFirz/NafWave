@@ -28,9 +28,9 @@ class MainActivity : ComponentActivity() {
         Taste.init(this)
         enableEdgeToEdge()
         // Minta refresh rate tertinggi sejak jendela dibuat, sebelum UI pertama digambar.
-        applyRefreshRate(Settings.refreshRate)
+        applyRefreshRate(effectiveHz())
         setContent {
-            LaunchedEffect(Settings.refreshRate) { applyRefreshRate(Settings.refreshRate) }
+            LaunchedEffect(Settings.refreshRate, Settings.saver) { applyRefreshRate(effectiveHz()) }
             LaunchedEffect(Social.userId, Taste.name, Taste.done) {
                 if (!Taste.done || Taste.name.isBlank()) return@LaunchedEffect
                 // Akun dibuat otomatis dari nama personalisasi; coba lagi bila internet belum siap.
@@ -48,8 +48,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        applyRefreshRate(Settings.refreshRate)
+        applyRefreshRate(effectiveHz())
     }
+
+    /** Mode hemat membatasi layar ke 60 Hz; mode tidak hemat mengikuti pilihan pengguna. */
+    private fun effectiveHz() = if (Settings.saver) 60 else Settings.refreshRate
 
     /**
      * Meminta refresh rate ke sistem. Layar tidak bisa melebihi kemampuan panelnya: bila target lebih tinggi

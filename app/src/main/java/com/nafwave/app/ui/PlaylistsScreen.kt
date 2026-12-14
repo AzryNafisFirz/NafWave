@@ -8,6 +8,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,13 +29,24 @@ import com.nafwave.app.playback.PlaylistInfo
 import com.nafwave.app.playback.Social
 import kotlin.math.roundToInt
 
-/** Baris daftar playlist publik; dipakai di tab Teman dan di profil. */
+/** Baris daftar playlist publik bergaya kaca; dipakai di tab Teman dan di profil. */
 @Composable
 fun PublicPlaylistRows(list: List<PlaylistInfo>, onOpen: (PlaylistInfo) -> Unit) {
     list.forEach { p ->
-        Column(Modifier.fillMaxWidth().clickable { onOpen(p) }.padding(vertical = 8.dp)) {
-            Text(p.name, color = Snow, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${p.ownerName} · ${p.count} lagu", color = Muted, fontSize = 12.sp)
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 4.dp).jelly(22.dp) { onOpen(p) }
+                .glass(22.dp, glow = Violet, elevation = 6.dp, sheen = false).padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Violet, Blue))).dotPattern(),
+                Alignment.Center
+            ) { Icon(Icons.Rounded.QueueMusic, null, tint = Ink) }
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(p.name, color = Snow, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${p.ownerName} · ${p.count} lagu", color = Muted, fontSize = 12.sp)
+            }
+            Icon(Icons.Rounded.ChevronRight, null, tint = Muted)
         }
     }
 }
@@ -46,16 +63,16 @@ fun PublishRow(name: String) {
 
     Column {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(enabled = !task.busy && published != null, onClick = {
+            GlassButton(if (published == true) "Perbarui publik" else "Jadikan publik", enabled = !task.busy && published != null) {
                 task.run {
                     val n = Social.publishPlaylist(name, Library.playlists[name].orEmpty())
                     published = true
                     note = "Terbit dengan $n lagu YouTube Music."
                 }
-            }) { Text(if (published == true) "Perbarui publik" else "Jadikan publik") }
-            if (published == true) OutlinedButton(enabled = !task.busy, onClick = {
+            }
+            if (published == true) GlassButton("Batalkan", accent = Coral, enabled = !task.busy) {
                 task.run { Social.unpublishPlaylist(name); published = false; note = "Tidak lagi publik." }
-            }) { Text("Batalkan") }
+            }
         }
         (task.message ?: note)?.let { Text(it, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)) }
     }
@@ -76,11 +93,11 @@ fun PublicPlaylistScreen(info: PlaylistInfo, player: PlayerState, onClose: () ->
     }
 
     Column(
-        Modifier.fillMaxSize().background(Ink).pointerInput(Unit) { detectTapGestures {} }
+        Modifier.fillMaxSize().livingEdges().driftingDots().pointerInput(Unit) { detectTapGestures {} }
             .statusBarsPadding().padding(horizontal = 16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.Rounded.ArrowBack, "Kembali", tint = Snow) }
+            GlassBackButton(onClose)
             Column(Modifier.weight(1f)) {
                 Text(info.name, color = Green, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("oleh ${info.ownerName}", color = Muted, fontSize = 13.sp)
@@ -88,18 +105,18 @@ fun PublicPlaylistScreen(info: PlaylistInfo, player: PlayerState, onClose: () ->
         }
         task.message?.let { Text(it, color = Green) }
         var reviews by remember { mutableStateOf(false) }
-        TextButton(onClick = { reviews = true }) { Text("★ Nilai dan ulasan") }
+        GlassButton("★ Nilai dan ulasan", accent = Amber) { reviews = true }
         if (reviews) ReviewsSheet("pl:${info.id}") { reviews = false }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(enabled = songs.isNotEmpty(), onClick = { player.play(songs, 0) }) { Text("Putar") }
-            OutlinedButton(enabled = songs.isNotEmpty() && !saved, onClick = {
+            GlassButton("Putar", enabled = songs.isNotEmpty()) { player.play(songs, 0) }
+            GlassButton(if (saved) "Tersimpan" else "Simpan ke Koleksi", accent = Blue, enabled = songs.isNotEmpty() && !saved) {
                 var name = info.name
                 var i = 2
                 while (name in Library.playlists) name = "${info.name} ($i)".also { i++ }
                 Library.createPlaylist(name)
                 songs.forEach { Library.addTo(name, it) }
                 saved = true
-            }) { Text(if (saved) "Tersimpan" else "Simpan ke Koleksi") }
+            }
         }
         LazyColumn(contentPadding = PaddingValues(bottom = 200.dp)) {
             songList(songs, player, if (task.busy) "Memuat..." else "Playlist kosong.")
@@ -140,32 +157,41 @@ fun AutoPlaylistsScreen(player: PlayerState) {
     val current = autoKinds.firstOrNull { it.first == kind }
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 200.dp)) {
         if (current == null) {
-            item { Text("Dibuat otomatis dari lagu yang kamu dengar.", color = Muted, modifier = Modifier.padding(vertical = 8.dp)) }
+            item { EmptyHint("Dibuat otomatis dari lagu yang kamu dengar.") }
             autoKinds.forEach { (key, title, desc) ->
                 item(key = key) {
-                    Column(Modifier.fillMaxWidth().clickable { kind = key }.padding(vertical = 12.dp)) {
-                        Text(title, color = Snow, fontSize = 18.sp)
-                        Text(desc, color = Muted, fontSize = 13.sp)
+                    val tone = when (key) { "top_month" -> Green; "recent" -> Blue; else -> Coral }
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 6.dp).jelly(26.dp) { kind = key }
+                            .glass(26.dp, glow = tone, elevation = 12.dp)
+                            .background(Brush.linearGradient(listOf(tone.copy(.30f), Violet.copy(.20f)))).dotPattern().padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(title, color = Snow, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text(desc, color = Muted, fontSize = 13.sp)
+                        }
+                        Icon(Icons.Rounded.ChevronRight, null, tint = tone)
                     }
                 }
             }
         } else {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { kind = null }) { Icon(Icons.Rounded.ArrowBack, "Kembali", tint = Snow) }
-                    Text(current.second, Modifier.weight(1f), color = Snow, fontSize = 22.sp, maxLines = 1)
+                    GlassBackButton({ kind = null })
+                    Text(current.second, Modifier.weight(1f), color = Snow, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
                 val list = songs.orEmpty()
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = list.isNotEmpty(), onClick = { player.play(list, 0) }) { Text("Putar") }
-                    OutlinedButton(enabled = list.isNotEmpty() && !saved, onClick = {
+                    GlassButton("Putar", enabled = list.isNotEmpty()) { player.play(list, 0) }
+                    GlassButton(if (saved) "Tersimpan" else "Simpan ke Koleksi", accent = Blue, enabled = list.isNotEmpty() && !saved) {
                         var name = current.second
                         var i = 2
                         while (name in Library.playlists) name = "${current.second} ($i)".also { i++ }
                         Library.createPlaylist(name)
                         list.forEach { Library.addTo(name, it) }
                         saved = true
-                    }) { Text(if (saved) "Tersimpan" else "Simpan ke Koleksi") }
+                    }
                 }
                 error?.let { Text(it, color = Green) }
             }

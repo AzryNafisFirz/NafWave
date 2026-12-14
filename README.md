@@ -43,3 +43,15 @@ Folder `server/` adalah server cadangan buatan sendiri (Node.js + SQLite, jalan 
 ## Versi rilis (tahap 11)
 
 Workflow **Bangun APK Rilis** membangun APK rilis (R8 + pengecilan resource) yang ditandatangani. Butuh tiga secret di repo (Settings > Secrets and variables > Actions): `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`. Hasil: artifact **NafWave-rilis**. Artifact **mapping-R8** dipakai untuk membaca log kerusakan.
+
+
+## Tahap 27: kaca di semua halaman, lebih variatif dan interaktif
+
+- Komponen baru (`ui/GlassExtras.kt`): `GlassField` (kolom isian kaca, tepi menyala saat dipilih), `GlassSlider` (gagang cair yang membesar saat disentuh), `GlassMini` (tombol kecil kaca), `GlassTopBar` dan `GlassBackButton`, `GlassSectionTitle`, `EmptyHint`, `Modifier.stagger` (muncul berurutan dengan pegas), dan `Modifier.driftingDots` (titik halus melayang di latar, ikut dibiaskan kaca; mati di mode hemat).
+- Teman, chat, profil, badge, recap, playlist publik, Koleksi (chip, daftar playlist, dialog playlist), halaman artis, Dengar bersama, Grup, dan Setelan (akun, equalizer, kartu berwarna dengan dot) kini memakai liquid glass. Gelembung chat, kartu streak, statistik, dan tile aksi juga kaca.
+- Mode tidak hemat tetap bawaan: gambar artis/album/lagu resolusi tertinggi, kaca penuh, audio tertinggi. Mode hemat dan resolusi unduhan default (Setelan > Mode performa dan Unduhan) tidak berubah dari tahap sebelumnya.
+- Belum dikompilasi: hanya diperiksa sintaksnya. Bila build gagal, kirim log GitHub Actions.
+- Tahap 28: Onboarding, ulasan, Dengar bersama, Grup baru, dan dialog impor juga sudah kaca. Bawaan tetap mode tidak hemat (saver=false, audio tinggi, unduhan resolusi tertinggi, 120 Hz).
+- Sisa polos: tombol 'Balas/Hapus' di ulasan dan tombol dompet donasi.
+
+- Tahap 29: latar pemutar punya titik melayang berwarna aksen, gagang seekbar memantul dengan pegas dan bercahaya. Mode hemat hanya berubah bila kamu menyalakannya sendiri (bawaan: mati).

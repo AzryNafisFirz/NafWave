@@ -70,6 +70,7 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
     val position = remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
     var adding by remember { mutableStateOf(false) }
+    var askDownload by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf(0) } // 1 = equalizer, 2 = gaya lirik, 3 = antrean
     var panel by remember { mutableStateOf(Panel.LYRICS) }
     var shuffle by remember { mutableStateOf(player.controller?.shuffleModeEnabled == true) }
@@ -126,7 +127,7 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                                 MenuEntry("Tambah ke playlist") { adding = true }
                             ) + (if (Downloads.canDownload(item)) listOf(
                                 if (Downloads.isDownloaded(item)) MenuEntry("Hapus unduhan") { Downloads.remove(item) }
-                                else MenuEntry("Unduh untuk offline") { Downloads.download(item) }
+                                else MenuEntry("Unduh untuk offline") { if (Settings.askDownloadQuality) askDownload = true else Downloads.download(item) }
                             ) else emptyList())
                         )
                     }
@@ -215,6 +216,7 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
         if (sheet == 2) LyricStyleSheet { sheet = 0 }
         if (sheet == 3) QueueSheet(player) { sheet = 0 }
         if (adding) AddToPlaylistDialog(item) { adding = false }
+        if (askDownload) DownloadQualityDialog(item) { askDownload = false }
     }
 }
 
@@ -260,7 +262,7 @@ private fun Backdrop(item: MediaItem, accent: Color) {
             null, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.2f; scaleY = 1.2f; alpha = .6f },
             contentScale = ContentScale.Crop, filterQuality = FilterQuality.High
         )
-        Box(Modifier.fillMaxSize().livingEdges(background = Color.Transparent, strength = .24f, tint = accent))
+        Box(Modifier.fillMaxSize().livingEdges(background = Color.Transparent, strength = .24f, tint = accent).driftingDots(accent))
         Box(Modifier.fillMaxSize().background(
             Brush.verticalGradient(listOf(Ink.copy(.2f), Ink.copy(.35f), Ink.copy(.85f)))
         ))
@@ -375,7 +377,7 @@ private fun SeekBar(position: () -> Long, duration: Long, onSeek: (Long) -> Unit
     var drag by remember { mutableStateOf<Float?>(null) }
     val length by rememberUpdatedState(duration)
     val seek by rememberUpdatedState(onSeek)
-    val thumb by animateDpAsState(if (drag != null) 13.dp else 9.dp, label = "thumb")
+    val thumb by animateDpAsState(if (drag != null) 14.dp else 9.dp, androidx.compose.animation.core.spring(.45f, 520f), label = "thumb")
     fun fraction() = drag ?: if (length > 0) (position().toFloat() / length).coerceIn(0f, 1f) else 0f
     val shownSecond by remember {
         derivedStateOf { (drag?.let { (it * length).toLong() } ?: position()) / 1000 }
@@ -400,7 +402,9 @@ private fun SeekBar(position: () -> Long, duration: Long, onSeek: (Long) -> Unit
             drawLine(trackEmpty, Offset(0f, y), Offset(size.width, y), 7.dp.toPx(), StrokeCap.Round)
             drawLine(accent, Offset(0f, y), Offset(x, y), 7.dp.toPx(), StrokeCap.Round)
             drawCircle(accent.copy(.25f), thumb.toPx() * 1.7f, Offset(x, y))
-            drawCircle(accent, thumb.toPx(), Offset(x, y))
+            drawCircle(Color.Black.copy(.22f), thumb.toPx() + 1.dp.toPx(), Offset(x, y + 2.dp.toPx()))
+            drawCircle(Color.White, thumb.toPx(), Offset(x, y))
+            drawCircle(accent, thumb.toPx() * .4f, Offset(x, y))
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             Text(time(shownSecond * 1000), color = Muted, fontSize = 12.sp)

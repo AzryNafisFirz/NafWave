@@ -63,19 +63,17 @@ fun ImportPlaylistDialog(onDone: () -> Unit) {
                             "tempel daftar lagu: satu baris \"Artis - Judul\" (atau CSV Exportify).",
                         color = Muted, fontSize = 13.sp
                     )
-                    OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth(), enabled = !busy,
-                        label = { Text("Link atau daftar lagu") }, maxLines = 6)
-                    OutlinedTextField(name, { name = it.take(50) }, Modifier.fillMaxWidth(), enabled = !busy, singleLine = true,
-                        label = { Text("Nama playlist (opsional)") })
+                    GlassField(input, { input = it }, "Link atau daftar lagu", singleLine = false, maxLines = 6, lite = true, enabled = !busy)
+                    GlassField(name, { name = it.take(50) }, "Nama playlist (opsional)", lite = true, enabled = !busy)
                 }
                 status?.let { Text(it, color = Green) }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
         confirmButton = {
-            if (finished) TextButton(onClick = onDone) { Text("Selesai") }
-            else TextButton(enabled = !busy && input.isNotBlank(), onClick = ::start) { Text("Impor") }
+            if (finished) GlassMini("Selesai") { onDone() }
+            else GlassMini("Impor", enabled = !busy && input.isNotBlank()) { start() }
         },
-        dismissButton = { if (!busy && !finished) TextButton(onClick = onDone) { Text("Batal") } }
+        dismissButton = { if (!busy && !finished) GlassMini("Batal", accent = Muted) { onDone() } }
     )
 }

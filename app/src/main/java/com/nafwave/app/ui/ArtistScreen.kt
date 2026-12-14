@@ -53,9 +53,8 @@ fun ArtistScreen(rawName: String, player: PlayerState, onClose: () -> Unit) {
                 modifier = Modifier.padding(top = 10.dp))
             val list = songs.orEmpty()
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(enabled = list.isNotEmpty(), onClick = { player.play(list, 0) },
-                    colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink)) { Text("Putar") }
-                OutlinedButton(enabled = list.isNotEmpty(), onClick = { player.play(list.shuffled(), 0) }) { Text("Acak", color = Snow) }
+                GlassButton("Putar", accent = Lime, enabled = list.isNotEmpty()) { player.play(list, 0) }
+                GlassButton("Acak", accent = Blue, enabled = list.isNotEmpty()) { player.play(list.shuffled(), 0) }
             }
         }
         TabRow(tab, containerColor = androidx.compose.ui.graphics.Color.Transparent) {
@@ -74,7 +73,7 @@ fun ArtistScreen(rawName: String, player: PlayerState, onClose: () -> Unit) {
                     if (list.isEmpty()) item { Text("Tidak ada album ditemukan.", color = Muted) }
                     items(list, key = { it.url }) { a ->
                         Row(Modifier.fillMaxWidth().clickable { album = a }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            AsyncImage(a.image, null, Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
+                            ArtImage(a.image, null, Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
                             Column(Modifier.padding(start = 12.dp)) {
                                 Text(a.name, color = Snow, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(a.artist, color = Muted, fontSize = 13.sp, maxLines = 1)

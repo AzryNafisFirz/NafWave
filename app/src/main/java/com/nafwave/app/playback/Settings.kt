@@ -40,6 +40,25 @@ object Settings {
     var highQuality by mutableStateOf(true)
         private set
 
+    /**
+     * Mode hemat. Mati (bawaan sejak dipasang): semua gambar artis, album, dan lagu memakai resolusi tertinggi,
+     * efek kaca penuh. Menyala: gambar kecil, efek ringan, streaming sekitar 128 kbps, 60 Hz.
+     */
+    var saver by mutableStateOf(false)
+        private set
+    /** Batas bitrate unduhan dalam kbps; 0 = tertinggi yang tersedia. */
+    var downloadKbps by mutableIntStateOf(0)
+        private set
+    /** Bila menyala, setiap unduhan menanyakan resolusi audio dulu; bila mati langsung memakai [downloadKbps]. */
+    var askDownloadQuality by mutableStateOf(true)
+        private set
+    /** Streaming memakai bitrate tertinggi hanya bila setelan audio tinggi menyala dan mode hemat mati. */
+    val streamHigh: Boolean get() = highQuality && !saver
+
+    fun updateSaver(value: Boolean) { saver = value; prefs?.edit()?.putBoolean("saver", value)?.apply() }
+    fun updateDownloadQuality(kbps: Int) { downloadKbps = kbps; prefs?.edit()?.putInt("dlKbps", kbps)?.apply() }
+    fun updateAskDownload(value: Boolean) { askDownloadQuality = value; prefs?.edit()?.putBoolean("dlAsk", value)?.apply() }
+
     fun updateWordLyrics(value: Boolean) { wordLyrics = value; prefs?.edit()?.putBoolean("wordLyrics", value)?.apply() }
     fun updateWifiStream(value: Boolean) { wifiStream = value; prefs?.edit()?.putBoolean("wifiStream", value)?.apply() }
     fun updateHighQuality(value: Boolean) { highQuality = value; prefs?.edit()?.putBoolean("highQuality", value)?.apply() }
@@ -149,6 +168,9 @@ object Settings {
         wordLyrics = p.getBoolean("wordLyrics", true)
         wifiStream = p.getBoolean("wifiStream", false)
         highQuality = p.getBoolean("highQuality", true)
+        saver = p.getBoolean("saver", false)
+        downloadKbps = p.getInt("dlKbps", 0)
+        askDownloadQuality = p.getBoolean("dlAsk", true)
         eqEnabled = p.getBoolean("eq", false)
         bassStrength = p.getInt("bass", 0)
         virtStrength = p.getInt("virt", 0)
