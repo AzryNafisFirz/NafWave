@@ -359,12 +359,12 @@ private fun LyricText(text: String, active: Boolean, index: Int, progress: () ->
                     Modifier.padding(top = 8.dp).fillMaxWidth().height(4.dp).clip(CircleShape)
                         .background(Snow.copy(alpha = .12f))
                         .drawBehind {
-                            val w = size.width * progress()
+                            val w = this.size.width * progress()
                             drawRoundRect(
                                 Brush.horizontalGradient(listOf(Green, accent)),
-                                size = Size(w, size.height), cornerRadius = CornerRadius(size.height / 2)
+                                size = Size(w, this.size.height), cornerRadius = CornerRadius(this.size.height / 2)
                             )
-                            drawCircle(Color.White, size.height * .9f, Offset(w, size.height / 2))
+                            drawCircle(Color.White, this.size.height * .9f, Offset(w, this.size.height / 2))
                         }
                 )
             }
