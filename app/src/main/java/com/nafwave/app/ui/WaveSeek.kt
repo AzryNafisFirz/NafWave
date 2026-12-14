@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import kotlin.math.sin
 
-private val waveNames = listOf("Ombak", "Batang", "Ganda", "Komet")
+private val waveNames = listOf("Ombak", "Batang", "Ganda", "Komet", "Gelembung", "Detak", "DNA", "Titik", "Pelangi", "Kembang Api")
 private const val TAU = 6.2831855f
 
 private fun clock(ms: Long) = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
@@ -87,7 +87,7 @@ fun WaveSeekBar(position: () -> Long, duration: Long, playing: Boolean, onSeek: 
             val t = phase.value
             val e = energy.value
             val empty = Color.White.copy(.18f)
-            when (style) {
+            when (style % waveNames.size) {
                 1 -> bars(x, t, e, accent, empty)
                 2 -> {
                     rest(x, empty)
@@ -95,6 +95,12 @@ fun WaveSeekBar(position: () -> Long, duration: Long, playing: Boolean, onSeek: 
                     wave(path, x, -t * 1.8f, 7.dp.toPx() * e, 30.dp.toPx(), accent, 3.dp.toPx())
                 }
                 3 -> comet(x, t, e, accent, empty)
+                4 -> bubbles(x, t, e, accent, empty)
+                5 -> pulse(path, x, t, e, accent, empty)
+                6 -> helix(x, t, e, accent, empty)
+                7 -> beads(x, t, e, accent, empty)
+                8 -> rainbow(path, x, t, e, empty)
+                9 -> sparks(x, t, e, accent, empty)
                 else -> {
                     rest(x, empty)
                     wave(path, x, t * 1.6f, 6.dp.toPx() * e, 34.dp.toPx(), accent, 5.dp.toPx())
@@ -179,5 +185,93 @@ private fun DrawScope.comet(x: Float, t: Float, e: Float, accent: Color, empty: 
         if (px < 0f) continue
         val py = center.y + sin(i * 2.4f + t * 2f) * age * 18.dp.toPx() * e
         drawCircle(accent.copy((1f - age) * e), (1f - age) * 3.5.dp.toPx() + 1f, Offset(px, py))
+    }
+}
+
+private fun DrawScope.line(x: Float, color: Color) =
+    drawLine(color, Offset(0f, center.y), Offset(x, center.y), 4.dp.toPx(), StrokeCap.Round)
+
+/** Gelembung naik dari bagian yang sudah diputar. */
+private fun DrawScope.bubbles(x: Float, t: Float, e: Float, accent: Color, empty: Color) {
+    rest(x, empty)
+    line(x, accent)
+    for (i in 0 until 24) {
+        val age = (t * .55f + i * .29f) % 1f
+        val px = x * ((i * .618f) % 1f) + sin(age * TAU + i) * 3.dp.toPx()
+        drawCircle(accent.copy((1f - age) * e), (1.5f + i % 3).dp.toPx(), Offset(px, center.y - age * 21.dp.toPx()))
+    }
+}
+
+/** Garis denyut jantung yang berjalan. */
+private fun DrawScope.pulse(path: Path, x: Float, t: Float, e: Float, accent: Color, empty: Color) {
+    rest(x, empty)
+    path.rewind()
+    path.moveTo(0f, center.y)
+    val step = 3.dp.toPx()
+    val period = 70.dp.toPx()
+    var px = 0f
+    while (px < x) {
+        px = minOf(px + step, x)
+        val at = ((px / period - t * .9f) % 1f + 1f) % 1f
+        val h = when {
+            at < .40f -> 0f
+            at < .48f -> -(at - .40f) / .08f
+            at < .58f -> -1f + (at - .48f) / .10f * 1.7f
+            at < .66f -> .7f - (at - .58f) / .08f * .7f
+            else -> 0f
+        }
+        path.lineTo(px, center.y + h * 18.dp.toPx() * e)
+    }
+    drawPath(path, accent, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+}
+
+/** Dua untai berpilin dengan anak tangga. */
+private fun DrawScope.helix(x: Float, t: Float, e: Float, accent: Color, empty: Color) {
+    rest(x, empty)
+    val gap = 7.dp.toPx()
+    var px = 0f
+    var i = 0
+    while (px <= x) {
+        val a = i * .55f - t * 5f
+        val dy = sin(a) * 13.dp.toPx() * e
+        drawLine(accent.copy(.25f), Offset(px, center.y - dy), Offset(px, center.y + dy), 1.dp.toPx())
+        drawCircle(accent, 2.5.dp.toPx(), Offset(px, center.y + dy))
+        drawCircle(Color.White.copy(.7f), 2.dp.toPx(), Offset(px, center.y - dy))
+        px += gap
+        i++
+    }
+}
+
+/** Deretan titik yang melompat bergiliran. */
+private fun DrawScope.beads(x: Float, t: Float, e: Float, accent: Color, empty: Color) {
+    val gap = 11.dp.toPx()
+    for (i in 0..(size.width / gap).toInt()) {
+        val px = i * gap
+        val jump = maxOf(0f, sin(t * 5f - i * .5f))
+        val played = px <= x
+        val y = center.y - if (played) jump * 12.dp.toPx() * e else 0f
+        drawCircle(if (played) accent else empty, (if (played) 3f + jump * e else 2.5f).dp.toPx(), Offset(px, y))
+    }
+}
+
+/** Ombak warna-warni yang warnanya bergeser. */
+private fun DrawScope.rainbow(path: Path, x: Float, t: Float, e: Float, empty: Color) {
+    rest(x, empty)
+    val colors = listOf(Color(0xFF5CF2A6), Color(0xFF4DD8FF), Color(0xFF8B5CFF), Color(0xFFFF6FB5))
+    colors.forEachIndexed { i, color ->
+        wave(path, x, t * (1f + i * .25f) + i * .22f, (10 - i * 1.5f).dp.toPx() * e, (60 - i * 8).dp.toPx(), color.copy(.85f), 2.5.dp.toPx())
+    }
+}
+
+/** Percikan menyembur dari posisi putar. */
+private fun DrawScope.sparks(x: Float, t: Float, e: Float, accent: Color, empty: Color) {
+    rest(x, empty)
+    line(x, accent)
+    for (i in 0 until 18) {
+        val age = (t * 1.2f + i * .173f) % 1f
+        val dx = sin(i * 2.4f) * age * 34.dp.toPx()
+        val dy = sin(i * 2.4f + 1.57f) * age * 22.dp.toPx()
+        val color = if (i % 3 == 0) Color.White else accent
+        drawLine(color.copy((1f - age) * e), Offset(x + dx * .7f, center.y + dy * .7f), Offset(x + dx, center.y + dy), 2.dp.toPx(), StrokeCap.Round)
     }
 }
