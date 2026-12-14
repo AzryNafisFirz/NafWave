@@ -186,7 +186,7 @@ private val MIX_POOL = listOf(POP, SLIDE, FLIP, STAMP, SHIMMER, DROP, BLURIN, RA
 
 private val SPECTRUM = listOf(
     Color(0xFFFF5A5A), Color(0xFFFFB84D), Color(0xFFFFF04D), Color(0xFF5CF2A6),
-    Color(0xFF4DD8FF), Color(0xFF8B5CFF), Color(0xFFFF6FB5), Color(0xFFFF5A5A)
+    Color(0xFF4DD8FF), Color(0xFF8B5CFF), Color(0xFFD683AE), Color(0xFFFF5A5A)
 )
 
 /** Mencuat melewati titik akhir lalu kembali (easeOutBack). */

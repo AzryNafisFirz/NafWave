@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.sin
 
-private val avatarColors = listOf(Green to Blue, Blue to Violet, Violet to Color(0xFFFF6FB5), Color(0xFFFFB45C) to Color(0xFFFF6F7D))
+private val avatarColors = listOf(Green to Blue, Blue to Violet, Violet to Color(0xFFD683AE), Color(0xFFE0B070) to Color(0xFFDB7F8F))
 
 /** Avatar huruf depan; warnanya tetap untuk nama yang sama. */
 @Composable
@@ -63,10 +63,10 @@ internal fun StreakCard(days: Int) {
         .9f, 1.12f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "pulse"
     )
     val filled = if (days == 0) 0 else (days - 1) % 7 + 1
-    val fire = Color(0xFFFFB45C)
+    val fire = Color(0xFFE0B070)
     Column(
-        Modifier.fillMaxWidth().glass(28.dp, glow = Color(0xFFFF6F7D), elevation = 14.dp)
-            .background(Brush.linearGradient(listOf(fire.copy(.30f), Color(0xFFFF6F7D).copy(.12f)))).dotPattern().padding(18.dp)
+        Modifier.fillMaxWidth().glass(28.dp, glow = Color(0xFFDB7F8F), elevation = 14.dp)
+            .background(Brush.linearGradient(listOf(fire.copy(.30f), Color(0xFFDB7F8F).copy(.12f)))).dotPattern().padding(18.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(56.dp), Alignment.Center) {

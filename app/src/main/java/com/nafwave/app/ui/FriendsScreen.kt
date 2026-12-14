@@ -56,7 +56,7 @@ fun FriendsScreen(
                 onProfile(Person(Social.userId!!, "Profilku"))
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ActionTile("Dengar bersama", "Putar serempak", NafIcons.Headphones, Violet, Color(0xFFFF6FB5), Modifier.weight(1f), onTogether)
+                ActionTile("Dengar bersama", "Putar serempak", NafIcons.Headphones, Violet, Color(0xFFD683AE), Modifier.weight(1f), onTogether)
                 ActionTile("Grup", "Ngobrol ramai", NafIcons.Forum, Lime, Green, Modifier.weight(1f), onGroups)
             }
             GlassField(

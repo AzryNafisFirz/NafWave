@@ -287,7 +287,7 @@ private fun PagerDots(count: Int, current: Int, modifier: Modifier = Modifier) {
 /** Kartu suasana dua baris, bergeser menyamping, dengan lingkaran hias. */
 @Composable
 private fun MoodGrid(mixes: List<Mix>, onOpen: (Mix) -> Unit) {
-    val colors = listOf(Green to Blue, Blue to Violet, Violet to Color(0xFFFF6FB5), Color(0xFFFFB45C) to Color(0xFFFF6F7D), Lime to Green)
+    val colors = listOf(Green to Blue, Blue to Violet, Violet to Color(0xFFD683AE), Color(0xFFE0B070) to Color(0xFFDB7F8F), Lime to Green)
     LazyHorizontalGrid(
         GridCells.Fixed(2), Modifier.height(210.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)

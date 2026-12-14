@@ -84,7 +84,7 @@ fun Modifier.stagger(index: Int, key: Any = Unit): Modifier {
  * seperti cairan bergerak di bawah kaca. Mode hemat: dimatikan.
  */
 @Composable
-fun Modifier.driftingDots(color: Color = Color.White, count: Int = 18): Modifier {
+fun Modifier.driftingDots(color: Color = Color.White, count: Int = 8): Modifier {
     if (Settings.saver) return this
     val phase = rememberAmbientPhase(18000)
     return drawBehind {
@@ -95,7 +95,7 @@ fun Modifier.driftingDots(color: Color = Color.White, count: Int = 18): Modifier
             val x = size.width * (sx + .035f * sin(t + i))
             val y = size.height * (sy + .035f * cos(t * 1.3f + i * 2f))
             val pulse = .5f + .5f * sin(t * 2f + i)
-            drawCircle(color.copy(alpha = .05f + .08f * pulse), (1.5f + (i % 3)).dp.toPx(), Offset(x, y))
+            drawCircle(color.copy(alpha = .03f + .04f * pulse), (1.5f + (i % 3)).dp.toPx(), Offset(x, y))
         }
     }
 }

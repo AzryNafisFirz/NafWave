@@ -98,9 +98,9 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
-val Amber = Color(0xFFFFB454)
-val Coral = Color(0xFFFF6B8B)
-val Sky = Color(0xFF6FD3FF)
+val Amber = Color(0xFFE0B070)
+val Coral = Color(0xFFDB7F8F)
+val Sky = Color(0xFF7FC4E0)
 
 // ---------------------------------------------------------------------------------------------
 // Mesin liquid glass
@@ -283,7 +283,7 @@ fun Modifier.glass(
     var m = this
     if (elevation > 0.dp && !saver) {
         val shadowColor = if (glow == Color.Black) Color.Black else glow
-        m = m.softShadow(corner, shadowColor, elevation * 1.1f, elevation / 2.2f, if (glow == Color.Black) .34f else .30f)
+        m = m.softShadow(corner, shadowColor, elevation * 1.1f, elevation / 2.2f, if (glow == Color.Black) .34f else .14f)
     }
     m = m.onGloballyPositioned { pos = it.positionInRoot() }.clip(shape)
     if (!real && !saver && !lite && floating && haze != null) {
@@ -317,7 +317,7 @@ fun Modifier.glass(
         if (glow != Color.Black) {
             drawRect(
                 Brush.radialGradient(
-                    listOf(glow.copy(alpha = .26f), Color.Transparent),
+                    listOf(glow.copy(alpha = .10f), Color.Transparent),
                     Offset(w * .5f, h * 1.15f), maxOf(w, h) * .75f
                 )
             )
@@ -333,7 +333,7 @@ fun Modifier.glass(
         }
         drawRoundRect(
             Brush.linearGradient(
-                listOf(Color.White.copy(.62f), Color.White.copy(.08f), Color.White.copy(0f), Color.White.copy(.26f)),
+                listOf(Color.White.copy(.36f), Color.White.copy(.06f), Color.White.copy(0f), Color.White.copy(.16f)),
                 Offset.Zero, Offset(w, h)
             ),
             Offset(rimStroke / 2, rimStroke / 2), Size(w - rimStroke, h - rimStroke),

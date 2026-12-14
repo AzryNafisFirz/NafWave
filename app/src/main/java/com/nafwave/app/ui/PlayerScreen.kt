@@ -257,7 +257,7 @@ private fun Backdrop(item: MediaItem, accent: Color) {
             null, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.2f; scaleY = 1.2f; alpha = .6f },
             contentScale = ContentScale.Crop, filterQuality = FilterQuality.High
         )
-        Box(Modifier.fillMaxSize().livingEdges(background = Color.Transparent, strength = .24f, tint = accent).driftingDots(accent))
+        Box(Modifier.fillMaxSize().livingEdges(background = Color.Transparent, strength = .16f, tint = accent).driftingDots(accent))
         Box(Modifier.fillMaxSize().background(
             Brush.verticalGradient(listOf(Ink.copy(.2f), Ink.copy(.35f), Ink.copy(.85f)))
         ))

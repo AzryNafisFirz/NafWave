@@ -45,10 +45,10 @@ private class Category(val name: String, val icon: ImageVector, val from: Color,
 
 private val categories = listOf(
     Category("Pop Indonesia", NafIcons.Star, Green, Blue),
-    Category("Dangdut", NafIcons.Celebration, Color(0xFFFFB45C), Color(0xFFFF6F7D)),
-    Category("Hip Hop", NafIcons.Mic, Violet, Color(0xFFFF6FB5)),
-    Category("K-Pop", NafIcons.Favorite, Color(0xFFFF6FB5), Color(0xFFFFB45C)),
-    Category("Rock", NafIcons.Bolt, Color(0xFFFF6F7D), Violet),
+    Category("Dangdut", NafIcons.Celebration, Color(0xFFE0B070), Color(0xFFDB7F8F)),
+    Category("Hip Hop", NafIcons.Mic, Violet, Color(0xFFD683AE)),
+    Category("K-Pop", NafIcons.Favorite, Color(0xFFD683AE), Color(0xFFE0B070)),
+    Category("Rock", NafIcons.Bolt, Color(0xFFDB7F8F), Violet),
     Category("Santai", NafIcons.Spa, Lime, Green),
     Category("Fokus Belajar", NafIcons.School, Blue, Violet),
     Category("Lagu Tidur", NafIcons.Bedtime, Blue, Green),
@@ -61,9 +61,6 @@ private val categories = listOf(
 /** Petak kategori: muncul berurutan, ikon miring besar, membal saat ditekan. */
 @Composable
 private fun Categories(recent: List<String>, onPick: (String) -> Unit) {
-    val bob by rememberInfiniteTransition(label = "bob").animateFloat(
-        0f, 6.2831855f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "b"
-    )
     LazyVerticalGrid(
         GridCells.Fixed(2), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 200.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -85,13 +82,13 @@ private fun Categories(recent: List<String>, onPick: (String) -> Unit) {
             Box(
                 Modifier.graphicsLayer { alpha = appear.value; val k = .85f + .15f * appear.value; scaleX = k; scaleY = k }
                     .jelly(24.dp) { onPick(c.name) }.height(104.dp)
-                    .glass(24.dp, glow = c.from, elevation = 10.dp)
-                    .background(Brush.linearGradient(listOf(c.from.copy(.34f), c.to.copy(.12f))))
+                    .glass(24.dp, elevation = 4.dp)
+                    .background(Brush.linearGradient(listOf(c.from.copy(.16f), c.to.copy(.05f))))
                     .dotPattern()
             ) {
-                Icon(c.icon, null, Modifier.align(Alignment.TopEnd).offset(10.dp, (-6).dp).size(76.dp)
-                    .graphicsLayer { rotationZ = 18f + 4f * sin(bob + i); translationY = 5.dp.toPx() * sin(bob * 1f + i * 1.3f) }, tint = c.from.copy(.55f))
-                Text(c.name, color = Snow, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
+                Icon(c.icon, null, Modifier.align(Alignment.TopEnd).offset(10.dp, (-6).dp).size(60.dp)
+                    .graphicsLayer { rotationZ = 14f }, tint = c.from.copy(.30f))
+                Text(c.name, color = Snow, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.align(Alignment.BottomStart).padding(14.dp))
             }
         }

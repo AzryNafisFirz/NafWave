@@ -257,7 +257,7 @@ private fun DrawScope.beads(x: Float, t: Float, e: Float, accent: Color, empty: 
 /** Ombak warna-warni yang warnanya bergeser. */
 private fun DrawScope.rainbow(path: Path, x: Float, t: Float, e: Float, empty: Color) {
     rest(x, empty)
-    val colors = listOf(Color(0xFF5CF2A6), Color(0xFF4DD8FF), Color(0xFF8B5CFF), Color(0xFFFF6FB5))
+    val colors = listOf(Color(0xFF5CF2A6), Color(0xFF4DD8FF), Color(0xFF8B5CFF), Color(0xFFD683AE))
     colors.forEachIndexed { i, color ->
         wave(path, x, t * (1f + i * .25f) + i * .22f, (10 - i * 1.5f).dp.toPx() * e, (60 - i * 8).dp.toPx(), color.copy(.85f), 2.5.dp.toPx())
     }

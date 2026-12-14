@@ -101,7 +101,7 @@ fun NafWaveApp() {
         Box(Modifier.fillMaxSize().captureTo(glassEnv.backdrop).livingEdges().driftingDots())
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             AnimatedContent(
-                if (tab == Tab.Home && Taste.name.isNotBlank()) "${greeting()}, ${Taste.name}" else tab.title,
+                if (tab == Tab.Home && Taste.name.isNotBlank()) "${greeting()}, ${Taste.name.trim().substringBefore(' ')}" else tab.title,
                 transitionSpec = { (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 3 }).togetherWith(fadeOut(tween(120))) },
                 label = "header"
             ) { Header(it) { profile = Person("", "") } }
@@ -207,7 +207,7 @@ private fun Header(title: String, onProfile: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text("NAFWAVE", color = Green, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
-            Text(title, color = Green, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = Snow, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         MyAvatar(Taste.name, 44.dp, Modifier.jelly(22.dp, onClick = onProfile))
     }

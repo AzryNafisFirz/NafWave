@@ -29,13 +29,13 @@ import dev.chrisbanes.haze.hazeEffect
 import kotlin.math.cos
 import kotlin.math.sin
 
-val Green = Color(0xFF5CF2A6)
-val Blue = Color(0xFF3DA9FF)
+val Green = Color(0xFF52D9A0)
+val Blue = Color(0xFF4BB6C9)
 val Ink = Color(0xFF07090F)
 val Snow = Color(0xFFF2F7FF)
-val Muted = Color(0xFF93A0B5)
+val Muted = Color(0xFFB4BED0)
 val Lime = Color(0xFFE1FFA6)
-val Violet = Color(0xFF8B5CFF)
+val Violet = Color(0xFF8E98DB)
 
 /** Warna aksen pemutar; mengikuti rona sampul lagu yang sedang diputar (bawaan: [Lime]). */
 val LocalAccent = compositionLocalOf { Lime }
@@ -69,7 +69,7 @@ fun NafWaveTheme(content: @Composable () -> Unit) {
  * dibaca saat menggambar, jadi tidak ada recomposition per frame (tetap ringan).
  */
 @Composable
-fun Modifier.livingEdges(background: Color = Ink, strength: Float = .32f, tint: Color? = null): Modifier {
+fun Modifier.livingEdges(background: Color = Ink, strength: Float = .14f, tint: Color? = null): Modifier {
     if (!Settings.livingEdges) return drawBehind { drawRect(background) }
     // Mode hemat: gumpalan cahaya diam, tanpa animasi per frame.
     if (Settings.saver) return drawBehind {
@@ -82,7 +82,7 @@ fun Modifier.livingEdges(background: Color = Ink, strength: Float = .32f, tint: 
             drawCircle(Brush.radialGradient(listOf((tint?.let { hueShift(it, 26f) } ?: Blue).copy(alpha = strength), Color.Transparent), Offset.Zero, r), r, Offset.Zero)
         }
     }
-    val phase = rememberAmbientPhase(11000)
+    val phase = rememberAmbientPhase(24000)
     return drawWithCache {
         val r = size.width * .95f
         fun brush(color: Color) =
@@ -90,8 +90,6 @@ fun Modifier.livingEdges(background: Color = Ink, strength: Float = .32f, tint: 
         // Dengan [tint] semua gumpalan memakai rona yang sama (bergeser sedikit), bukan palet hijau-biru bawaan.
         val green = brush(if (tint != null) hueShift(tint, 0f) else Green)
         val blue = brush(if (tint != null) hueShift(tint, 26f) else Blue)
-        val teal = brush(if (tint != null) hueShift(tint, -26f) else Color(0xFF2DE2E6))
-        val violet = brush(if (tint != null) hueShift(tint, 13f) else Violet)
         onDrawBehind {
             drawRect(background)
             val p = phase.value * 6.2831855f
@@ -99,8 +97,6 @@ fun Modifier.livingEdges(background: Color = Ink, strength: Float = .32f, tint: 
                 translate(size.width * x, size.height * y) { drawCircle(b, r, Offset.Zero) }
             glow(green, .2f + .55f * cos(p), .22f + .3f * sin(p))
             glow(blue, .8f + .5f * sin(p), .6f + .32f * cos(p))
-            glow(teal, .5f + .6f * sin(p + 2f), .95f + .2f * cos(p * 2f))
-            glow(violet, .1f + .7f * cos(p + 4f), .55f + .35f * sin(p * 2f + 1f))
         }
     }
 }
