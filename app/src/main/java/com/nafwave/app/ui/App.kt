@@ -131,7 +131,7 @@ fun NafWaveApp() {
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (player.error) Text("Gagal memutar. Cek internet (atau setelan Wi-Fi saja) lalu tekan putar lagi.", color = Snow,
+            if (player.error) Text("Gagal memutar. Cek internet (atau setelan Wi-Fi saja) lalu tekan putar lagi.\n" + com.nafwave.app.playback.PlayError.detail, color = Snow, fontSize = 11.sp, maxLines = 9,
                 modifier = Modifier.fillMaxWidth().glass(20.dp, floating = true, haze = haze, glow = Coral).padding(12.dp))
             val mini = player.current
             AnimatedVisibility(

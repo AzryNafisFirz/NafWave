@@ -61,6 +61,8 @@ class PlaybackService : MediaSessionService() {
         Settings.attachEqualizer(sessionId)
         Settings.pausePlayer = { player.pause() }
         player.addListener(object : Player.Listener {
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) = PlayError.set(error)
+
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 mediaItem?.let(Library::addHistory)
             }

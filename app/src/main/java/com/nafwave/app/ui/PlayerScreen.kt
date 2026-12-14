@@ -206,7 +206,7 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                             )
                         )
                     }
-                    if (player.error) Text("Gagal memutar. Cek internet (atau setelan Wi-Fi saja) lalu tekan putar lagi.", color = Muted)
+                    if (player.error) Text("Gagal memutar. Cek internet (atau setelan Wi-Fi saja) lalu tekan putar lagi.\n" + com.nafwave.app.playback.PlayError.detail, color = Muted, fontSize = 11.sp, maxLines = 9)
                 }
             }
         }
