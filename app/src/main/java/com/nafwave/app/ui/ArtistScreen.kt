@@ -48,14 +48,14 @@ fun ArtistScreen(rawName: String, player: PlayerState, onClose: () -> Unit) {
             Text("Artis", color = Muted, fontSize = 13.sp, letterSpacing = 2.sp)
         }
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(88.dp).clip(CircleShape).background(Green), Alignment.Center) {
-                Text(name.first().uppercase(), color = Ink, fontSize = 40.sp)
-            }
+            SpinningRing { Avatar(name, 88.dp) }
             Text(name, color = Snow, fontSize = 24.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 10.dp))
             val list = songs.orEmpty()
-            Button(enabled = list.isNotEmpty(), onClick = { player.play(list, 0) }, modifier = Modifier.padding(top = 8.dp)) {
-                Text("Putar")
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(enabled = list.isNotEmpty(), onClick = { player.play(list, 0) },
+                    colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink)) { Text("Putar") }
+                OutlinedButton(enabled = list.isNotEmpty(), onClick = { player.play(list.shuffled(), 0) }) { Text("Acak", color = Snow) }
             }
         }
         TabRow(tab, containerColor = androidx.compose.ui.graphics.Color.Transparent) {

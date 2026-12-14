@@ -22,11 +22,11 @@ Tahap 6e: playlist bisa dijadikan publik (salinan; hanya lagu YouTube Music), di
 
 Tahap 7a: playlist otomatis di Koleksi > Otomatis (paling sering bulan ini, baru diputar, favorit sepanjang masa), dibuat dari riwayat dengar di server; bisa disimpan ke Koleksi. Jalankan `supabase/tahap7a.sql` sekali.
 
-Tahap 7b: scrobbling ke ListenBrainz (token pengguna) dan Last.fm (API key+secret milikmu, login sekali; kata sandi tidak disimpan), dengan antrean offline. Setelan > Scrobbling. Tidak butuh server Supabase.
+Tahap 7b: scrobbling ke ListenBrainz/Last.fm (DIHAPUS di tahap 19).
 
 Tahap 7c: impor playlist (Koleksi > Playlist > Impor). Link publik Deezer (API resmi) dan Spotify (halaman embed, sekitar 100 lagu pertama) dibaca langsung; Apple Music, Tidal, dan Amazon Music lewat tempel daftar "Artis - Judul" atau CSV Exportify. Tiap lagu dicocokkan ke YouTube Music (maks 150); yang tidak cocok dilewati. Tidak butuh server.
 
-Tahap 7d: pengenalan lagu lewat mikrofon (ikon mikrofon di tab Cari). Memakai AudD dengan token milikmu (Setelan > Pengenalan lagu), BUKAN Shazam: ShazamKit Android perlu file AAR manual dan token pengembang Apple berbayar. Hasil bisa langsung diputar dari YouTube Music.
+Tahap 7d: pengenalan lagu lewat mikrofon dengan AudD (DIHAPUS di tahap 19, termasuk izin mikrofon).
 
 Tahap 8: Setelan > Refresh rate dan FPS: pilihan 60/90/120/144/165/240 Hz dan Tertinggi, diminta lewat preferredDisplayModeId, preferredRefreshRate, dan (Android 15+) requestedFrameRate; peringatan penghemat baterai ikut berubah langsung; meter FPS opsional. Catatan: layar tidak bisa melebihi Hz panelnya, dan FPS tampilan di Android = refresh rate.
 

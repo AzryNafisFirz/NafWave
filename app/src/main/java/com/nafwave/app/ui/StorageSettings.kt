@@ -74,7 +74,7 @@ fun PrivacySection() {
     Text(
         "Dikirim ke akunmu: judul dan artis lagu yang kamu dengar selama 30 detik atau lebih (bila saklar menyala), " +
             "rating, ulasan, dan playlist yang kamu jadikan publik. File audio tidak pernah dikirim. " +
-            "Kalau saklar dimatikan, streak dan recap berhenti bertambah. Scrobbling Last.fm diatur terpisah di bagian Scrobbling.",
+            "Kalau saklar dimatikan, streak dan recap berhenti bertambah.",
         color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp)
     )
 }

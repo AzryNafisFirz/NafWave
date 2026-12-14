@@ -141,7 +141,7 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                     Box(Modifier.fillMaxSize(), Alignment.Center) {
                         when (shown) {
                             Panel.LYRICS -> LyricsView(item, duration, { position.longValue }) { player.controller?.seekTo(it) }
-                            Panel.COVER -> Cover(item, player.playing)
+                            Panel.COVER -> VinylStage(item, player.playing, player::toggle, player::next, player::previous)
                             Panel.COMMENTS -> CommentsView(item.mediaId)
                             Panel.VIDEO -> VideoPanel(item, player) { panel = Panel.COVER }
                         }
@@ -150,7 +150,7 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                 if (panel != Panel.COMMENTS) {
                     Text(item.mediaMetadata.title?.toString() ?: "Tanpa judul", color = Snow, fontSize = 22.sp,
                         fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 10.dp))
+                        modifier = Modifier.padding(top = 10.dp).swipeSongs(player::next, player::previous))
                     Text(item.mediaMetadata.artist?.toString() ?: "Artis tidak diketahui", color = Muted,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clickable(enabled = item.mediaMetadata.artist != null && item.mediaId.startsWith("http")) {
@@ -264,23 +264,6 @@ private fun Backdrop(item: MediaItem, accent: Color) {
         Box(Modifier.fillMaxSize().background(
             Brush.verticalGradient(listOf(Ink.copy(.2f), Ink.copy(.35f), Ink.copy(.85f)))
         ))
-    }
-}
-
-@Composable
-private fun Cover(item: MediaItem, playing: Boolean) {
-    val scale by animateFloatAsState(
-        if (playing) 1f else .86f, spring(dampingRatio = .5f, stiffness = 200f), label = "cover"
-    )
-    Box(
-        Modifier.aspectRatio(1f)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(32.dp))
-            .background(Brush.linearGradient(listOf(Green, Blue))),
-        Alignment.Center
-    ) {
-        Icon(Icons.Rounded.MusicNote, null, Modifier.size(80.dp), tint = Ink)
-        AsyncImage(item.mediaMetadata.artworkUri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
 }
 

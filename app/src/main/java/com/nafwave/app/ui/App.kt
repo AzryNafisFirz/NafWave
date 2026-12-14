@@ -87,9 +87,7 @@ fun NafWaveApp() {
         val meta = player.current?.mediaMetadata
         val title = meta?.title?.toString()
         val artist = meta?.artist?.toString()
-        val startedAt = System.currentTimeMillis() / 1000 - 30
         if (Social.userId != null && Settings.recordPlays) runCatching { Social.recordPlay(id, title, artist) }
-        runCatching { Scrobbler.scrobble(title, artist, startedAt) }
     }
     LaunchedEffect(granted) { if (granted) songs = loadLocalSongs(context) }
 
@@ -216,7 +214,7 @@ internal fun SongRow(song: MediaItem, onClick: () -> Unit) {
 @Composable
 private fun MiniPlayer(item: MediaItem, player: PlayerState, haze: HazeState, onOpen: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().liquidGlass(haze, RoundedCornerShape(28.dp))
+        Modifier.fillMaxWidth().swipeSongs(player::next, player::previous).liquidGlass(haze, RoundedCornerShape(28.dp))
             .bounceClick(onClick = onOpen).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

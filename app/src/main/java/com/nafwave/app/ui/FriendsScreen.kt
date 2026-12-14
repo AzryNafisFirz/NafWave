@@ -12,7 +12,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -52,12 +53,12 @@ fun FriendsScreen(
 
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 200.dp)) {
         item {
-            OutlinedButton(onClick = { onProfile(Person(Social.userId!!, "Profilku")) }, Modifier.fillMaxWidth()) {
-                Text("Profilku")
+            ActionTile("Profilku", "Streak, badge, dan recap", Icons.Rounded.AccountCircle, Green, Blue, Modifier.fillMaxWidth()) {
+                onProfile(Person(Social.userId!!, "Profilku"))
             }
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onTogether, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink)) { Text("Dengar bersama") }
-                Button(onClick = onGroups, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink)) { Text("Grup") }
+            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ActionTile("Dengar bersama", "Putar serempak", Icons.Rounded.Headphones, Violet, Color(0xFFFF6FB5), Modifier.weight(1f), onTogether)
+                ActionTile("Grup", "Ngobrol ramai", Icons.Rounded.Forum, Lime, Green, Modifier.weight(1f), onGroups)
             }
             OutlinedTextField(
                 query, { query = it.take(30); searched = false }, Modifier.fillMaxWidth(), singleLine = true,
@@ -137,6 +138,8 @@ private fun PersonRow(name: String, onClick: (() -> Unit)? = null, actions: @Com
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Avatar(name, 42.dp)
+        Spacer(Modifier.width(12.dp))
         Text(name, color = Snow, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         actions()
     }
@@ -182,11 +185,7 @@ fun ChatScreen(friend: Person, onClose: () -> Unit) {
         LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp), state = state, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(messages, key = { it.id }) { m ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start) {
-                    Text(
-                        m.body, color = if (m.mine) Ink else Snow,
-                        modifier = Modifier.widthIn(max = 280.dp).clip(RoundedCornerShape(16.dp))
-                            .background(if (m.mine) Green else Blue.copy(.25f)).padding(horizontal = 12.dp, vertical = 8.dp)
-                    )
+                    Bubble(m.body, m.mine)
                 }
             }
         }
@@ -226,6 +225,8 @@ fun ProfileScreen(person: Person, onPlaylist: (com.nafwave.app.playback.Playlist
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) { Icon(Icons.Rounded.ArrowBack, "Kembali", tint = Snow) }
+            Avatar(person.name, 56.dp)
+            Spacer(Modifier.width(12.dp))
             Text(person.name, color = Green, fontSize = 24.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         task.message?.let { Text(it, color = Green) }
@@ -233,14 +234,14 @@ fun ProfileScreen(person: Person, onPlaylist: (com.nafwave.app.playback.Playlist
         if (s == null) {
             if (task.busy) Text("Memuat...", color = Muted)
         } else {
-            StatCard("${s.streak} hari", "Streak mendengar", Modifier.fillMaxWidth())
+            StreakCard(s.streak)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard("${s.friends}", "Teman", Modifier.weight(1f))
-                StatCard("${s.songs}", "Lagu didengar", Modifier.weight(1f))
+                CountStat(s.friends, "Teman", Icons.Rounded.People, Blue, Modifier.weight(1f))
+                CountStat(s.songs, "Lagu didengar", Icons.Rounded.MusicNote, Green, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard("${s.plays}", "Total putar", Modifier.weight(1f))
-                StatCard("${s.ratings}", "Rating diberi", Modifier.weight(1f))
+                CountStat(s.plays, "Total putar", Icons.Rounded.PlayArrow, Violet, Modifier.weight(1f))
+                CountStat(s.ratings, "Rating diberi", Icons.Rounded.Star, Lime, Modifier.weight(1f))
             }
             if (shared.isNotEmpty()) {
                 Text("Playlist publik", color = Snow, fontSize = 18.sp)
@@ -249,14 +250,6 @@ fun ProfileScreen(person: Person, onPlaylist: (com.nafwave.app.playback.Playlist
             progress?.let { BadgeList(s, it) }
             if (person.id == Social.userId) RecapSection()
         }
-    }
-}
-
-@Composable
-private fun StatCard(value: String, label: String, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(20.dp)).background(Green.copy(.10f)).padding(16.dp)) {
-        Text(value, color = Green, fontSize = 28.sp)
-        Text(label, color = Muted, fontSize = 13.sp)
     }
 }
 
@@ -278,14 +271,7 @@ private fun BadgeList(s: com.nafwave.app.playback.Stats, p: com.nafwave.app.play
     )
     Text("Badge (${badges.count { it.value >= it.target }}/${badges.size})", color = Snow, fontSize = 18.sp)
     badges.sortedByDescending { it.value >= it.target }.forEach { b ->
-        val done = b.value >= b.target
-        Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .background(if (done) Green.copy(.14f) else Snow.copy(.05f)).padding(12.dp)
-        ) {
-            Text(b.name, color = if (done) Green else Muted, fontSize = 16.sp)
-            Text(if (done) b.desc else "${b.desc} · ${b.value}/${b.target}", color = Muted, fontSize = 12.sp)
-        }
+        BadgeRow(b.name, b.desc, b.value, b.target)
     }
 }
 

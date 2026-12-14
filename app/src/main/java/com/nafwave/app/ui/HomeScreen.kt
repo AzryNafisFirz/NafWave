@@ -1,6 +1,25 @@
 package com.nafwave.app.ui
 
 import androidx.compose.animation.core.*
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
+import kotlin.math.abs
+import kotlin.math.sin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -120,46 +139,39 @@ fun HomeScreen(player: PlayerState) {
     }
 
     LazyColumn(contentPadding = PaddingValues(bottom = 200.dp)) {
-        item { SectionTitle("Untukmu", "Dari genre dan artis pilihanmu") }
-        item { SongRail("you", cache["you"], loading, player, refresh) }
-        cache["you"]?.let { you ->
-            item {
-                Row(Modifier.padding(start = 16.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button({ player.play(you.songs, 0) }, colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Ink)) { Text("Putar semua") }
-                    OutlinedButton({ player.play(you.songs.shuffled(), 0) }) { Text("Acak", color = Snow) }
-                    TextButton(refresh) { Text("Segarkan", color = Muted) }
+        item {
+            Row(Modifier.padding(start = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                cache["you"]?.let { you ->
+                    Pill("Putar semua", Icons.Rounded.PlayArrow, true) { player.play(you.songs, 0) }
+                    Pill("Acak", Icons.Rounded.Shuffle, false) { player.play(you.songs.shuffled(), 0) }
                 }
+                Pill("Segarkan", Icons.Rounded.Refresh, false, refresh)
             }
         }
+        item { SectionTitle("Untukmu", "Geser kartunya, ketuk untuk memutar") }
+        item {
+            val you = cache["you"]
+            if (you == null) SongRail("you", null, loading, player, refresh) else HeroCarousel(you.songs, player)
+        }
+        item { SectionTitle("Suasana hati", "Pilih sesuai perasaanmu") }
+        item { MoodGrid(mixes) { open = it } }
         item { SectionTitle("Populer minggu ini", origin(cache["week"])) }
-        item { SongRail("week", cache["week"], loading, player, refresh) }
+        item {
+            val week = cache["week"]
+            if (week == null) SongRail("week", null, loading, player, refresh) else Chart(week.songs, player)
+        }
+        if (Taste.artists.isNotEmpty()) {
+            item { SectionTitle("Artis favoritmu", null) }
+            item { ArtistBubbles(Taste.artists.toList()) { open = Mix("Mix $it", "$it lagu terbaik") } }
+        }
         item { SectionTitle("Populer bulan ini", origin(cache["month"])) }
         item { SongRail("month", cache["month"], loading, player, refresh) }
-        item { SectionTitle("Playlist otomatis NafWave", "Ketuk untuk membuka") }
-        item {
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                itemsIndexed(mixes, key = { _, m -> m.name }) { i, mix ->
-                    val colors = listOf(Green, Blue, Color(0xFFD58CFF), Lime)
-                    Box(
-                        Modifier.appear("mix:${mix.name}", i).size(150.dp).clip(RoundedCornerShape(26.dp))
-                            .background(Brush.linearGradient(listOf(colors[i % 4], colors[(i + 1) % 4])))
-                            .bounceClick { open = mix }.padding(16.dp),
-                        Alignment.BottomStart
-                    ) { Text(mix.name, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold) }
-                }
-            }
-        }
         if (albums.isNotEmpty()) {
-            item { SectionTitle("Album pilihan", "Buka untuk memutar dan mengulas") }
+            item { SectionTitle("Album pilihan", "Piringannya berputar, buka untuk mengulas") }
             item {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     itemsIndexed(albums, key = { _, a -> a.url }) { i, item ->
-                        Column(Modifier.appear("album:${item.url}", i).width(140.dp).bounceClick { album = item }) {
-                            AsyncImage(item.image, null, Modifier.size(140.dp).clip(RoundedCornerShape(22.dp)),
-                                contentScale = ContentScale.Crop)
-                            Text(item.name, color = Snow, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(item.artist, color = Muted, fontSize = 12.sp, maxLines = 1)
-                        }
+                        VinylAlbum(item, Modifier.appear("album:${item.url}", i)) { album = item }
                     }
                 }
             }
@@ -176,6 +188,171 @@ fun HomeScreen(player: PlayerState) {
         CollectionSheet(a.name, "album:${a.url}", player, {
             runCatching { YouTube.albumSongs(a.url) }.getOrDefault(emptyList())
         }) { album = null }
+    }
+}
+
+/** Kartu besar 3D: miring, mengecil, dan sampul bergeser (paralaks) mengikuti geseran. */
+@Composable
+private fun HeroCarousel(songs: List<MediaItem>, player: PlayerState) {
+    val pager = rememberPagerState { songs.size }
+    HorizontalPager(pager, contentPadding = PaddingValues(horizontal = 44.dp), pageSpacing = 12.dp) { i ->
+        val song = songs[i]
+        fun offset() = ((pager.currentPage - i) + pager.currentPageOffsetFraction).coerceIn(-1f, 1f)
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(.92f)
+                .graphicsLayer {
+                    val o = offset()
+                    val k = 1f - .12f * abs(o)
+                    scaleX = k; scaleY = k; rotationY = o * 24f; alpha = 1f - .35f * abs(o)
+                    cameraDistance = 12f * density
+                }
+                .clip(RoundedCornerShape(32.dp))
+                .background(Brush.linearGradient(listOf(Blue, Violet)))
+                .bounceClick { player.play(songs, i) }
+        ) {
+            AsyncImage(
+                song.mediaMetadata.artworkUri, null,
+                Modifier.fillMaxSize().graphicsLayer { scaleX = 1.2f; scaleY = 1.2f; translationX = offset() * size.width * .1f },
+                contentScale = ContentScale.Crop
+            )
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.45f to Color.Transparent, 1f to Ink.copy(.92f))))
+            Row(Modifier.align(Alignment.BottomStart).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(song.mediaMetadata.title?.toString() ?: "Tanpa judul", color = Snow, fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(song.mediaMetadata.artist?.toString().orEmpty(), color = Snow.copy(.7f), maxLines = 1)
+                }
+                Box(Modifier.padding(start = 12.dp).size(52.dp).clip(CircleShape).background(Green), Alignment.Center) {
+                    if (player.current?.mediaId == song.mediaId && player.playing) Bars(Ink)
+                    else Icon(Icons.Rounded.PlayArrow, "Putar", tint = Ink, modifier = Modifier.size(30.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Batang ekualiser untuk lagu yang sedang diputar; hanya digambar ulang, tanpa recomposition. */
+@Composable
+private fun Bars(color: Color) {
+    val phase = rememberInfiniteTransition(label = "bars").animateFloat(
+        0f, 6.2831855f, infiniteRepeatable(tween(700, easing = LinearEasing)), label = "p"
+    )
+    Canvas(Modifier.size(22.dp)) {
+        val w = size.width / 7f
+        for (i in 0..3) {
+            val h = size.height * (.3f + .7f * abs(sin(phase.value + i * 1.3f)))
+            drawRoundRect(color, Offset(i * 2 * w, size.height - h), Size(w, h), CornerRadius(w / 2))
+        }
+    }
+}
+
+@Composable
+private fun Pill(label: String, icon: ImageVector, filled: Boolean, onClick: () -> Unit) {
+    val content = if (filled) Ink else Snow
+    Row(
+        Modifier.bounceClick(onClick = onClick).clip(CircleShape)
+            .background(if (filled) Brush.horizontalGradient(listOf(Green, Blue))
+                else Brush.horizontalGradient(listOf(Color.White.copy(.1f), Color.White.copy(.1f))))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, null, tint = content, modifier = Modifier.size(18.dp))
+        Text(label, color = content, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp))
+    }
+}
+
+/** Kartu suasana dua baris, bergeser menyamping, dengan lingkaran hias. */
+@Composable
+private fun MoodGrid(mixes: List<Mix>, onOpen: (Mix) -> Unit) {
+    val colors = listOf(Green to Blue, Blue to Violet, Violet to Color(0xFFFF6FB5), Color(0xFFFFB45C) to Color(0xFFFF6F7D), Lime to Green)
+    LazyHorizontalGrid(
+        GridCells.Fixed(2), Modifier.height(190.dp), contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        gridItemsIndexed(mixes, key = { _, m -> m.name }) { i, mix ->
+            val (from, to) = colors[i % colors.size]
+            Box(
+                Modifier.width(164.dp).fillMaxHeight().bounceClick { onOpen(mix) }.clip(RoundedCornerShape(22.dp))
+                    .background(Brush.linearGradient(listOf(from, to)))
+                    .drawBehind {
+                        drawCircle(Color.White.copy(.25f), size.height * .55f, Offset(size.width * .95f, size.height * .1f))
+                        drawCircle(Color.White.copy(.15f), size.height * .35f, Offset(size.width * .7f, size.height))
+                    }
+                    .padding(14.dp),
+                Alignment.BottomStart
+            ) { Text(mix.name, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2) }
+        }
+    }
+}
+
+/** Tangga lagu bernomor, per halaman berisi empat lagu. */
+@Composable
+private fun Chart(songs: List<MediaItem>, player: PlayerState) {
+    val pages = remember(songs) { songs.take(20).chunked(4) }
+    val pager = rememberPagerState { pages.size }
+    HorizontalPager(pager, contentPadding = PaddingValues(start = 16.dp, end = 40.dp), pageSpacing = 12.dp,
+        verticalAlignment = Alignment.Top) { page ->
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            pages[page].forEachIndexed { row, song ->
+                val index = page * 4 + row
+                val active = player.current?.mediaId == song.mediaId
+                val bg by animateColorAsState(if (active) Green.copy(.18f) else Color.White.copy(.06f), label = "row")
+                Row(
+                    Modifier.fillMaxWidth().bounceClick { player.play(songs, index) }.clip(RoundedCornerShape(18.dp))
+                        .background(bg).padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("${index + 1}", color = if (index < 3) Green else Muted, fontSize = 22.sp,
+                        fontWeight = FontWeight.Black, textAlign = TextAlign.Center, modifier = Modifier.width(36.dp))
+                    AsyncImage(song.mediaMetadata.artworkUri, null, Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)),
+                        contentScale = ContentScale.Crop)
+                    Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                        Text(song.mediaMetadata.title?.toString() ?: "Tanpa judul", color = Snow, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis)
+                        Text(song.mediaMetadata.artist?.toString().orEmpty(), color = Muted, fontSize = 12.sp, maxLines = 1)
+                    }
+                    if (active && player.playing) Bars(Green)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ArtistBubbles(names: List<String>, onOpen: (String) -> Unit) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        itemsIndexed(names, key = { _, n -> n }) { i, name ->
+            Column(Modifier.appear("artist:$name", i).width(86.dp).bounceClick { onOpen(name) },
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier.size(82.dp).border(2.dp, Brush.sweepGradient(listOf(Green, Blue, Violet, Green)), CircleShape)
+                        .padding(6.dp).clip(CircleShape).background(Color.White.copy(.08f)),
+                    Alignment.Center
+                ) { Text(name.take(1).uppercase(), color = Snow, fontSize = 28.sp, fontWeight = FontWeight.Black) }
+                Text(name, color = Snow, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** Sampul album dengan piringan hitam yang mengintip dan berputar. */
+@Composable
+private fun VinylAlbum(item: Album, modifier: Modifier, onClick: () -> Unit) {
+    val spin = rememberInfiniteTransition(label = "vinyl").animateFloat(
+        0f, 360f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "spin"
+    )
+    Column(modifier.width(172.dp).bounceClick(onClick = onClick)) {
+        Box(Modifier.size(172.dp, 140.dp)) {
+            Canvas(Modifier.align(Alignment.CenterEnd).size(124.dp).graphicsLayer { rotationZ = spin.value }) {
+                drawCircle(Color(0xFF11141C))
+                for (k in 1..4) drawCircle(Color.White.copy(.09f), size.width / 2 * (1f - k * .12f), style = Stroke(1.dp.toPx()))
+                drawCircle(Green, size.width * .14f)
+                drawArc(Color.White.copy(.22f), 200f, 50f, false, style = Stroke(5.dp.toPx()))
+            }
+            AsyncImage(item.image, null, Modifier.size(140.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
+        }
+        Text(item.name, color = Snow, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(item.artist, color = Muted, fontSize = 12.sp, maxLines = 1)
     }
 }
 

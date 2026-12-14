@@ -8,8 +8,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import com.nafwave.app.playback.Settings
-import com.nafwave.app.playback.Recognizer
-import com.nafwave.app.playback.Scrobbler
 import com.nafwave.app.playback.Social
 import com.nafwave.app.playback.Taste
 import com.nafwave.app.ui.Onboarding
@@ -28,8 +26,6 @@ class MainActivity : ComponentActivity() {
         Settings.init(this)
         Social.init(this)
         Taste.init(this)
-        Scrobbler.init(this)
-        Recognizer.init(this)
         enableEdgeToEdge()
         // Minta refresh rate tertinggi sejak jendela dibuat, sebelum UI pertama digambar.
         applyRefreshRate(Settings.refreshRate)

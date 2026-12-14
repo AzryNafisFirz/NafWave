@@ -1,6 +1,16 @@
 package com.nafwave.app.ui
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -21,6 +31,21 @@ import com.nafwave.app.playback.Library
 import com.nafwave.app.playback.Downloads
 import com.nafwave.app.playback.PlayerState
 
+@Composable
+private fun SectionChip(label: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
+    val fill by animateColorAsState(if (selected) Green else Color.White.copy(.08f), label = "chip")
+    val content by animateColorAsState(if (selected) Ink else Snow, label = "chipText")
+    Row(
+        Modifier.bounceClick(onClick = onClick).clip(CircleShape).background(fill)
+            .animateContentSize().padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, label, Modifier.size(18.dp), tint = content)
+        if (selected) Text(label, color = content, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
+        else Text(label, color = content, modifier = Modifier.padding(start = 6.dp))
+    }
+}
+
 private val sections = listOf("Favorit", "Riwayat", "Playlist", "Otomatis", "Offline")
 
 @Composable
@@ -37,8 +62,10 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            sections.forEach {
-                FilterChip(selected = it == section, onClick = { section = it; opened = null }, label = { Text(it) })
+            val icons = listOf(Icons.Rounded.Favorite, Icons.Rounded.History, Icons.Rounded.QueueMusic,
+                Icons.Rounded.AutoAwesome, Icons.Rounded.Download)
+            sections.forEachIndexed { i, name ->
+                SectionChip(name, icons[i], name == section) { section = name; opened = null }
             }
         }
         if (section == "Otomatis") AutoPlaylistsScreen(player)
@@ -98,7 +125,16 @@ fun androidx.compose.foundation.lazy.LazyListScope.songList(
 ) {
     if (list.isEmpty()) item { Text(empty, color = Muted, modifier = Modifier.padding(vertical = 16.dp)) }
     else itemsIndexed(list, key = { _, s -> s.mediaId }) { i, song ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        val context = LocalContext.current
+        Row(
+            Modifier.swipeSongs(onNext = {}, onPrevious = {
+                player.controller?.let {
+                    it.addMediaItem(song)
+                    Toast.makeText(context, "Masuk antrean", Toast.LENGTH_SHORT).show()
+                }
+            }),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Box(Modifier.weight(1f)) { SongRow(song) { player.play(list, i) } }
             if (onRemove != null) IconButton(onClick = { onRemove(song) }) {
                 Icon(Icons.Rounded.Close, "Hapus dari playlist", tint = Muted)

@@ -2,6 +2,16 @@ package com.nafwave.app.ui
 
 import android.content.Context
 import android.os.PowerManager
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -32,16 +42,10 @@ fun SettingsScreen() {
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 200.dp)
     ) {
-        Title("Akun")
+        Title("Akun", Icons.Rounded.Person)
         AccountSection()
 
-        Title("Scrobbling")
-        ScrobbleSection()
-
-        Title("Pengenalan lagu")
-        RecognizeSettings()
-
-        Title("Equalizer")
+        Title("Equalizer", Icons.Rounded.Equalizer)
         val eq = Settings.equalizer
         if (eq == null) Text("Equalizer tidak tersedia di perangkat ini.", color = Muted)
         else {
@@ -59,10 +63,10 @@ fun SettingsScreen() {
             }
         }
 
-        Title("Timer tidur")
+        Title("Timer tidur", Icons.Rounded.Bedtime)
         Choices(listOf(0 to "Mati", 15 to "15 mnt", 30 to "30 mnt", 60 to "60 mnt"), Settings.sleepMinutes, Settings::sleep)
 
-        Title("Refresh rate dan FPS")
+        Title("Refresh rate dan FPS", Icons.Rounded.Speed)
         Choices(
             listOf(
                 0 to "Otomatis", 60 to "60 Hz", 90 to "90 Hz", 120 to "120 Hz",
@@ -78,10 +82,10 @@ fun SettingsScreen() {
         if (powerSave) Text("Penghemat baterai aktif. Matikan agar refresh rate tidak diturunkan sistem.", color = Green, fontSize = 13.sp)
         Toggle("Tampilkan meter FPS", Settings.fpsMeter, Settings::updateFpsMeter)
 
-        Title("Tampilan")
+        Title("Tampilan", Icons.Rounded.Palette)
         Toggle("Gradien pinggir bergerak", Settings.livingEdges, Settings::updateLivingEdges)
 
-        Title("Pemutaran dan lirik")
+        Title("Pemutaran dan lirik", Icons.Rounded.PlayCircle)
         Toggle("Kualitas audio tinggi", Settings.highQuality, Settings::updateHighQuality)
         Text("Mati: sekitar 128 kbps, lebih hemat kuota.", color = Muted, fontSize = 12.sp)
         Toggle("Putar hanya lewat Wi-Fi", Settings.wifiStream, Settings::updateWifiStream)
@@ -89,22 +93,32 @@ fun SettingsScreen() {
         Toggle("Lirik per kata", Settings.wordLyrics, Settings::updateWordLyrics)
         Text("Sorot kata demi kata mengikuti lagu. Mati: satu baris menyala sekaligus.", color = Muted, fontSize = 12.sp)
 
-        Title("Penyimpanan")
+        Title("Penyimpanan", Icons.Rounded.Storage)
         StorageSection()
 
-        Title("Privasi")
+        Title("Privasi", Icons.Rounded.Lock)
         PrivacySection()
     }
 }
 
 @Composable
-private fun Title(text: String) {
-    Text(text, color = Snow, fontSize = 20.sp, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
+private fun Title(text: String, icon: ImageVector) {
+    Row(Modifier.padding(top = 24.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Green, Blue))), Alignment.Center) {
+            Icon(icon, null, Modifier.size(20.dp), tint = Ink)
+        }
+        Text(text, color = Snow, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp))
+    }
 }
 
 @Composable
 private fun Toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    val fill by animateColorAsState(if (checked) Green.copy(.14f) else Snow.copy(.05f), label = "toggle")
+    Row(
+        Modifier.padding(vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(fill)
+            .clickable { onChange(!checked) }.padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Text(label, Modifier.weight(1f), color = Snow)
         Switch(checked, onChange)
     }

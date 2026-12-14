@@ -99,11 +99,7 @@ internal fun ChatPanel(modifier: Modifier, load: suspend (Long) -> List<GroupMsg
             items(msgs, key = { it.id }) { m ->
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = if (m.mine) Alignment.End else Alignment.Start) {
                     if (!m.mine) Text(m.sender, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
-                    Text(
-                        m.body, color = if (m.mine) Ink else Snow,
-                        modifier = Modifier.widthIn(max = 280.dp).clip(RoundedCornerShape(16.dp))
-                            .background(if (m.mine) Green else Blue.copy(.25f)).padding(horizontal = 12.dp, vertical = 8.dp)
-                    )
+                    Bubble(m.body, m.mine)
                 }
             }
         }
@@ -238,7 +234,7 @@ fun TogetherScreen(player: PlayerState, onClose: () -> Unit) {
         } else {
             Column(Modifier.padding(horizontal = 16.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x14FFFFFF)).padding(16.dp)) {
                 Text("Kode ruang", color = Muted, fontSize = 12.sp)
-                Text(c, color = Lime, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 8.sp)
+                CodeBoxes(c)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { copyText(context, c) }) { Text("Salin") }
                     TextButton(onClick = { shareText(context, "Dengar bareng aku di NafWave! Kode ruang: $c") }) { Text("Bagikan") }
@@ -303,6 +299,8 @@ fun GroupsScreen(onClose: () -> Unit) {
                             .bounceClick { openId = g.id; openName = g.name; openMine = g.mine }.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Avatar(g.name, 44.dp)
+                        Spacer(Modifier.width(12.dp))
                         Text(g.name, Modifier.weight(1f), color = Snow, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("${g.count} anggota", color = Muted, fontSize = 12.sp)
                     }
