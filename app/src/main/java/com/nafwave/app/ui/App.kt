@@ -118,7 +118,7 @@ fun NafWaveApp() {
                 when (t) {
                     Tab.Home -> HomeScreen(player)
                     Tab.Library -> LibraryScreen(player, songs, granted, request)
-                    Tab.Search -> SearchScreen(search, player)
+                    Tab.Search -> SearchScreen(search, player, onArtist = { artist = it })
                     Tab.Friends -> FriendsScreen(onChat = { chat = it }, onProfile = { profile = it }, onPlaylist = { publicPlaylist = it },
                         onTogether = { together = true }, onGroups = { groupsOpen = true })
                     Tab.Settings -> SettingsScreen()
@@ -208,7 +208,7 @@ private fun Header(title: String, onProfile: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text("NAFWAVE", color = Green, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
-            Text(title, color = Snow, fontSize = if (title.length > 22) 17.sp else if (title.length > 15) 20.sp else 26.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = Snow, fontSize = if (title.length > 22) 17.sp else if (title.length > 15) 20.sp else 28.sp, fontFamily = Display, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         MyAvatar(Taste.name, 44.dp, Modifier.jelly(22.dp, onClick = onProfile))
     }

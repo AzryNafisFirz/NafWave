@@ -193,8 +193,8 @@ private fun Scoreboard(board: Map<Int, Int>) {
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.Bottom) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(NafIcons.Star, null, Modifier.size(34.dp), tint = Gold)
-            Text("%.1f".format(shown), color = Snow, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold)
-            Text("$total penilai", color = Muted, fontSize = 12.sp)
+            Text("%.1f".format(shown), color = Snow, fontSize = 38.sp, fontFamily = Display, fontWeight = FontWeight.ExtraBold)
+            Text("$total penilai", color = Muted, fontSize = 13.sp)
         }
         Row(Modifier.weight(1f).padding(start = 18.dp), Arrangement.spacedBy(3.dp), Alignment.Bottom) {
             for (value in 1..10) {

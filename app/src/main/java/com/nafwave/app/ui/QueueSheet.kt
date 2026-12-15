@@ -20,11 +20,11 @@ import com.nafwave.app.playback.Settings
 fun QueueSheet(player: PlayerState, onClose: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onClose, containerColor = Color(0xF2101522)) {
         Column(Modifier.fillMaxHeight(.85f).padding(horizontal = 16.dp)) {
-            Text("Antrean", color = Snow, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("Antrean", color = Snow, fontSize = 22.sp, fontFamily = Display, fontWeight = FontWeight.Bold)
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Putar otomatis", color = Snow)
-                    Text("Tambah lagu serupa saat antrean habis", color = Muted, fontSize = 12.sp)
+                    Text("Tambah lagu serupa saat antrean habis", color = Muted, fontSize = 13.sp)
                 }
                 Switch(Settings.autoplay, Settings::updateAutoplay)
             }

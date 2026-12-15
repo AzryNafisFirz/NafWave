@@ -72,7 +72,7 @@ fun FriendsScreen(
         if (searched && results.isEmpty()) item { EmptyHint("Tidak ada pengguna.") }
         items(results, key = { "s" + it.id }) { p ->
             PersonRow(p.name, onClick = { onProfile(p) }) {
-                if (p.id in known) Text("Sudah terhubung", color = Muted, fontSize = 12.sp)
+                if (p.id in known) Text("Sudah terhubung", color = Muted, fontSize = 13.sp)
                 else GlassMini("Tambah", enabled = !task.busy) {
                     task.run { Social.addFriend(p.id); list = Social.friendships() }
                 }
@@ -185,7 +185,7 @@ fun ChatScreen(friend: Person, onClose: () -> Unit) {
             .statusBarsPadding().navigationBarsPadding().imePadding()
     ) {
         GlassTopBar(friend.name, onClose)
-        if (loadFailed) Text("Gagal memuat pesan. Mencoba lagi...", color = Muted, fontSize = 12.sp,
+        if (loadFailed) Text("Gagal memuat pesan. Mencoba lagi...", color = Muted, fontSize = 13.sp,
             modifier = Modifier.padding(horizontal = 16.dp))
         LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp), state = state, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(messages, key = { it.id }) { m ->
@@ -296,10 +296,10 @@ private fun RankRow(rank: Int, title: String, sub: String?, count: Int) {
         Modifier.fillMaxWidth().padding(vertical = 3.dp).glass(18.dp, elevation = 0.dp, sheen = false).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("$rank", color = if (rank == 1) Green else Muted, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.width(34.dp))
+        Text("$rank", color = if (rank == 1) Green else Muted, fontSize = 22.sp, fontFamily = Display, fontWeight = FontWeight.Black, modifier = Modifier.width(34.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = Snow, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (sub != null) Text(sub, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub != null) Text(sub, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text("${count}x", color = Muted, fontSize = 13.sp)
     }

@@ -53,7 +53,7 @@ private val screenModifier = Modifier.fillMaxSize().background(Ink)
 private fun TopBar(title: String, onBack: () -> Unit, trailing: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) { Icon(NafIcons.ArrowBack, "Kembali", tint = Snow) }
-        Text(title, Modifier.weight(1f), color = Green, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, Modifier.weight(1f), color = Green, fontSize = 20.sp, fontFamily = Display, maxLines = 1, overflow = TextOverflow.Ellipsis)
         trailing()
     }
 }
@@ -91,7 +91,7 @@ internal fun ChatPanel(modifier: Modifier, load: suspend (Long) -> List<GroupMsg
     LaunchedEffect(msgs.lastOrNull()?.id) { if (msgs.isNotEmpty()) state.scrollToItem(msgs.lastIndex) }
 
     Column(modifier) {
-        if (failed) Text("Gagal memuat pesan. Mencoba lagi...", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp))
+        if (failed) Text("Gagal memuat pesan. Mencoba lagi...", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
         LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp), state = state, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(msgs, key = { it.id }) { m ->
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = if (m.mine) Alignment.End else Alignment.Start) {
@@ -221,7 +221,7 @@ fun TogetherScreen(player: PlayerState, onClose: () -> Unit) {
             }
         } else {
             Column(Modifier.padding(horizontal = 16.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x14FFFFFF)).padding(16.dp)) {
-                Text("Kode ruang", color = Muted, fontSize = 12.sp)
+                Text("Kode ruang", color = Muted, fontSize = 13.sp)
                 CodeBoxes(c)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GlassMini("Salin") { copyText(context, c) }
@@ -290,7 +290,7 @@ fun GroupsScreen(onClose: () -> Unit) {
                         Avatar(g.name, 44.dp)
                         Spacer(Modifier.width(12.dp))
                         Text(g.name, Modifier.weight(1f), color = Snow, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${g.count} anggota", color = Muted, fontSize = 12.sp)
+                        Text("${g.count} anggota", color = Muted, fontSize = 13.sp)
                     }
                 }
             }

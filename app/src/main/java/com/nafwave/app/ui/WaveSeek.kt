@@ -113,7 +113,7 @@ fun WaveSeekBar(position: () -> Long, duration: Long, playing: Boolean, onSeek: 
             drawCircle(accent, r * .4f, Offset(x, center.y))
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Text(clock(shownSecond * 1000), color = Muted, fontSize = 12.sp)
+            Text(clock(shownSecond * 1000), color = Muted, fontSize = 13.sp)
             Text(
                 waveNames[style % waveNames.size], color = accent, fontSize = 11.sp,
                 modifier = Modifier.clip(CircleShape).background(accent.copy(.14f)).clickable {
@@ -121,7 +121,7 @@ fun WaveSeekBar(position: () -> Long, duration: Long, playing: Boolean, onSeek: 
                     prefs.edit().putInt("style", style).apply()
                 }.padding(horizontal = 12.dp, vertical = 4.dp)
             )
-            Text(clock(duration), color = Muted, fontSize = 12.sp)
+            Text(clock(duration), color = Muted, fontSize = 13.sp)
         }
     }
 }

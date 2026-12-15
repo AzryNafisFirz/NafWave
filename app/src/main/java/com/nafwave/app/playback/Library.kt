@@ -48,6 +48,15 @@ object Library {
         if (name.isNotBlank() && name !in playlists) savePlaylists(playlists + (name to emptyList()))
     }
 
+    /** Ganti isi satu playlist sekaligus (impor besar: satu kali simpan, bukan per lagu). */
+    fun setPlaylist(name: String, items: List<MediaItem>) = savePlaylists(playlists + (name to items))
+
+    fun addFavorites(items: List<MediaItem>) {
+        val have = favorites.map { it.mediaId }.toSet()
+        favorites = favorites + items.filter { it.mediaId !in have }
+        save("favorites", encode(favorites).toString())
+    }
+
     fun deletePlaylist(name: String) = savePlaylists(playlists - name)
 
     fun addTo(name: String, item: MediaItem) {

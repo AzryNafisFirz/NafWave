@@ -65,3 +65,12 @@ Profil artis (deskripsi Wikipedia, pendengar total/bulanan, lagu diurutkan), pen
 ## Tahap 49
 Jumlah pendengar di semua daftar lagu. Belum dikompilasi.
 Pendengar juga di kartu beranda dan hasil teratas pencarian.
+
+## Tahap 51
+Angka dari YouTube Music (putaran lagu, pendengar bulanan artis), artis di pencarian, ketuk notifikasi membuka app, ikon N di notifikasi, kontras teks. Belum dikompilasi.
+
+## Tahap 52
+Impor playlist dan lagu disukai dari akun YouTube Music (login WebView Google, cookie lokal). Belum dikompilasi.
+
+## Tahap 53
+Identitas visual baru: palet hangat (koral+emas), kartu jadi permukaan tonal bergaris tipis, kaca cair hanya untuk elemen melayang, huruf judul serif, butiran film. Belum dikompilasi.

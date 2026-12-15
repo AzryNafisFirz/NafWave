@@ -151,7 +151,7 @@ fun GlassMini(text: String, modifier: Modifier = Modifier, accent: Color = Green
             .padding(horizontal = 12.dp, vertical = 7.dp),
         Alignment.Center
     ) {
-        Text(text, color = if (enabled) accent else Muted.copy(.6f), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        Text(text, color = if (enabled) accent else Muted.copy(.85f), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
     }
 }
 
@@ -171,7 +171,7 @@ fun GlassTopBar(title: String, onBack: (() -> Unit)?, accent: Color = Green, tra
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) GlassBackButton(onBack, accent)
         Text(
-            title, color = accent, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            title, color = accent, fontSize = 22.sp, fontFamily = Display, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
         )
         trailing()
@@ -191,7 +191,7 @@ fun EmptyHint(text: String, modifier: Modifier = Modifier) {
 fun GlassSectionTitle(text: String, accent: Color = Green, modifier: Modifier = Modifier) {
     Row(modifier.padding(top = 20.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(4.dp, 22.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(accent, Blue))))
-        Text(text, color = Snow, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp))
+        Text(text, color = Snow, fontSize = 18.sp, fontFamily = Display, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp))
         PulseDot(accent, 4.dp)
     }
 }

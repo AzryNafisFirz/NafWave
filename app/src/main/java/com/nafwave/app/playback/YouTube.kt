@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.ServiceList
@@ -23,6 +24,8 @@ import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 
 data class AudioOption(val kbps: Int, val codec: String)
+
+data class ArtistHit(val name: String, val url: String, val image: String?, val subscribers: Long)
 
 data class Album(val url: String, val name: String, val artist: String, val image: String?)
 
@@ -63,6 +66,54 @@ object YouTube {
         extractor.initialPage.items.filterIsInstance<PlaylistInfoItem>().distinctBy { it.url }.map {
             Album(it.url, it.name, it.uploaderName.orEmpty(), it.thumbnails.best())
         }
+    }
+
+    suspend fun searchArtists(query: String): List<ArtistHit> = withContext(Dispatchers.IO) {
+        val extractor = service.getSearchExtractor(query, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_ARTISTS), "")
+        extractor.fetchPage()
+        extractor.initialPage.items.filterIsInstance<ChannelInfoItem>().distinctBy { it.url }.take(8)
+            .map { ArtistHit(it.name, it.url, it.thumbnails.best(), it.subscriberCount) }
+    }
+
+    private val plays = ConcurrentHashMap<String, Long>()
+
+    /** Jumlah putar total sebuah lagu menurut YouTube; null bila tidak tersedia. */
+    suspend fun songPlays(watchUrl: String): Long? = plays[watchUrl] ?: withContext(Dispatchers.IO) {
+        runCatching {
+            val extractor = service.getStreamExtractor(watchUrl)
+            extractor.fetchPage()
+            extractor.viewCount.takeIf { it >= 0 }
+        }.getOrNull()?.also { plays[watchUrl] = it }
+    }
+
+    private val monthly = ConcurrentHashMap<String, String>()
+    private val json = "application/json".toMediaType()
+
+    /** Teks "pendengar bulanan" dari halaman artis YouTube Music; null bila tidak ada. */
+    suspend fun monthlyListeners(name: String): String? = monthly[name] ?: withContext(Dispatchers.IO) {
+        runCatching {
+            val hits = searchArtists(name)
+            val hit = hits.firstOrNull { it.name.equals(name, true) } ?: hits.firstOrNull() ?: return@runCatching null
+            val id = hit.url.substringAfter("/channel/").substringBefore('?').substringBefore('/')
+            val body = org.json.JSONObject().put("browseId", id).put("context", org.json.JSONObject().put("client",
+                org.json.JSONObject().put("clientName", "WEB_REMIX").put("clientVersion", "1.20250101.01.00")
+                    .put("hl", "id").put("gl", "ID"))).toString()
+            val request = okhttp3.Request.Builder().url("https://music.youtube.com/youtubei/v1/browse?prettyPrint=false")
+                .header("User-Agent", USER_AGENT).header("Origin", "https://music.youtube.com")
+                .post(body.toRequestBody(json)).build()
+            val text = OkHttpClient().newCall(request).execute().use { it.body?.string().orEmpty() }
+            findText(org.json.JSONObject(text), "monthlyListenerCount")
+        }.getOrNull()?.also { monthly[name] = it }
+    }
+
+    private fun findText(node: Any?, key: String): String? = when (node) {
+        is org.json.JSONObject -> {
+            if (node.has(key)) node.optJSONObject(key)?.optJSONArray("runs")?.optJSONObject(0)?.optString("text")?.takeIf { it.isNotBlank() }
+                ?: node.optJSONObject(key)?.optString("simpleText")?.takeIf { it.isNotBlank() }
+            else node.keys().asSequence().firstNotNullOfOrNull { findText(node.opt(it), key) }
+        }
+        is org.json.JSONArray -> (0 until node.length()).firstNotNullOfOrNull { findText(node.opt(it), key) }
+        else -> null
     }
 
     private val artistImages = ConcurrentHashMap<String, String>()

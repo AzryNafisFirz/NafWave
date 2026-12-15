@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,18 +37,11 @@ fun ArtistScreen(rawName: String, player: PlayerState, onClose: () -> Unit) {
     var songs by remember(name) { mutableStateOf<List<MediaItem>?>(null) }
     var albums by remember(name) { mutableStateOf<List<Album>?>(null) }
     var album by remember { mutableStateOf<Album?>(null) }
-    var listeners by remember(name) { mutableStateOf<Social.Listeners?>(null) }
-    var counts by remember(name) { mutableStateOf<Map<String, Social.Listeners>>(emptyMap()) }
+    var monthly by remember(name) { mutableStateOf<String?>(null) }
     var bio by remember(name) { mutableStateOf<String?>(null) }
     var fullBio by remember(name) { mutableStateOf(false) }
     LaunchedEffect(name) { bio = YouTube.artistBio(name) }
-    LaunchedEffect(name, Social.userId) {
-        if (Social.userId != null) listeners = runCatching { Social.artistListeners(name) }.getOrNull()
-    }
-    LaunchedEffect(songs, Social.userId) {
-        val ids = songs?.take(15)?.map { it.mediaId } ?: return@LaunchedEffect
-        if (Social.userId != null) counts = runCatching { Social.songListeners(ids) }.getOrDefault(emptyMap())
-    }
+    LaunchedEffect(name) { monthly = YouTube.monthlyListeners(name) }
     LaunchedEffect(name) { songs = runCatching { YouTube.search(name) }.getOrDefault(emptyList()) }
     LaunchedEffect(name) { albums = runCatching { YouTube.albums(name) }.getOrDefault(emptyList()) }
 
@@ -61,9 +55,13 @@ fun ArtistScreen(rawName: String, player: PlayerState, onClose: () -> Unit) {
         }
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             SpinningRing { ArtistAvatar(name, 88.dp) }
-            Text(name, color = Snow, fontSize = 24.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            Text(name, color = Snow, fontSize = 24.sp, fontFamily = Display, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 10.dp))
-            listeners?.let { Text(it.label, color = Muted, fontSize = 13.sp) }
+            monthly?.let { Text(it, color = Snow, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+            val topIds = songs.orEmpty().take(15).map { it.mediaId }
+            LaunchedEffect(topIds) { topIds.forEach(PlayCache::want) }
+            val total = topIds.mapNotNull { PlayCache.counts[it] }.sum()
+            if (total > 0) Text("${compact(total)} putaran di ${topIds.size} lagu teratas", color = Muted, fontSize = 13.sp)
             bio?.let {
                 Text(it, color = Muted, fontSize = 13.sp, maxLines = if (fullBio) 8 else 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 6.dp).clickable { fullBio = !fullBio })
@@ -82,8 +80,7 @@ fun ArtistScreen(rawName: String, player: PlayerState, onClose: () -> Unit) {
         when (tab) {
             0 -> Loadable(songs) { list ->
                 LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 200.dp)) {
-                    // Yang paling banyak didengar di NafWave di atas; sisanya tetap urutan YouTube Music.
-                    val popular = list.take(15).sortedByDescending { counts[it.mediaId]?.total ?: 0 }
+                    val popular = list.take(15)
                     if (popular.isEmpty()) item { Text("Tidak ada lagu. Cek internet.", color = Muted) }
                     itemsIndexed(popular, key = { _, s -> s.mediaId }) { i, song ->
                         SongRow(song) { player.play(popular, i) }

@@ -56,6 +56,7 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
+    var ytImport by remember { mutableStateOf(false) }
     val playlist = opened?.takeIf { section == "Playlist" && it in Library.playlists }
     BackHandler(enabled = playlist != null) { opened = null }
 
@@ -77,7 +78,7 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             GlassBackButton({ opened = null })
-                            Text(playlist, Modifier.weight(1f), color = Snow, fontSize = 22.sp, maxLines = 1)
+                            Text(playlist, Modifier.weight(1f), color = Snow, fontSize = 22.sp, fontFamily = Display, maxLines = 1)
                             IconButton(onClick = { Library.deletePlaylist(playlist); opened = null }) {
                                 Icon(NafIcons.Delete, "Hapus playlist", tint = Muted)
                             }
@@ -90,10 +91,13 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
                 }
                 section == "Playlist" -> {
                     item {
-                        Row {
-                            GlassButton("+ Buat playlist") { creating = true }
-                            Spacer(Modifier.width(8.dp))
-                            GlassButton("Impor", accent = Blue) { importing = true }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row {
+                                GlassButton("+ Buat playlist") { creating = true }
+                                Spacer(Modifier.width(8.dp))
+                                GlassButton("Impor", accent = Blue) { importing = true }
+                            }
+                            GlassButton("Impor dari YouTube Music", accent = Green) { ytImport = true }
                         }
                     }
                     Library.playlists.forEach { (name, list) ->
@@ -127,7 +131,7 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
                 }
                 else -> {
                     downloadsSection(player)
-                    item(key = "device-title") { Text("Di perangkat", color = Snow, fontSize = 18.sp, modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)) }
+                    item(key = "device-title") { Text("Di perangkat", color = Snow, fontSize = 18.sp, fontFamily = Display, modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)) }
                     when {
                         !granted -> item { GlassButton("Izinkan akses lagu", onClick = request) }
                         offline == null -> item { LoadingDots() }
@@ -139,6 +143,7 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
     }
     if (creating) NewPlaylistDialog { creating = false }
     if (importing) ImportPlaylistDialog { importing = false }
+    if (ytImport) YtMusicImportDialog { ytImport = false }
 }
 
 fun androidx.compose.foundation.lazy.LazyListScope.songList(
@@ -168,7 +173,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.songList(
 fun NewPlaylistDialog(onDone: () -> Unit) {
     var name by remember { mutableStateOf("") }
     GlassDialog(onDone) {
-        Text("Playlist baru", color = Snow, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Playlist baru", color = Snow, fontSize = 20.sp, fontFamily = Display, fontWeight = FontWeight.ExtraBold)
         GlassField(name, { name = it }, "Nama playlist", lite = true)
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
             GlassButton("Batal", accent = Muted, onClick = onDone)
@@ -186,7 +191,7 @@ fun AddToPlaylistDialog(item: MediaItem, onDone: () -> Unit) {
         return
     }
     GlassDialog(onDone) {
-        Text("Tambah ke playlist", color = Snow, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Tambah ke playlist", color = Snow, fontSize = 20.sp, fontFamily = Display, fontWeight = FontWeight.ExtraBold)
         if (Library.playlists.isEmpty()) Text("Belum ada playlist.", color = Muted)
         Library.playlists.keys.forEach { name ->
             Row(
@@ -215,7 +220,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.collectionHeader(titl
                 .glass(24.dp, glow = Green, elevation = 8.dp, sheen = false)
                 .background(Brush.linearGradient(listOf(Green.copy(.24f), Blue.copy(.10f)))).padding(16.dp)
         ) {
-            Text(title, color = Snow, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Text(title, color = Snow, fontSize = 22.sp, fontFamily = Display, fontWeight = FontWeight.ExtraBold)
             Text("${list.size} lagu", color = Muted, fontSize = 13.sp)
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 GlassButton("Putar") { player.play(list, 0) }

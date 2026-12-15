@@ -5,42 +5,43 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.unit.sp
-import com.nafwave.app.playback.Social
+import com.nafwave.app.playback.YouTube
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
-/** Menggabungkan permintaan dari banyak baris lagu menjadi satu panggilan, disimpan 5 menit. */
-private object ListenerCache {
-    val counts = mutableStateMapOf<String, Social.Listeners>()
-    private val fetched = HashMap<String, Long>()
-    private val pending = LinkedHashSet<String>()
+/** Jumlah putar lagu dari YouTube, diambil paling banyak 3 sekaligus dan disimpan selama aplikasi hidup. */
+internal object PlayCache {
+    val counts = mutableStateMapOf<String, Long>()
+    private val asked = HashSet<String>()
+    private val gate = Semaphore(3)
     private val scope = MainScope()
-    private var running = false
 
     fun want(id: String) {
-        if (System.currentTimeMillis() - (fetched[id] ?: 0L) < 300_000) return
-        pending.add(id)
-        if (running) return
-        running = true
+        if (!id.startsWith("http") || !asked.add(id)) return
         scope.launch {
-            while (pending.isNotEmpty()) {
-                delay(300)
-                val batch = pending.take(50)
-                pending.removeAll(batch.toSet())
-                runCatching { Social.songListeners(batch) }.onSuccess { result ->
-                    counts.putAll(result)
-                    batch.forEach { fetched[it] = System.currentTimeMillis() }
-                }
+            gate.withPermit {
+                val n = YouTube.songPlays(id)
+                if (n == null) asked.remove(id) else counts[id] = n
             }
-            running = false
         }
+    }
+}
+
+/** 1.234 -> "1,2 rb", 3.400.000 -> "3,4 jt". */
+internal fun compact(n: Long): String {
+    fun f(v: Double, unit: String) = (if (v >= 100) "%.0f".format(v) else "%.1f".format(v).removeSuffix(".0").removeSuffix(",0")).replace('.', ',') + " $unit"
+    return when {
+        n >= 1_000_000_000 -> f(n / 1e9, "M")
+        n >= 1_000_000 -> f(n / 1e6, "jt")
+        n >= 1_000 -> f(n / 1e3, "rb")
+        else -> n.toString()
     }
 }
 
 @Composable
 internal fun RowListeners(id: String) {
-    if (!id.startsWith("http") || Social.userId == null) return
-    LaunchedEffect(id) { ListenerCache.want(id) }
-    ListenerCache.counts[id]?.let { Text(it.label, color = Muted, fontSize = 11.sp, maxLines = 1) }
+    LaunchedEffect(id) { PlayCache.want(id) }
+    PlayCache.counts[id]?.let { Text("${compact(it)} kali diputar", color = Muted, fontSize = 13.sp, maxLines = 1) }
 }

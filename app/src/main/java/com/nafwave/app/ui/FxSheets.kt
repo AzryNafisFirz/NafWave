@@ -49,7 +49,7 @@ fun EqualizerSheet(onClose: () -> Unit) {
         ) {
             val eq = Settings.equalizer
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Equalizer", Modifier.weight(1f), color = Snow, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("Equalizer", Modifier.weight(1f), color = Snow, fontSize = 22.sp, fontFamily = Display, fontWeight = FontWeight.Bold)
                 Switch(Settings.eqEnabled, Settings::enableEqualizer, enabled = eq != null)
             }
             if (eq == null) {
@@ -146,8 +146,8 @@ fun LyricStyleSheet(onClose: () -> Unit) {
     // Latar tidak digelapkan agar perubahan gaya langsung terlihat.
     ModalBottomSheet(onDismissRequest = onClose, containerColor = sheetColor, scrimColor = Color.Transparent) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-            Text("Animasi lirik", color = Snow, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text("${lyricStyleNames.size} gaya. \"Campur\" mengganti gaya tiap baris.", color = Muted, fontSize = 12.sp)
+            Text("Animasi lirik", color = Snow, fontSize = 22.sp, fontFamily = Display, fontWeight = FontWeight.Bold)
+            Text("${lyricStyleNames.size} gaya. \"Campur\" mengganti gaya tiap baris.", color = Muted, fontSize = 13.sp)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 10.dp)) {
                 lyricStyleNames.forEachIndexed { i, name ->
                     GlassChip(name, Settings.lyricStyle == i) { Settings.updateLyrics(style = i) }

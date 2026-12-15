@@ -147,7 +147,7 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                     }
                 }
                 if (panel != Panel.COMMENTS) {
-                    Text(item.mediaMetadata.title?.toString() ?: "Tanpa judul", color = Snow, fontSize = 22.sp,
+                    Text(item.mediaMetadata.title?.toString() ?: "Tanpa judul", color = Snow, fontSize = 22.sp, fontFamily = Display,
                         fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 10.dp).swipeSongs(player::next, player::previous))
                     Text(item.mediaMetadata.artist?.toString() ?: "Artis tidak diketahui", color = Muted,
@@ -365,11 +365,4 @@ private fun SleepButton(modifier: Modifier, shape: Shape) {
 }
 
 @Composable
-private fun SongListeners(id: String) {
-    var count by remember(id) { mutableStateOf<com.nafwave.app.playback.Social.Listeners?>(null) }
-    LaunchedEffect(id, com.nafwave.app.playback.Social.userId) {
-        if (id.startsWith("http") && com.nafwave.app.playback.Social.userId != null)
-            count = runCatching { com.nafwave.app.playback.Social.songListeners(listOf(id))[id] }.getOrNull()
-    }
-    count?.let { Text(it.label, color = Muted, fontSize = 11.sp) }
-}
+private fun SongListeners(id: String) = RowListeners(id)

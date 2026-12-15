@@ -42,7 +42,7 @@ fun PublicPlaylistRows(list: List<PlaylistInfo>, onOpen: (PlaylistInfo) -> Unit)
             ) { Icon(NafIcons.QueueMusic, null, tint = Ink) }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(p.name, color = Snow, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${p.ownerName} · ${p.count} lagu", color = Muted, fontSize = 12.sp)
+                Text("${p.ownerName} · ${p.count} lagu", color = Muted, fontSize = 13.sp)
             }
             Icon(NafIcons.ChevronRight, null, tint = Muted)
         }
@@ -72,7 +72,7 @@ fun PublishRow(name: String) {
                 task.run { Social.unpublishPlaylist(name); published = false; note = "Tidak lagi publik." }
             }
         }
-        (task.message ?: note)?.let { Text(it, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)) }
+        (task.message ?: note)?.let { Text(it, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
     }
 }
 
@@ -97,7 +97,7 @@ fun PublicPlaylistScreen(info: PlaylistInfo, player: PlayerState, onClose: () ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             GlassBackButton(onClose)
             Column(Modifier.weight(1f)) {
-                Text(info.name, color = Green, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(info.name, color = Green, fontSize = 22.sp, fontFamily = Display, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("oleh ${info.ownerName}", color = Muted, fontSize = 13.sp)
             }
         }
@@ -166,7 +166,7 @@ fun AutoPlaylistsScreen(player: PlayerState) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(title, color = Snow, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text(title, color = Snow, fontSize = 18.sp, fontFamily = Display, fontWeight = FontWeight.Bold)
                             Text(desc, color = Muted, fontSize = 13.sp)
                         }
                         Icon(NafIcons.ChevronRight, null, tint = tone)
@@ -177,7 +177,7 @@ fun AutoPlaylistsScreen(player: PlayerState) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     GlassBackButton({ kind = null })
-                    Text(current.second, Modifier.weight(1f), color = Snow, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(current.second, Modifier.weight(1f), color = Snow, fontSize = 22.sp, fontFamily = Display, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
                 val list = songs.orEmpty()
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -43,7 +43,7 @@ fun DownloadQualityDialog(item: MediaItem, onDismiss: () -> Unit) {
         onDismiss()
     }
     GlassDialog(onDismiss) {
-        Text("Resolusi audio unduhan", color = Snow, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Resolusi audio unduhan", color = Snow, fontSize = 20.sp, fontFamily = Display, fontWeight = FontWeight.ExtraBold)
         Text(
             "${item.mediaMetadata.title ?: "Tanpa judul"} · ${item.mediaMetadata.artist ?: ""}",
             color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
@@ -73,7 +73,7 @@ fun DownloadQualityDialog(item: MediaItem, onDismiss: () -> Unit) {
                         ) { Icon(NafIcons.GraphicEq, null, Modifier.size(22.dp), tint = Ink) }
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text("${o.kbps} kbps", color = Snow, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                            Text(o.codec, color = Muted, fontSize = 12.sp)
+                            Text(o.codec, color = Muted, fontSize = 13.sp)
                         }
                         if (tag.isNotEmpty()) Text(tag, color = if (i == 0) Green else Amber, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }

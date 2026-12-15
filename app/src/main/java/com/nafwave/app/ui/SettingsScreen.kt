@@ -136,12 +136,12 @@ private fun ModeHero() {
                 Alignment.Center
             ) { Icon(if (saver) NafIcons.Eco else NafIcons.Bolt, null, Modifier.size(28.dp), tint = accent) }
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                Text("Mode performa", color = Muted, fontSize = 12.sp, letterSpacing = 1.sp)
+                Text("Mode performa", color = Muted, fontSize = 13.sp, letterSpacing = 1.sp)
                 AnimatedContent(
                     if (saver) "Mode hemat" else "Mode default",
                     transitionSpec = { (fadeIn(tween(260)) + slideInVertically(tween(300)) { it / 2 }).togetherWith(fadeOut(tween(140)) + slideOutVertically { -it / 2 }) },
                     label = "modeTitle"
-                ) { Text(it, color = Snow, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold) }
+                ) { Text(it, color = Snow, fontSize = 22.sp, fontFamily = Display, fontWeight = FontWeight.ExtraBold) }
             }
             PulseDot(accent)
         }
@@ -181,12 +181,12 @@ private fun DownloadQualityCard() {
         Choices(listOf(0 to "Tertinggi", 160 to "160 kbps", 128 to "128 kbps", 64 to "64 kbps"), Settings.downloadKbps, Settings::updateDownloadQuality, Violet)
         Text(
             "Dipakai saat mengunduh tanpa bertanya. Bila lagu tidak punya persis resolusi itu, dipilih yang terdekat tanpa melebihinya.",
-            color = Muted, fontSize = 12.sp
+            color = Muted, fontSize = 13.sp
         )
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Tanya resolusi setiap unduh", color = Snow)
-                Text("Menampilkan pilihan nyata yang tersedia untuk lagu itu.", color = Muted, fontSize = 12.sp)
+                Text("Menampilkan pilihan nyata yang tersedia untuk lagu itu.", color = Muted, fontSize = 13.sp)
             }
             GlassSwitch(Settings.askDownloadQuality, Settings::updateAskDownload, Violet)
         }
@@ -201,7 +201,7 @@ private fun Title(text: String, icon: ImageVector, a: Color = Green, b: Color = 
                 .background(Brush.linearGradient(listOf(a.copy(.30f), b.copy(.12f)))),
             Alignment.Center
         ) { Icon(icon, null, Modifier.size(21.dp), tint = a) }
-        Text(text, color = Snow, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp))
+        Text(text, color = Snow, fontSize = 20.sp, fontFamily = Display, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp))
     }
 }
 
@@ -222,7 +222,7 @@ private fun toggleRow(): Modifier =
 private fun RowScope.ToggleBody(label: String, hint: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     Column(Modifier.weight(1f).padding(end = 12.dp)) {
         Text(label, color = Snow, fontWeight = FontWeight.Medium)
-        if (hint != null) Text(hint, color = Muted, fontSize = 12.sp)
+        if (hint != null) Text(hint, color = Muted, fontSize = 13.sp)
     }
     GlassSwitch(checked, onChange)
 }

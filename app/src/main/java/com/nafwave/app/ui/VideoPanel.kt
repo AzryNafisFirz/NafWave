@@ -45,8 +45,8 @@ fun VideoPanel(item: MediaItem, player: PlayerState, onAudioOnly: () -> Unit) {
             }
         }
         when {
-            heights == null -> Text("Memeriksa kualitas…", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-            heights!!.isEmpty() -> Text("Video tidak tersedia untuk lagu ini.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            heights == null -> Text("Memeriksa kualitas…", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+            heights!!.isEmpty() -> Text("Video tidak tersedia untuk lagu ini.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
             else -> Text("Kualitas tertinggi mengikuti yang disediakan YouTube Music untuk lagu ini.", color = Muted,
                 fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         }

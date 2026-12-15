@@ -67,14 +67,14 @@ private fun Categories(recent: List<String>, onPick: (String) -> Unit) {
     ) {
         if (recent.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
             Column {
-                Text("Pencarian terakhir", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+                Text("Pencarian terakhir", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
                 androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
                     items(recent.size) { k -> GlassChip(recent[k], false) { onPick(recent[k]) } }
                 }
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Text("Jelajahi semua", color = Snow, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+            Text("Jelajahi semua", color = Snow, fontSize = 20.sp, fontFamily = Display, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
         }
         itemsIndexed(categories) { i, c ->
             val appear = remember { Animatable(0f) }
@@ -98,6 +98,7 @@ private fun Categories(recent: List<String>, onPick: (String) -> Unit) {
 class SearchState {
     var query by mutableStateOf("")
     var results by mutableStateOf<List<MediaItem>>(emptyList())
+    var artists by mutableStateOf<List<com.nafwave.app.playback.ArtistHit>>(emptyList())
     var loading by mutableStateOf(false)
     var message by mutableStateOf("Cari lagu di YouTube Music.")
     var job: Job? = null
@@ -105,7 +106,7 @@ class SearchState {
 }
 
 @Composable
-fun SearchScreen(state: SearchState, player: PlayerState) {
+fun SearchScreen(state: SearchState, player: PlayerState, onArtist: (String) -> Unit = {}) {
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
 
@@ -121,9 +122,12 @@ fun SearchScreen(state: SearchState, player: PlayerState) {
         state.job?.cancel()
         state.loading = true
         state.results = emptyList()
+        state.artists = emptyList()
         state.job = scope.launch {
             try {
+                val artistJob = launch { state.artists = runCatching { YouTube.searchArtists(q) }.getOrDefault(emptyList()) }
                 state.results = YouTube.search(q)
+                artistJob.join()
                 state.message = "Tidak ada hasil."
             } catch (e: CancellationException) {
                 throw e
@@ -167,7 +171,7 @@ fun SearchScreen(state: SearchState, player: PlayerState) {
             item {
                 Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     PulseDot(Green, 6.dp)
-                    Text("YouTube Music", fontSize = 22.sp, color = Snow, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp))
+                    Text("YouTube Music", fontSize = 22.sp, fontFamily = Display, color = Snow, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp))
                 }
             }
             when {
@@ -176,7 +180,7 @@ fun SearchScreen(state: SearchState, player: PlayerState) {
                 else -> {
                     val top = state.results.first()
                     item(key = "top-result") {
-                        Text("Hasil teratas", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+                        Text("Hasil teratas", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
                         Row(
                             Modifier.fillMaxWidth().jelly(24.dp) { player.play(state.results, 0) }
                                 .glass(24.dp, glow = Green, elevation = 8.dp, sheen = false)
@@ -185,22 +189,33 @@ fun SearchScreen(state: SearchState, player: PlayerState) {
                         ) {
                             ArtImage(top.mediaMetadata.artworkUri, null, Modifier.size(88.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
                             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                                Text(top.mediaMetadata.title?.toString().orEmpty(), color = Snow, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+                                Text(top.mediaMetadata.title?.toString().orEmpty(), color = Snow, fontSize = 19.sp, fontFamily = Display, fontWeight = FontWeight.ExtraBold, maxLines = 2)
                                 Text(top.mediaMetadata.artist?.toString().orEmpty(), color = Muted, fontSize = 14.sp, maxLines = 1)
                                 RowListeners(top.mediaId)
                             }
                             Box(Modifier.size(46.dp).clip(CircleShape).background(Green), Alignment.Center) { Icon(NafIcons.PlayArrow, "Putar", tint = Ink) }
                         }
                     }
-                    val artistNames = state.results.mapNotNull { it.mediaMetadata.artist?.toString()?.takeIf { n -> n.isNotBlank() } }.distinct().take(5)
-                    if (artistNames.size >= 2) item(key = "artists") {
-                        Text("Artis", color = Snow, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-                        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
-                            items(artistNames.size) { k -> GlassChip(artistNames[k], false, Blue) { state.query = artistNames[k]; search() } }
+                    if (state.artists.isNotEmpty()) item(key = "artists") {
+                        Text("Artis", color = Snow, fontSize = 18.sp, fontFamily = Display, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+                        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
+                            items(state.artists.size) { k ->
+                                val hit = state.artists[k]
+                                Column(Modifier.width(88.dp).jelly(16.dp) { onArtist(hit.name) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Box(Modifier.size(78.dp).clip(CircleShape)) {
+                                        Avatar(hit.name, 78.dp)
+                                        hit.image?.let { ArtImage(it, hit.name, Modifier.fillMaxSize()) }
+                                    }
+                                    Text(hit.name, color = Snow, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                                    if (hit.subscribers > 0) Text("${compact(hit.subscribers)} subscriber", color = Muted, fontSize = 11.sp, maxLines = 1)
+                                }
+                            }
                         }
                     }
                     item(key = "songs-title") {
-                        Text("Lagu", color = Snow, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                        Text("Lagu", color = Snow, fontSize = 18.sp, fontFamily = Display, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                     }
                     itemsIndexed(state.results.drop(1), key = { _, s -> s.mediaId }) { i, song ->
                         SongRow(song) { player.play(state.results, i + 1) }

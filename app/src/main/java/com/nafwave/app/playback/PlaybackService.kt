@@ -67,7 +67,16 @@ class PlaybackService : MediaSessionService() {
                 mediaItem?.let(Library::addHistory)
             }
         })
-        session = MediaSession.Builder(this, player).setCallback(object : MediaSession.Callback {
+        setMediaNotificationProvider(
+            androidx.media3.session.DefaultMediaNotificationProvider(this).apply { setSmallIcon(com.nafwave.app.R.drawable.ic_notif) }
+        )
+        // Ketuk notifikasi membuka NafWave.
+        val open = android.app.PendingIntent.getActivity(
+            this, 0,
+            packageManager.getLaunchIntentForPackage(packageName)!!.addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        session = MediaSession.Builder(this, player).setSessionActivity(open).setCallback(object : MediaSession.Callback {
             // URI dibangun ulang dari mediaId agar tidak hilang saat dikirim dari controller.
             override fun onAddMediaItems(
                 session: MediaSession,

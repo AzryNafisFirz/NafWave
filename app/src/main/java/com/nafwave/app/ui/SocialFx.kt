@@ -51,7 +51,7 @@ internal fun ActionTile(title: String, sub: String, icon: ImageVector, from: Col
         Column(Modifier.padding(16.dp)) {
             Icon(icon, null, Modifier.size(32.dp), tint = from)
             Text(title, color = Snow, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 14.dp))
-            Text(sub, color = Muted, fontSize = 12.sp)
+            Text(sub, color = Muted, fontSize = 13.sp)
         }
     }
 }
@@ -76,7 +76,7 @@ internal fun StreakCard(days: Int) {
                     Modifier.size(46.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }, tint = fire)
             }
             Column(Modifier.padding(start = 10.dp)) {
-                Text("$days hari", color = Snow, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                Text("$days hari", color = Snow, fontSize = 30.sp, fontFamily = Display, fontWeight = FontWeight.Black)
                 Text("Streak mendengar", color = Muted, fontSize = 13.sp)
             }
         }
@@ -96,7 +96,7 @@ internal fun CountStat(value: Int, label: String, icon: ImageVector, tint: Color
             .background(tint.copy(.12f)).dotPattern().padding(16.dp)
     ) {
         Icon(icon, null, Modifier.size(22.dp), tint = tint)
-        Text("${shown.value.toInt()}", color = tint, fontSize = 28.sp, fontWeight = FontWeight.Black)
+        Text("${shown.value.toInt()}", color = tint, fontSize = 28.sp, fontFamily = Display, fontWeight = FontWeight.Black)
         Text(label, color = Muted, fontSize = 13.sp)
     }
 }
@@ -118,7 +118,7 @@ internal fun BadgeRow(name: String, desc: String, value: Int, target: Int) {
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(name, color = if (done) Green else Snow, fontWeight = FontWeight.Bold)
-            Text(if (done) desc else "$desc · $value/$target", color = Muted, fontSize = 12.sp)
+            Text(if (done) desc else "$desc · $value/$target", color = Muted, fontSize = 13.sp)
             Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(Snow.copy(.1f))) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(progress.value).background(Brush.horizontalGradient(listOf(Green, Blue))))
             }

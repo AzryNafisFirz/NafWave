@@ -142,7 +142,7 @@ private fun Set<String>.toggle(value: String) = if (value in this) this - value 
 
 @Composable
 private fun Heading(text: String) {
-    Text(text, color = Snow, fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+    Text(text, color = Snow, fontSize = 28.sp, fontFamily = Display, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
         modifier = Modifier.padding(top = 24.dp, bottom = 12.dp))
 }
 
@@ -213,7 +213,7 @@ private fun Donate() {
             .bounceClick { copyNumber(context) }.padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("+62 821-2505-0890", color = Snow, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text("+62 821-2505-0890", color = Snow, fontSize = 18.sp, fontFamily = Display, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         Text("Salin", color = Lime, fontWeight = FontWeight.Bold)
     }
     Spacer(Modifier.height(16.dp))

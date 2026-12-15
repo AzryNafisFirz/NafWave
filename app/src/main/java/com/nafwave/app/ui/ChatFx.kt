@@ -49,7 +49,7 @@ internal fun CodeBoxes(code: String) {
                     .size(42.dp, 52.dp).clip(RoundedCornerShape(14.dp)).background(Lime.copy(.14f))
                     .border(1.dp, Lime.copy(.5f), RoundedCornerShape(14.dp)),
                 Alignment.Center
-            ) { Text("$c", color = Lime, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold) }
+            ) { Text("$c", color = Lime, fontSize = 26.sp, fontFamily = Display, fontWeight = FontWeight.ExtraBold) }
         }
     }
 }

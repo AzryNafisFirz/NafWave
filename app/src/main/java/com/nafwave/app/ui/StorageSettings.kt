@@ -50,7 +50,7 @@ fun StorageSection() {
             refresh++
         }
     }
-    Text("Playlist dan akunmu tidak ikut terhapus.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+    Text("Playlist dan akunmu tidak ikut terhapus.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
 
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
@@ -67,7 +67,7 @@ fun PrivacySection() {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Catat riwayat dengar", color = Snow)
-            Text("Dipakai untuk streak, badge, recap, dan aktivitas teman.", color = Muted, fontSize = 12.sp)
+            Text("Dipakai untuk streak, badge, recap, dan aktivitas teman.", color = Muted, fontSize = 13.sp)
         }
         GlassSwitch(Settings.recordPlays, Settings::updateRecordPlays)
     }
