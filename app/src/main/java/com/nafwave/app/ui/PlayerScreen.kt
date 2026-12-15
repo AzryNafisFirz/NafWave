@@ -147,7 +147,7 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                     }
                 }
                 if (panel != Panel.COMMENTS) {
-                    Text(item.mediaMetadata.title?.toString() ?: "Tanpa judul", color = Snow, fontSize = 22.sp, fontFamily = Display,
+                    Text(item.mediaMetadata.title?.toString() ?: "Tanpa judul", color = Snow, fontSize = 22.sp,
                         fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 10.dp).swipeSongs(player::next, player::previous))
                     Text(item.mediaMetadata.artist?.toString() ?: "Artis tidak diketahui", color = Muted,

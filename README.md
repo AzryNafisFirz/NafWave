@@ -71,6 +71,3 @@ Angka dari YouTube Music (putaran lagu, pendengar bulanan artis), artis di penca
 
 ## Tahap 52
 Impor playlist dan lagu disukai dari akun YouTube Music (login WebView Google, cookie lokal). Belum dikompilasi.
-
-## Tahap 53
-Identitas visual baru: palet hangat (koral+emas), kartu jadi permukaan tonal bergaris tipis, kaca cair hanya untuk elemen melayang, huruf judul serif, butiran film. Belum dikompilasi.

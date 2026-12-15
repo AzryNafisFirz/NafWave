@@ -55,7 +55,7 @@ fun ArtistScreen(rawName: String, player: PlayerState, onClose: () -> Unit) {
         }
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             SpinningRing { ArtistAvatar(name, 88.dp) }
-            Text(name, color = Snow, fontSize = 24.sp, fontFamily = Display, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            Text(name, color = Snow, fontSize = 24.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 10.dp))
             monthly?.let { Text(it, color = Snow, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
             val topIds = songs.orEmpty().take(15).map { it.mediaId }

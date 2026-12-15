@@ -223,7 +223,7 @@ private fun HeroCarousel(songs: List<MediaItem>, player: PlayerState) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(song.mediaMetadata.title?.toString() ?: "Tanpa judul", color = Snow, fontSize = 18.sp, fontFamily = Display,
+                    Text(song.mediaMetadata.title?.toString() ?: "Tanpa judul", color = Snow, fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(song.mediaMetadata.artist?.toString().orEmpty(), color = Snow.copy(.7f), maxLines = 1)
                     RowListeners(song.mediaId)
@@ -329,7 +329,7 @@ private fun Chart(songs: List<MediaItem>, player: PlayerState) {
                         .background(bg).padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("${index + 1}", color = if (index < 3) Green else Muted, fontSize = 22.sp, fontFamily = Display,
+                    Text("${index + 1}", color = if (index < 3) Green else Muted, fontSize = 22.sp,
                         fontWeight = FontWeight.Black, textAlign = TextAlign.Center, modifier = Modifier.width(36.dp))
                     ArtImage(song.mediaMetadata.artworkUri, null, Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)),
                         contentScale = ContentScale.Crop)
@@ -392,7 +392,7 @@ private fun SectionTitle(title: String, sub: String?) {
     Row(Modifier.padding(start = 16.dp, top = 22.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(4.dp).height(if (sub != null) 36.dp else 24.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(Green, Blue))))
         Column(Modifier.padding(start = 10.dp)) {
-            Text(title, color = Snow, fontSize = 22.sp, fontFamily = Display, fontWeight = FontWeight.Bold)
+            Text(title, color = Snow, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             if (sub != null) Text(sub, color = Muted, fontSize = 13.sp)
         }
     }
@@ -471,7 +471,7 @@ internal fun CollectionSheet(
         // Sheet punya jendela sendiri: kaca memakai versi ringan di sini.
         CompositionLocalProvider(LocalGlass provides null) {
         Column(Modifier.fillMaxHeight(.9f)) {
-            Text(title, color = Snow, fontSize = 24.sp, fontFamily = Display, fontWeight = FontWeight.Bold,
+            Text(title, color = Snow, fontSize = 24.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 20.dp))
             TabRow(tab, containerColor = Color.Transparent) {
                 listOf("Lagu", "Ulasan").forEachIndexed { i, name -> Tab(tab == i, { tab = i }, text = { Text(name) }) }

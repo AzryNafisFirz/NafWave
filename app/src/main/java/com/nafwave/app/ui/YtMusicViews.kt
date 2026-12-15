@@ -53,7 +53,7 @@ private fun YtLoginDialog(onClose: () -> Unit) {
                 onRelease = { it.destroy() }
             )
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Masuk ke Google", color = Snow, fontSize = 18.sp, fontFamily = Display, modifier = Modifier.weight(1f))
+                Text("Masuk ke Google", color = Snow, fontSize = 18.sp, modifier = Modifier.weight(1f))
                 GlassMini("Tutup", accent = Muted) { onClose() }
             }
         }

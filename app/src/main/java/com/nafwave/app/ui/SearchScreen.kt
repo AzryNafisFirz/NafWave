@@ -74,7 +74,7 @@ private fun Categories(recent: List<String>, onPick: (String) -> Unit) {
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Text("Jelajahi semua", color = Snow, fontSize = 20.sp, fontFamily = Display, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+            Text("Jelajahi semua", color = Snow, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
         }
         itemsIndexed(categories) { i, c ->
             val appear = remember { Animatable(0f) }
@@ -171,7 +171,7 @@ fun SearchScreen(state: SearchState, player: PlayerState, onArtist: (String) -> 
             item {
                 Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     PulseDot(Green, 6.dp)
-                    Text("YouTube Music", fontSize = 22.sp, fontFamily = Display, color = Snow, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp))
+                    Text("YouTube Music", fontSize = 22.sp, color = Snow, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp))
                 }
             }
             when {
@@ -189,7 +189,7 @@ fun SearchScreen(state: SearchState, player: PlayerState, onArtist: (String) -> 
                         ) {
                             ArtImage(top.mediaMetadata.artworkUri, null, Modifier.size(88.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
                             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                                Text(top.mediaMetadata.title?.toString().orEmpty(), color = Snow, fontSize = 19.sp, fontFamily = Display, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+                                Text(top.mediaMetadata.title?.toString().orEmpty(), color = Snow, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
                                 Text(top.mediaMetadata.artist?.toString().orEmpty(), color = Muted, fontSize = 14.sp, maxLines = 1)
                                 RowListeners(top.mediaId)
                             }
@@ -197,7 +197,7 @@ fun SearchScreen(state: SearchState, player: PlayerState, onArtist: (String) -> 
                         }
                     }
                     if (state.artists.isNotEmpty()) item(key = "artists") {
-                        Text("Artis", color = Snow, fontSize = 18.sp, fontFamily = Display, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+                        Text("Artis", color = Snow, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
                         androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
                             items(state.artists.size) { k ->
                                 val hit = state.artists[k]
@@ -215,7 +215,7 @@ fun SearchScreen(state: SearchState, player: PlayerState, onArtist: (String) -> 
                         }
                     }
                     item(key = "songs-title") {
-                        Text("Lagu", color = Snow, fontSize = 18.sp, fontFamily = Display, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                        Text("Lagu", color = Snow, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                     }
                     itemsIndexed(state.results.drop(1), key = { _, s -> s.mediaId }) { i, song ->
                         SongRow(song) { player.play(state.results, i + 1) }

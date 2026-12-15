@@ -43,7 +43,7 @@ fun DownloadQualityDialog(item: MediaItem, onDismiss: () -> Unit) {
         onDismiss()
     }
     GlassDialog(onDismiss) {
-        Text("Resolusi audio unduhan", color = Snow, fontSize = 20.sp, fontFamily = Display, fontWeight = FontWeight.ExtraBold)
+        Text("Resolusi audio unduhan", color = Snow, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
         Text(
             "${item.mediaMetadata.title ?: "Tanpa judul"} · ${item.mediaMetadata.artist ?: ""}",
             color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis

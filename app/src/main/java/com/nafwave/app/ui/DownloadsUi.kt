@@ -14,7 +14,7 @@ import com.nafwave.app.playback.PlayerState
 /** Bagian "Terunduh" di Koleksi > Offline: pengaturan Wi-Fi, unduhan berjalan, dan daftar lagu offline. */
 fun LazyListScope.downloadsSection(player: PlayerState) {
     item(key = "dl-title") {
-        Text("Terunduh (${Downloads.items.size})", color = Snow, fontSize = 18.sp, fontFamily = Display, modifier = Modifier.padding(top = 12.dp))
+        Text("Terunduh (${Downloads.items.size})", color = Snow, fontSize = 18.sp, modifier = Modifier.padding(top = 12.dp))
     }
     item(key = "dl-wifi") {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

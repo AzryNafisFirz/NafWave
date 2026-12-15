@@ -43,7 +43,7 @@ internal class Task(private val scope: kotlinx.coroutines.CoroutineScope) {
 @Composable
 fun LoginPrompt() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Daftar atau masuk dulu, ya", color = Snow, fontSize = 20.sp, fontFamily = Display)
+        Text("Daftar atau masuk dulu, ya", color = Snow, fontSize = 20.sp)
         Text("Buat akun atau masuk untuk memakai teman, chat, rating, dan komentar.", color = Muted, fontSize = 14.sp)
         AccountSection()
     }

@@ -138,7 +138,7 @@ fun ProfileScreen(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(name, color = Snow, fontSize = 24.sp, fontFamily = Display, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, color = Snow, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val handle = "@" + name.lowercase().filter { it.isLetterOrDigit() }.ifBlank { "nafwave" }
             Text(handle, color = Muted, fontSize = 13.sp)
             if (mine && MyProfile.bio.isNotBlank()) Text(MyProfile.bio, color = Snow.copy(.85f), fontSize = 14.sp)
@@ -214,7 +214,7 @@ fun ProfileScreen(
 @Composable
 private fun Number(value: Int?, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value?.toString() ?: "-", color = Snow, fontSize = 20.sp, fontFamily = Display, fontWeight = FontWeight.Bold)
+        Text(value?.toString() ?: "-", color = Snow, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Text(label, color = Muted, fontSize = 13.sp)
     }
 }

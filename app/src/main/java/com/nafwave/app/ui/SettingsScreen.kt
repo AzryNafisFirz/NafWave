@@ -141,7 +141,7 @@ private fun ModeHero() {
                     if (saver) "Mode hemat" else "Mode default",
                     transitionSpec = { (fadeIn(tween(260)) + slideInVertically(tween(300)) { it / 2 }).togetherWith(fadeOut(tween(140)) + slideOutVertically { -it / 2 }) },
                     label = "modeTitle"
-                ) { Text(it, color = Snow, fontSize = 22.sp, fontFamily = Display, fontWeight = FontWeight.ExtraBold) }
+                ) { Text(it, color = Snow, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold) }
             }
             PulseDot(accent)
         }
@@ -201,7 +201,7 @@ private fun Title(text: String, icon: ImageVector, a: Color = Green, b: Color = 
                 .background(Brush.linearGradient(listOf(a.copy(.30f), b.copy(.12f)))),
             Alignment.Center
         ) { Icon(icon, null, Modifier.size(21.dp), tint = a) }
-        Text(text, color = Snow, fontSize = 20.sp, fontFamily = Display, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp))
+        Text(text, color = Snow, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp))
     }
 }
 

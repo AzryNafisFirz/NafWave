@@ -76,7 +76,7 @@ internal fun StreakCard(days: Int) {
                     Modifier.size(46.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }, tint = fire)
             }
             Column(Modifier.padding(start = 10.dp)) {
-                Text("$days hari", color = Snow, fontSize = 30.sp, fontFamily = Display, fontWeight = FontWeight.Black)
+                Text("$days hari", color = Snow, fontSize = 30.sp, fontWeight = FontWeight.Black)
                 Text("Streak mendengar", color = Muted, fontSize = 13.sp)
             }
         }
@@ -96,7 +96,7 @@ internal fun CountStat(value: Int, label: String, icon: ImageVector, tint: Color
             .background(tint.copy(.12f)).dotPattern().padding(16.dp)
     ) {
         Icon(icon, null, Modifier.size(22.dp), tint = tint)
-        Text("${shown.value.toInt()}", color = tint, fontSize = 28.sp, fontFamily = Display, fontWeight = FontWeight.Black)
+        Text("${shown.value.toInt()}", color = tint, fontSize = 28.sp, fontWeight = FontWeight.Black)
         Text(label, color = Muted, fontSize = 13.sp)
     }
 }

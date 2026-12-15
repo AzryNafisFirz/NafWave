@@ -29,20 +29,13 @@ import dev.chrisbanes.haze.hazeEffect
 import kotlin.math.cos
 import kotlin.math.sin
 
-// Palet hangat: hitam arang, putih tulang, satu aksen koral dengan emas sebagai pendamping.
-val Green = Color(0xFFFF7A59)   // aksen utama (nama lama dipertahankan agar seluruh layar ikut berganti)
-val Blue = Color(0xFFF2B45A)    // aksen kedua: emas
-val Ink = Color(0xFF0F0D0C)
-val Snow = Color(0xFFF6F0E8)
-val Muted = Color(0xFFD2C9BC)
-val Lime = Color(0xFFF8E2B0)
-val Violet = Color(0xFFBBA8D8)
-val Pane = Color(0xFF1C1816)    // permukaan kartu
-val Pane2 = Color(0xFF26211E)   // permukaan terangkat (kolom isian, dialog)
-val Edge = Color.White.copy(alpha = .09f)
-
-/** Huruf judul: serif sistem, memberi kesan editorial pada judul layar, nama artis, dan angka besar. */
-val Display = androidx.compose.ui.text.font.FontFamily.Serif
+val Green = Color(0xFF52D9A0)
+val Blue = Color(0xFF4BB6C9)
+val Ink = Color(0xFF07090F)
+val Snow = Color(0xFFF2F7FF)
+val Muted = Color(0xFFD3DBE9)
+val Lime = Color(0xFFE1FFA6)
+val Violet = Color(0xFF8E98DB)
 
 /** Warna aksen pemutar; mengikuti rona sampul lagu yang sedang diputar (bawaan: [Lime]). */
 val LocalAccent = compositionLocalOf { Lime }
@@ -66,9 +59,7 @@ fun NafWaveTheme(content: @Composable () -> Unit) {
         colorScheme = darkColorScheme(
             primary = Green, secondary = Blue, onPrimary = Ink,
             background = Ink, surface = Ink, onBackground = Snow, onSurface = Snow,
-            onSurfaceVariant = Muted, outline = Color(0xFF9C9285), outlineVariant = Color(0xFF4A433B),
-            surfaceVariant = Pane2, surfaceContainer = Pane, surfaceContainerHigh = Pane2, surfaceContainerHighest = Pane2,
-            surfaceContainerLow = Pane, surfaceContainerLowest = Ink
+            onSurfaceVariant = Muted, outline = Color(0xFF9AA6BD), outlineVariant = Color(0xFF4A5468)
         ),
         content = { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Snow, content = content) }
     )
@@ -79,22 +70,7 @@ fun NafWaveTheme(content: @Composable () -> Unit) {
  * dibaca saat menggambar, jadi tidak ada recomposition per frame (tetap ringan).
  */
 @Composable
-fun Modifier.livingEdges(background: Color = Ink, strength: Float = .11f, tint: Color? = null): Modifier =
-    livingEdgesBase(background, strength, tint).grain()
-
-/** Butiran film halus yang digambar sekali per ukuran; menghilangkan kesan gradien mulus ala plastik. */
-fun Modifier.grain(): Modifier = drawWithCache {
-    val random = java.util.Random(7)
-    val light = List(700) { Offset(random.nextFloat() * size.width, random.nextFloat() * size.height) }
-    val dark = List(700) { Offset(random.nextFloat() * size.width, random.nextFloat() * size.height) }
-    onDrawBehind {
-        drawPoints(light, androidx.compose.ui.graphics.PointMode.Points, Color.White.copy(alpha = .05f), 1.6f)
-        drawPoints(dark, androidx.compose.ui.graphics.PointMode.Points, Color.Black.copy(alpha = .16f), 1.6f)
-    }
-}
-
-@Composable
-private fun Modifier.livingEdgesBase(background: Color, strength: Float, tint: Color?): Modifier {
+fun Modifier.livingEdges(background: Color = Ink, strength: Float = .14f, tint: Color? = null): Modifier {
     if (!Settings.livingEdges) return drawBehind { drawRect(background) }
     // Mode hemat: gumpalan cahaya diam, tanpa animasi per frame.
     if (Settings.saver) return drawBehind {

@@ -53,7 +53,7 @@ private val screenModifier = Modifier.fillMaxSize().background(Ink)
 private fun TopBar(title: String, onBack: () -> Unit, trailing: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) { Icon(NafIcons.ArrowBack, "Kembali", tint = Snow) }
-        Text(title, Modifier.weight(1f), color = Green, fontSize = 20.sp, fontFamily = Display, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, Modifier.weight(1f), color = Green, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         trailing()
     }
 }

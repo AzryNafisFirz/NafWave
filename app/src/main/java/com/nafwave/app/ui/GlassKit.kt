@@ -98,9 +98,9 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
-val Amber = Color(0xFFE9B44C)
-val Coral = Color(0xFFD9778A)
-val Sky = Color(0xFF86B8CF)
+val Amber = Color(0xFFE0B070)
+val Coral = Color(0xFFDB7F8F)
+val Sky = Color(0xFF7FC4E0)
 
 // ---------------------------------------------------------------------------------------------
 // Mesin liquid glass
@@ -259,29 +259,6 @@ private fun Modifier.softShadow(corner: Dp, color: Color, spread: Dp, dy: Dp, al
  */
 @Composable
 fun Modifier.glass(
-    corner: Dp = 24.dp,
-    floating: Boolean = false,
-    tint: Color = Color.White,
-    tintAlpha: Float = .06f,
-    glow: Color = Color.Black,
-    elevation: Dp = 14.dp,
-    sheen: Boolean = true,
-    refraction: Float = 1f,
-    haze: HazeState? = null,
-    lite: Boolean = false,
-    blur: Dp = 10.dp
-): Modifier {
-    // Hanya elemen yang melayang (bilah navigasi, mini player) yang tetap kaca cair. Kartu di dalam isi
-    // menjadi permukaan tonal dengan garis tipis; sudut lebih rapat, tanpa halo atau kilau berjalan.
-    // Warna [glow] kini hanya menandai keadaan aktif lewat garis tepi beraksen.
-    if (floating) return glassCore(corner, true, tint, tintAlpha, Color.Black, elevation, false, refraction, haze, lite, blur)
-    val shape = RoundedCornerShape(minOf(corner, 18.dp))
-    return this.clip(shape).background(if (lite) Pane2 else Pane)
-        .border(1.dp, if (glow != Color.Black) glow.copy(alpha = .6f) else Edge, shape)
-}
-
-@Composable
-private fun Modifier.glassCore(
     corner: Dp = 24.dp,
     floating: Boolean = false,
     tint: Color = Color.White,
