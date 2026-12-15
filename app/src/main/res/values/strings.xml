@@ -2,4 +2,5 @@
     <string name="sc_search">Cari</string>
     <string name="sc_library">Koleksi</string>
     <string name="sc_crashlogs">Crash logs</string>
+    <string name="widget_desc">Pemutar NafWave: putar, jeda, lanjut, dan cari.</string>
 </resources>

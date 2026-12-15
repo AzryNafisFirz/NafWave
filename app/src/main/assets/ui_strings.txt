@@ -1,0 +1,829 @@
+30 hari terakhir
+50+ bahasa, default Inggris
+60 sampai 240 Hz, meter FPS
+AAC
+Acak
+Accept
+Aktifkan equalizer
+Aktivitas profil Discord
+Aktivitas profil dan tombol tautan
+Akun
+Akustik
+Alarm & pengingat
+Album
+Album pilihan
+Android Auto
+Anggota
+Animasi lirik
+Antarmuka & tampilan
+Api
+Aplikasi & tentang
+Apple Music
+Arab
+Artis
+Artis favoritmu
+Artis favoritmu?
+Artis teratas
+Artis tidak diketahui
+Atur sebagai default
+Audio saja
+Audio tidak tersedia
+Audio, equalizer, lirik, unduhan
+Aurora NafWave
+Authorization
+Ayun
+AzryNafisFirz/NafWave
+BTS
+Badge
+Badge muncul setelah terhubung ke server.
+Bagikan
+Bagikan crash log
+Bagikan crash logs
+Bagikan kode
+Bagikan profil
+Bagikan semua
+Bagus
+Bagus sekali
+Bahasa & negara
+Bahasa bawaan: English
+Balas
+Balon
+Baru Dirilis
+Baru diputar
+Bass
+Batal
+Batalkan
+Batalkan sisa
+Batang
+Belum ada crash tercatat. Kalau NafWave berhenti tiba-tiba, catatannya muncul di sini.
+Belum ada grup. Buat grup dan ajak temanmu.
+Belum ada lagu di perangkat.
+Belum ada lagu favorit.
+Belum ada lagu setelah ini. Putar otomatis akan menambah lagu serupa saat daftar habis.
+Belum ada lagu yang didengar di periode ini.
+Belum ada lagu yang diputar
+Belum ada lagu yang disukai.
+Belum ada lagu. Dengarkan lagu YouTube Music dulu (30 detik per lagu).
+Belum ada playlist publik.
+Belum ada playlist.
+Belum ada riwayat.
+Belum masuk ke YouTube Music.
+Belum punya teman. Tambah teman di tab Teman dulu.
+Beranda
+Berhenti otomatis
+Beri rating 10 lagu
+Beri tahu saat ada versi baru
+Berikutnya
+Berkas cadangan tidak valid
+Bersihkan
+Berumur 17 tahun · satu-satunya pembuat NafWave
+Berurutan
+Biasa
+Bio
+Bitrate tertinggi
+Blok gagal
+Blok terpotong
+Boleh pilih beberapa
+Bruno Mars
+Buang dari daftar
+Buat
+Buat akun atau masuk untuk memakai teman, chat, rating, dan komentar.
+Buat grup
+Buat lalu simpan lagu ini ke sana
+Buat playlist
+Buat ruang baru
+Buka
+Buka Crash logs
+Buka NafWave dan lanjutkan streak-mu hari ini.
+Buka file audio dan tautan YouTube Music dengan NafWave.
+Buka pengaturan sistem
+Buka pengaturan sistem lalu aktifkan 'Buka tautan yang mendukung'.
+Buka tautan yang didukung
+Bulanan
+Buruk
+Buruk sekali
+Cache gambar dan sementara
+Cadangan dipulihkan
+Cadangan menyimpan favorit, riwayat, dan playlist ke satu berkas. Impor menambahkan ke koleksi yang ada.
+Cadangan tersimpan
+Cadangkan
+Cadangkan dan impor
+Cadangkan koleksi atau impor
+Campur (acak)
+Cap
+Car lights
+Cari
+Cari artis lain…
+Cari lagu di YouTube Music.
+Cari nama pengguna temanmu di atas, lalu dengar bersama dan saling beri rating.
+Cari negara
+Cari pengaturan
+Cari pengguna
+Cari, Koleksi, Crash logs
+Catat riwayat dengar
+Catatan kerusakan aplikasi
+Cek email untuk konfirmasi, lalu masuk.
+Cek pembaruan
+Cek, notifikasi, pembaruan otomatis
+Coldplay
+Content-Range
+Cookie
+Crash
+Crash logs
+DANA
+DELETE
+DEPRECATION
+DNA
+Daftar
+Daftar atau masuk dulu, ya
+Dangdut
+Dari yang terbaru
+Datar
+Deezer
+Default
+Default atau hemat
+Dengar 50 lagu berbeda
+Dengar Bersama
+Dengar bersama
+Dengar musik 30 hari beruntun
+Dengar musik 7 hari beruntun
+Dengarkan lagu pertamamu
+Detak
+Device Connect
+Dewa 19
+Di perangkat
+Dibuat otomatis dari lagu yang kamu dengar.
+Dipakai saat mengunduh tanpa bertanya. Bila lagu tidak punya persis resolusi itu, dipilih yang terdekat tanpa melebihinya.
+Dipakai sebagai nama penggunamu di komentar, chat, dan dengar bersama.
+Dipakai untuk memasang pembaruan NafWave dari APK.
+Dipakai untuk streak, badge, recap, dan aktivitas teman.
+Dipilih
+Diputar
+Discord
+Discord, scrobbling, Android Auto
+Disukai
+Dua Arah
+Dukung NafWave?
+EDM
+Edit profil
+Efek liquid glass
+Elastis
+Email
+Equalizer
+Equalizer tidak tersedia di perangkat ini.
+Exception:
+FEmusic_liked_playlists
+Favorit
+Favorit akun YouTube Music
+Favorit sepanjang masa
+File diambil lewat beberapa koneksi sekaligus. Mati: satu koneksi.
+Floating & layar terbelah
+Fokus Belajar
+Fokus Kabut
+Fokus Masuk
+Foto artis, album, lagu
+Foto profil
+GET
+Gabung
+Gagal
+Gagal membaca pustaka. Cek internet.
+Gagal memuat pesan. Mencoba lagi...
+Gagal memuat recap.
+Gagal memuat. Cek internet.
+Gagal memuat. Coba lagi
+Gagal mengunduh. Periksa internet lalu coba lagi.
+Gagal menyimpan
+Gagal menyimpan cadangan
+Gagal. Cek internet.
+Galau
+Gambar dalam gambar
+Gambar sampul
+Ganda
+Ganti foto
+Ganti tampilan
+Gaya lirik
+Gelembung
+Gelinding
+Gelombang
+Geser Masuk
+Geser kartunya, ketuk untuk memutar
+Geser untuk ganti lagu · ketuk dua kali untuk suka
+Geser waktu: %+.1f dtk
+Getar
+Glitch
+GoPay
+Gradien pinggir bergerak
+Grup
+Grup baru
+Hapus
+Hapus dari favorit
+Hapus dari playlist
+Hapus nilai
+Hapus playlist
+Hapus semua
+Hapus semua unduhan?
+Hapus unduhan
+Hari aktif
+Hasil teratas
+Hebat
+Hemat
+Hemat kuota
+Hemat kuota (sekitar 50-70 kbps)
+Hindi
+Hindia
+Hip Hop
+Host menutup ruang ini.
+Huruf Muncul
+ID
+Ikut default (tertinggi)
+Impor
+Impor dari YouTube Music
+Impor playlist
+Indie
+Indonesia
+Info aplikasi
+Inggris
+Ini lagu terakhir di daftar
+Instal aplikasi yg tdk dikenal
+Integrasi & kendaraan
+Isi Kata
+Isi unduhan (lagu selalu ikut)
+Isi unduhan bawaan (lagu selalu ikut)
+Isi unduhan dilengkapi
+Izin & sistem
+Izinkan akses lagu
+Jadikan default
+Jadikan publik
+Jam %02d:%02d  ·  ketuk untuk ubah
+Jatuh
+Jazz
+Jeda
+Jelajahi semua
+Jepang
+Jerman
+Judul atau artis
+K-Pop
+Kalau saklar dimatikan, streak dan recap berhenti bertambah.
+Kamu belum punya playlist. Buat yang pertama.
+Kamu berasal dari negara mana?
+Kamu host. Lagu YouTube yang kamu putar ikut terdengar oleh semua yang bergabung.
+Kamu suka genre apa?
+Karaoke
+Kata sandi
+Kecil, 256 px
+Keluar
+Keluar akun
+Keluar dari akun
+Keluar grup
+Kembali
+Kembang Api
+Ketuk untuk memasang.
+Kilau
+Kirim
+Kirim status lagu yang sedang diputar.
+Kirim warna tema Magic CarLight lewat Bluetooth.
+Klasik
+Kode
+Kode disalin
+Kode ruang
+Kode ruang (6 karakter)
+Koleksi
+Kolektor
+Komentar dan rating
+Komentator
+Komet
+Korea
+Kosong
+Kreator
+Kritikus
+Kualitas audio tinggi
+Kualitas tertinggi mengikuti yang disediakan YouTube Music untuk lagu ini.
+Kualitas, Wi-Fi, autoplay
+Kurang
+Lagu
+Lagu + mirip
+Lagu Tidur
+Lagu favorit
+Lagu itu saja
+Lagu tanpa judul
+Lagu teratas
+Lagu terunduh
+Lagu tidak lagi bisa diputar offline. Kamu bisa mengunduhnya lagi nanti.
+Lagu yang disukai
+Lanjut
+Laporan dengar dan status
+Laporkan lagu yang kamu dengar.
+Layar
+Layar mobil fokus pengemudi [BETA]
+Lengkapi lirik dan gambar unduhan
+Lengkapi sekarang
+Lewati
+Lihat dan bagikan catatan kerusakan.
+Link atau daftar lagu
+Lirik
+Lirik gagal dimuat. Coba lagi
+Lirik per kata
+Lirik tidak ditemukan.
+Lompat Kata
+Luar biasa
+Lumayan
+M10 11v6
+M10 12h10
+M10 14l-6 6
+M10 17.5h4
+M10 20H4v-6
+M10 4l1.6 4.4L16 10l-4.4 1.6L10 16l-1.6-4.4L4 10l4.4-1.6z
+M10.3 8.9v6.2c0 .5.5.8.9.5l4.6-3.1c.4-.3.4-.8 0-1.1l-4.6-3.1c-.4-.3-.9 0-.9.5z
+M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z
+M11 11l1.4-1v5
+M11.5 5.5 5 12l6.5 6.5
+M12 13l4-4
+M12 14c-2-1.5-2.5-5 0-9 2.5 4 2 7.5 0 9z
+M12 14v3.5
+M12 18v2.5
+M12 19.8s-7.3-4.5-7.3-10A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.3 2.6c0 5.5-7.3 10-7.3 10z
+M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19z
+M12 20.5c-3.6 0-6-2.4-6-5.6 0-2.4 1.4-3.8 2.6-5.4C9.5 8.4 10 6.5 10 4.5c3.4 1.5 6 4.8 6 8.4 0 .6-.1 1.1-.3 1.6 1.6-.2 2.3-1.3 2.5-2.1.6.9.8 1.9.8 2.6 0 3.2-2.4 5.5-7 5.5z
+M12 20V5
+M12 20c-4.5 0-7.5-3-7.5-7.5C9 12.5 12 15 12 20z
+M12 20c4.5 0 7.5-3 7.5-7.5-4.5 0-7.5 2.5-7.5 7.5z
+M12 3.5a3 3 0 0 0-3 3v5.5a3 3 0 0 0 6 0V6.5a3 3 0 0 0-3-3z
+M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z
+M12 3.5c-4.7 0-8.5 3.5-8.5 8s3.8 8.5 8 8.5c1.5 0 2-1 1.5-2s0-2 1.5-2H17c2.2 0 3.5-1.5 3.5-3.7C20.5 7 16.8 3.5 12 3.5z
+M12 3.5v17
+M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z
+M12 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z
+M12 4v10.5
+M12 5 2.5 10 12 15l9.5-5z
+M12 5v14
+M12 7.5a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z
+M12 8v4.2l2.8 1.8
+M13 5v2
+M13.5 15.5h7
+M13.5 15V8.5l3 .8
+M13.5 3.5 6 13h5l-1 7.5 8-9.7h-5z
+M14 10l6-6
+M14 11v6
+M14 4h6v6
+M14 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z
+M14 5h2c.5 0 .8.4.8.8v12.4c0 .4-.3.8-.8.8h-2c-.5 0-.8-.4-.8-.8V5.8c0-.4.3-.8.8-.8z
+M14 8.5c.8-.9 1.8-1.5 3.1-1.5H20
+M15 9l1.5-1.5
+M15.5 15.5 20 20
+M16 10.5a2.5 2.5 0 1 0 0-5
+M16 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z
+M16 6h3.5c0 3-1.2 4.3-3.5 4.5
+M16 7h4
+M16 7v10
+M16.5 4.5 19 7l-2.5 2.5
+M17 12v7
+M17.5 14.5 20 17l-2.5 2.5
+M17.5 14.6c2 .4 3 1.8 3 4.4
+M17.5 4.5 20 7l-2.5 2.5
+M17.5 8.5 19 7
+M18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z
+M18 17h2
+M18 20v-5
+M18 6 6 18
+M18.2 6.4v11.2c0 .8-.9 1.2-1.5.8l-7.6-5.6c-.5-.4-.5-1.1 0-1.5l7.6-5.7c.6-.4 1.5 0 1.5.8z
+M18.5 16V6.5l2.5 1
+M18.5 6.5v11
+M19 12H5.5
+M19 12a7 7 0 1 1-2.1-5
+M19 13v1a3 3 0 0 1-3 3H5
+M19 4.5V8h-3.5
+M19.5 13h2
+M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z
+M19.5 14H17v5.5h1a1.5 1.5 0 0 0 1.5-1.5z
+M20 10h-6V4
+M20 10v4
+M20 4l-6.5 6.5
+M20.5 4 3.5 10.8l6.3 2.4 2.4 6.3z
+M21.5 10v5
+M3.5 11.2 12 4l8.5 7.2
+M3.5 19c0-2.8 2.5-4.5 5.5-4.5s5.5 1.7 5.5 4.5
+M4 10v4
+M4 12a8 8 0 1 0 2.5-5.8
+M4 12h10
+M4 12h2
+M4 12h7
+M4 14h6v6
+M4 15v-3a8 8 0 0 1 16 0v3
+M4 17h10
+M4 17h3.5c1.5 0 2.7-.7 3.6-1.9
+M4 17h5
+M4 17h7
+M4 20l4-11 7 7z
+M4 20l6.5-6.5
+M4 4.5v4h4
+M4 7h10
+M4 7h3.5c1.5 0 2.7.7 3.6 1.9l2 2.7c.9 1.2 2.1 1.9 3.6 1.9H20
+M4 7h8
+M4.5 14h2.5v5.5H6a1.5 1.5 0 0 1-1.5-1.5z
+M4.5 17a8 8 0 1 1 15 0
+M4.5 7h15
+M5 11v-1a3 3 0 0 1 3-3h11
+M5 12.5 10 17.5 19 7
+M5 12h14
+M5 19 13 11
+M5 19.5h14
+M5 19c0-8 5-13.5 14-14 0 9-5 14-13 14z
+M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6
+M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z
+M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z
+M5.5 11.5a6.5 6.5 0 0 0 13 0
+M5.5 6.5v11
+M5.5 9.5 12 16l6.5-6.5
+M5.8 6.4v11.2c0 .8.9 1.2 1.5.8l7.6-5.6c.5-.4.5-1.1 0-1.5L7.3 5.6c-.6-.4-1.5 0-1.5.8z
+M6 10.5h12a1.5 1.5 0 0 1 1.5 1.5v1.5a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 13.5V12A1.5 1.5 0 0 1 6 10.5z
+M6 10v8.5c0 .8.6 1.5 1.5 1.5h9c.9 0 1.5-.7 1.5-1.5V10
+M6 16.5h12a1.5 1.5 0 0 1 1.5 1.5v1.5A1.5 1.5 0 0 1 18 21H6a1.5 1.5 0 0 1-1.5-1.5V18A1.5 1.5 0 0 1 6 16.5z
+M6 20v-8
+M6 4.5h12a1.5 1.5 0 0 1 1.5 1.5v1.5A1.5 1.5 0 0 1 18 9H6A1.5 1.5 0 0 1 4.5 7.5V6A1.5 1.5 0 0 1 6 4.5z
+M6 6l12 12
+M6.5 10.5h11c.6 0 1 .4 1 1V19c0 .6-.4 1-1 1h-11c-.6 0-1-.4-1-1v-7.5c0-.6.4-1 1-1z
+M6.5 12.5v4c0 1 2.5 2.5 5.5 2.5s5.5-1.5 5.5-2.5v-4
+M6.5 7l.8 12c.1.6.5 1 1.1 1h7.2c.6 0 1-.4 1.1-1l.8-12
+M6.8 18.3c1-2 3-3 5.2-3s4.2 1 5.2 3
+M7.5 10.5 12 15l4.5-4.5
+M7.5 14.5 5 17l2.5 2.5
+M8 10.5l3-6c1.4 0 2.3 1.2 2 2.5l-.4 2.5H18c1 0 1.7.9 1.5 1.9l-1.2 6.3c-.2 1-1 1.8-2 1.8H8z
+M8 10.5v9H5.5c-.6 0-1-.4-1-1v-7c0-.6.4-1 1-1z
+M8 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z
+M8 12.5h5
+M8 4.5h8v5.5a4 4 0 0 1-8 0z
+M8 5.8v12.4c0 .8.9 1.3 1.6.8l9.4-6.2c.6-.4.6-1.2 0-1.6L9.6 5c-.7-.5-1.6 0-1.6.8z
+M8 5h2c.5 0 .8.4.8.8v12.4c0 .4-.3.8-.8.8H8c-.5 0-.8-.4-.8-.8V5.8c0-.4.3-.8.8-.8z
+M8 6H4.5c0 3 1.2 4.3 3.5 4.5
+M8 6v12
+M8 9.5h8
+M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5
+M8.5 20h7
+M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z
+M9.5 17V6l8-2v11
+M9.5 5.5 16 12l-6.5 6.5
+M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2
+M9.8 13.2 20.5 4
+MD5
+MMMM yyyy
+Made In Indonesia by Nafis
+Made In Indonesia by Nafis 🇮🇩
+Mahakarya
+Mahalini
+Mandarin
+Maraton
+Masuk
+Masuk antrean
+Masuk dengan Google
+Masuk ke Google
+Masuk ke NafWave
+Mati
+Mati: sekitar 128 kbps, lebih hemat kuota. Mode hemat selalu memakai 128 kbps.
+Matikan timer
+Mau pakai bahasa apa?
+Memasang pembaruan…
+Membaca playlist...
+Membaca pustaka akunmu...
+Membantu
+Memeriksa kualitas…
+Memeriksa pembaruan…
+Memuat...
+Menampilkan pilihan nyata yang tersedia untuk lagu itu.
+Menu lainnya
+Menunggu host memutar lagu…
+Menunggu jawaban
+Menyiapkan unduhan…
+Mesin Ketik
+Metal
+Mini player melayang di atas aplikasi lain.
+Mode default
+Mode hemat
+Mode hemat aktif: layar dibatasi 60 Hz.
+Mode hemat membuatnya diam.
+Mode performa
+Mode video
+Mode, layar, bahasa, widget, multi-jendela
+Mulai
+Muncul di atas
+Musik lebih seru bareng teman
+Musik yang terasa hidup. Jawab 3 pertanyaan singkat supaya beranda pas untukmu.
+NAFWAVE
+Nadin Amizah
+NafDevs
+NafWave
+NafWave bisa dibuka dalam jendela melayang dan layar terbelah.
+NafWave sudah versi terbaru.
+NafWave tidak melihat password-mu dan hanya menyimpan sesi di HP ini.
+NafWave/0.3
+NafWave/1.0
+Nafis
+Nama
+Nama (untuk daftar)
+Nama grup
+Nama pengguna
+Nama pengguna Discord
+Nama playlist
+Nama playlist (opsional)
+Nama sama untuk lagu dan artis
+Nama server
+Napas
+Neon
+Ngobrol ramai
+Nomor donasi
+Notifikasi muncul meski NafWave tidak dibuka.
+Notifikasi tiap hari di jam pilihanmu supaya streak tidak putus.
+Offline
+Olahraga
+Ombak
+OneRepublic
+Opus
+Origin
+Otomatis
+PATCH
+POST
+Paling banyak didengar pengguna NafWave
+Paling membantu
+Paling sering bulan ini
+Paling sering diputar
+Pelangi
+Pemasangan gagal.
+Pembaruan
+Pembaruan NafWave siap dipasang
+Pembaruan aplikasi
+Pembaruan, tautan, izin, tentang
+Pemutar dan audio
+Pemutar playlist
+Pemutaran & audio
+Pencarian gagal. Cek internet lalu coba lagi.
+Pencarian terakhir
+Pendengar Baru
+Pengambilan dan penerjemahan lirik
+Pengguna
+Pengguna NafWave
+Penghemat baterai aktif. Matikan agar refresh rate tidak diturunkan sistem.
+Pengingat dan izin aplikasi
+Pengingat dengar
+Pengingat dengar harian
+Pengingat tepat waktu untuk lagu dan acara dengar bersama.
+Penguat bass
+Penguat suara
+Penguat volume
+Penuh, bias lensa
+Penyimpanan
+Perangkat terdekat dan jarak jauh
+Perangkat terdekat, penyandingan, dan pemutaran jarak jauh.
+Perbarui otomatis
+Perbarui publik
+Perbarui sekarang
+Permintaan masuk
+Pilih kirim/transfer, lalu tempel nomornya.
+Pilih sesuai perasaanmu
+Pilih tautan YouTube yang dibuka di NafWave.
+Pilih teman
+Pilih yang mau disalin:
+Pilihan dari YouTube Music
+Pilihan resolusi tidak bisa dimuat. Unduh dengan resolusi default?
+Pintasan di ikon aplikasi
+Piringannya berputar, buka untuk mengulas
+Pita frekuensi
+Playlist
+Playlist Deezer tidak ditemukan atau tidak publik.
+Playlist Spotify kosong atau tidak publik.
+Playlist baru
+Playlist berkendara yang disematkan
+Playlist dan akunmu tidak ikut terhapus.
+Playlist di mobil, tambah cepat
+Playlist harus berisi lagu YouTube Music.
+Playlist impor
+Playlist kosong.
+Playlist masih kosong.
+Playlist publik
+Pop
+Pop Indonesia
+Populer bulan ini
+Populer minggu ini
+Portugis
+Prancis
+Prefer
+Privasi
+Privasi, data & penyimpanan
+Profil
+Profil dan masuk
+Profilku
+Punya 5 teman
+Putar
+Putar Kata
+Putar artis
+Putar atau jeda
+Putar beberapa lagu, ringkasan seleramu muncul di sini.
+Putar hanya lewat Wi-Fi
+Putar hanya lewat Wi-Fi aktif
+Putar hasil pencarian
+Putar lagu
+Putar lagu dulu. Bila tetap kosong, perangkat ini tidak menyediakan equalizer.
+Putar lagu yang sama, di waktu yang sama, lalu ngobrol di ruang yang sama.
+Putar otomatis
+Putar satu lagu 10 kali
+Putar satu lagu 50 kali
+Putar semua
+Putar serempak
+Putaran
+R&B
+Range
+Rata kiri
+Rating
+Rating dan ulasan
+Recap
+Recap muncul setelah terhubung ke server.
+Referer
+Refresh rate dan FPS
+Resolusi audio default
+Resolusi audio unduhan
+Resolusi tertinggi
+Resolusi unduhan
+Ringan, tanpa blur
+Ringkasan
+Riwayat
+Riwayat dan data yang dikirim
+Riwayat, cache, cadangan, akun
+Rock
+Ruang tidak ditemukan atau sudah ditutup
+Rusia
+Rutin 30 Hari
+Rutin 7 Hari
+SEDANG DIPUTAR
+SHA-1
+Salin
+Sangat Setia
+Santai
+Santai Sore
+Scrobbling
+Sebagian belum bisa diambil. Periksa internet lalu coba lagi.
+Sebelumnya
+Sedang (sekitar 128 kbps)
+Sedang didengar
+Sedang diputar
+Segarkan
+Sekitar 128 kbps
+Selamat datang di NafWave
+Selamat malam
+Selamat pagi
+Selamat siang
+Selamat sore
+Selanjutnya
+Selesai
+Semangat Pagi
+Sembunyikan
+Semua izin dan penggunaan NafWave di pengaturan sistem.
+Semua lagu sudah terunduh atau sedang diantre.
+Semua sudah terunduh
+Semua unduhan sudah lengkap.
+Sertakan tombol tautan di aktivitas.
+Server belum diatur di build ini.
+Server dan permintaan bergabung
+Sesi YouTube Music habis. Masuk lagi.
+Sesuai pilihanmu
+Sesuaikan ke ukuran jendela
+SetJavaScriptEnabled
+Setelan
+Setia
+Sheila On 7
+Siapa namamu?
+Silakan masuk lagi
+Simpan
+Simpan ke Koleksi
+Sisa unduhan dibatalkan
+Sorot kata demi kata mengikuti lagu. Mati: satu baris menyala sekaligus.
+Sosialita
+Spanyol
+Spotify
+Spotify tidak bisa dibaca. Salin daftar lagunya lalu tempel.
+Status sedang diputar
+Status: belum login
+Streak
+Streak mendengar
+Streak, badge, dan recap
+Streaming audio
+Streaming ditahan di data seluler. Lagu terunduh tetap bisa diputar.
+Suasana hati
+Sudah diputar
+Sudah terhubung
+Surround (suara lebih luas)
+Tahan ikon NafWave di layar utama untuk Cari, Koleksi, dan Crash logs. Widget layar utama menyusul di tahap berikutnya.
+Tahunan
+Tambah
+Tambah ke favorit
+Tambah ke playlist
+Tambah lagu serupa saat daftar habis
+Tambah playlist cepat
+Tambah teman
+Tampilan
+Tampilan menyesuaikan jendela
+Tampilan menyesuaikan saat dipakai di floating apps atau layar terbelah.
+Tampilkan bagian beranda dan layar pemutaran penuh di Android Auto. Matikan untuk memakai penjelajah media standar. Sambungkan ulang ponsel agar berlaku.
+Tampilkan lagu yang sedang kamu putar.
+Tampilkan meter FPS
+Tanpa judul
+Tanya
+Tanya resolusi setiap unduh
+Tanya tiap unduh
+Tata letak mengikuti ukuran jendela yang tersedia supaya tidak terpotong.
+Tautan YouTube dibuka di NafWave
+Taylor Swift
+Tema dan gradien pinggir
+Teman
+Teman Tidur
+Tentang NafWave
+Terakhir dipakai
+Terakhir diputar
+Terbaru
+Terima
+Terima permintaan bergabung dan saran lagu.
+Terjemahan
+Terjemahan lirik
+Terjemahan tampil kecil di bawah tiap baris. Teks lirik dikirim ke layanan terjemahan (Google) saat dipakai.
+Terjemahan: tidak perlu/gagal
+Terjemahkan ke
+Terlama
+Tersimpan
+Tertinggi
+The Weeknd
+Throwback
+Tidak ada album ditemukan.
+Tidak ada hasil.
+Tidak ada lagu yang cocok di YouTube Music.
+Tidak ada lagu yang terbaca.
+Tidak ada lagu. Cek internet.
+Tidak ada pengaturan yang cocok.
+Tidak ada pengguna.
+Tidak bisa memuat. Cek internet.
+Tidak ditemukan
+Tidak lagi publik.
+TikTok
+Timer tidur
+Titik
+Tolak
+Tombol tautan
+Total 500 putaran
+Treble
+Tulis 10 komentar
+Tulis balasan
+Tulis pesan
+Tulis ulasan
+Tulus
+Turki
+Tutup
+Tutup komentar
+Tutup ruang
+UC
+UNUSED_PARAMETER
+UTF-8
+Ulangi
+Ulasan
+Ulasan belum aktif di build ini.
+Ulasan hanya untuk musik online.
+Unduh
+Unduh cepat
+Unduh dan pasang sendiri lewat Wi-Fi. Pemasangan pertama tetap meminta konfirmasi.
+Unduh dengan default
+Unduh hanya lewat Wi-Fi
+Unduh semua
+Unduh untuk offline
+Unduhan
+Unduhan dan cache
+Unduhan offline
+Untukmu
+User-Agent
+VL
+VLLM
+Versi dan kreator
+Video tetap tampil kecil saat kamu keluar dari NafWave.
+Video tidak tersedia untuk lagu ini.
+Vokal
+WEB_REMIX
+Waktunya dengar musik
+Warna tema CarLight lewat Bluetooth
+Widget & pintasan
+X-Goog-AuthUser
+X-Origin
+X-Youtube-Client-Name
+X-Youtube-Client-Version
+YouTube
+YouTube Music
+Zoom
+album Indonesia terbaik
+atau gabung dengan kode
+d MMM yyyy, HH:mm:ss
+lagu hits Indonesia
+lagu hits bulan ini
+lagu nostalgia 2000an
+lagu pengantar tidur tenang
+lagu rilis terbaru 2026
+lagu santai sore
+lagu semangat pagi
+lagu viral minggu ini
+musik fokus belajar
+tidak ada koneksi
+track name
+yyyy-MM-dd HH:mm:ss
+★ Nilai dan ulasan

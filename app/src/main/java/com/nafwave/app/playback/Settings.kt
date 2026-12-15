@@ -160,6 +160,8 @@ object Settings {
         if (prefs != null) return
         val p = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
         prefs = p
+        // Sekali jalan: streaming boleh lewat data seluler dan kualitas tertinggi (bisa diubah lagi di Setelan).
+        if (!p.getBoolean("net2", false)) p.edit().putBoolean("wifiStream", false).putBoolean("highQuality", true).putBoolean("net2", true).apply()
         refreshRate = p.getInt("refresh", 120)
         livingEdges = p.getBoolean("edges", true)
         fpsMeter = p.getBoolean("fpsMeter", false)

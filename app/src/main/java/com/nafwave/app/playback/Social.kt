@@ -45,7 +45,7 @@ class ApiException(val code: Int, message: String) : IOException(message)
 /** Klien kecil untuk Supabase Auth dan REST. */
 object Social {
     val configured = BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_KEY.isNotBlank()
-    private val client = OkHttpClient()
+    private val client = Net.client
     private var prefs: SharedPreferences? = null
 
     var userId by mutableStateOf<String?>(null)

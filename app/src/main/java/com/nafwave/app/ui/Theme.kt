@@ -29,9 +29,9 @@ import dev.chrisbanes.haze.hazeEffect
 import kotlin.math.cos
 import kotlin.math.sin
 
-val Green = Color(0xFF52D9A0)
-val Blue = Color(0xFF4BB6C9)
-val Ink = Color(0xFF07090F)
+val Green: Color get() = ThemePrefs.primary
+val Blue: Color get() = ThemePrefs.secondary
+val Ink: Color get() = ThemePrefs.ink
 val Snow = Color(0xFFF2F7FF)
 val Muted = Color(0xFFD3DBE9)
 val Lime = Color(0xFFE1FFA6)
@@ -55,14 +55,24 @@ private fun hueShift(base: Color, degrees: Float): Color {
 
 @Composable
 fun NafWaveTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = Green, secondary = Blue, onPrimary = Ink,
-            background = Ink, surface = Ink, onBackground = Snow, onSurface = Snow,
-            onSurfaceVariant = Muted, outline = Color(0xFF9AA6BD), outlineVariant = Color(0xFF4A5468)
-        ),
-        content = { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Snow, content = content) }
-    )
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    val dens = remember(d.density, d.fontScale, ThemePrefs.fontScale) {
+        androidx.compose.ui.unit.Density(d.density, d.fontScale * ThemePrefs.fontScale)
+    }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides dens) {
+        MaterialTheme(
+            colorScheme = darkColorScheme(
+                primary = Green, secondary = Blue, onPrimary = Ink,
+                background = Ink, surface = Ink, onBackground = Snow, onSurface = Snow,
+                onSurfaceVariant = Muted, outline = Color(0xFF9AA6BD), outlineVariant = Color(0xFF4A5468)
+            ),
+            content = {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Snow) {
+                    androidx.compose.material3.ProvideTextStyle(androidx.compose.ui.text.TextStyle(fontFamily = ThemePrefs.family), content)
+                }
+            }
+        )
+    }
 }
 
 /**

@@ -89,6 +89,13 @@ private suspend fun popular(days: Int, fallback: String): Shelf {
 
 @Composable
 fun HomeScreen(player: PlayerState) {
+    val showQuick = rememberBoolPref("feed_quick", true).value
+    val showMood = rememberBoolPref("feed_mood", true).value
+    val showWeek = rememberBoolPref("feed_week", true).value
+    val showArtists = rememberBoolPref("feed_artists", true).value
+    val showMonth = rememberBoolPref("feed_month", true).value
+    val showAlbums = rememberBoolPref("feed_albums", true).value
+    val showHistory = rememberBoolPref("feed_history", true).value
     var attempt by remember { mutableIntStateOf(0) }
     var open by remember { mutableStateOf<Mix?>(null) }
     suspend fun fill(key: String, load: suspend () -> Shelf) {
@@ -147,26 +154,26 @@ fun HomeScreen(player: PlayerState) {
             }
         }
         val quick = (Library.history + Library.favorites).distinctBy { it.mediaId }.take(6)
-        if (quick.size >= 2) item { QuickPicks(quick, player) }
+        if (showQuick && quick.size >= 2) item { QuickPicks(quick, player) }
         item { SectionTitle("Untukmu", "Geser kartunya, ketuk untuk memutar") }
         item {
             val you = cache["you"]
             if (you == null) SongRail("you", null, loading, player, refresh) else HeroCarousel(you.songs, player)
         }
-        item { SectionTitle("Suasana hati", "Pilih sesuai perasaanmu") }
-        item { MoodGrid(mixes) { open = it } }
-        item { SectionTitle("Populer minggu ini", origin(cache["week"])) }
-        item {
+        if (showMood) item { SectionTitle("Suasana hati", "Pilih sesuai perasaanmu") }
+        if (showMood) item { MoodGrid(mixes) { open = it } }
+        if (showWeek) item { SectionTitle("Populer minggu ini", origin(cache["week"])) }
+        if (showWeek) item {
             val week = cache["week"]
             if (week == null) SongRail("week", null, loading, player, refresh) else Chart(week.songs, player)
         }
-        if (Taste.artists.isNotEmpty()) {
+        if (showArtists && Taste.artists.isNotEmpty()) {
             item { SectionTitle("Artis favoritmu", null) }
             item { ArtistBubbles(Taste.artists.toList()) { open = Mix("Mix $it", "$it lagu terbaik") } }
         }
-        item { SectionTitle("Populer bulan ini", origin(cache["month"])) }
-        item { SongRail("month", cache["month"], loading, player, refresh) }
-        if (albums.isNotEmpty()) {
+        if (showMonth) item { SectionTitle("Populer bulan ini", origin(cache["month"])) }
+        if (showMonth) item { SongRail("month", cache["month"], loading, player, refresh) }
+        if (showAlbums && albums.isNotEmpty()) {
             item { SectionTitle("Album pilihan", "Piringannya berputar, buka untuk mengulas") }
             item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -176,7 +183,7 @@ fun HomeScreen(player: PlayerState) {
                 }
             }
         }
-        if (Library.history.isNotEmpty()) {
+        if (showHistory && Library.history.isNotEmpty()) {
             item { SectionTitle("Terakhir diputar", null) }
             item { SongRail("history", Shelf(Library.history.take(20)), false, player) {} }
         }

@@ -10,8 +10,8 @@ android {
         applicationId = "com.nafwave.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.1.1"
+        versionCode = 19
+        versionName = "1.1.8"
         resourceConfigurations += listOf("in", "en")
         fun config(name: String) = "\"" + ((project.findProperty(name) as String?) ?: "") + "\""
         buildConfigField("String", "SUPABASE_URL", config("SUPABASE_URL"))
@@ -57,5 +57,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-session:1.5.1")
+    implementation("androidx.media3:media3-datasource:1.5.1")
+    implementation("androidx.media3:media3-datasource-okhttp:1.5.1")
+    implementation("androidx.media3:media3-database:1.5.1")
     implementation("dev.chrisbanes.haze:haze:1.3.1")
 }

@@ -21,17 +21,30 @@ import com.nafwave.app.ui.AmbientClockHost
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (getSharedPreferences("nafwave_ext", MODE_PRIVATE).getBoolean("device_on", false)) com.nafwave.app.playback.DeviceConnect.start(this)
         com.nafwave.app.playback.CrashLog.install(this)
+        coil.Coil.setImageLoader(
+            coil.ImageLoader.Builder(this)
+                .okHttpClient(com.nafwave.app.playback.Net.client)
+                .respectCacheHeaders(false)
+                .memoryCache { coil.memory.MemoryCache.Builder(this).maxSizePercent(0.2).build() }
+                .build()
+        )
         if (savedInstanceState == null) com.nafwave.app.ui.Launch.from(intent)
         Library.init(this)
         Downloads.init(this)
         com.nafwave.app.playback.HomeCache.init(this)
         Settings.init(this)
+        com.nafwave.app.playback.ContentPrefs.init(this)
+        com.nafwave.app.ui.ThemePrefs.init(this)
         Social.init(this)
         Taste.init(this)
         com.nafwave.app.playback.LyricTranslate.init(this)
+        com.nafwave.app.playback.Tr.init(this, com.nafwave.app.ui.languageNames)
         com.nafwave.app.playback.Updater.schedule(this)
+        if (!(Settings.wifiStream && !Downloads.onWifi())) com.nafwave.app.playback.YouTube.warmUp()
         enableEdgeToEdge()
+        applyCaptureBlock()
         // Minta refresh rate tertinggi sejak jendela dibuat, sebelum UI pertama digambar.
         applyRefreshRate(effectiveHz())
         setContent {
@@ -80,6 +93,12 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         com.nafwave.app.playback.Updater.foreground = false
+    }
+
+    /** Pengaturan > Batas tangkapan layar. */
+    private fun applyCaptureBlock() {
+        if (getSharedPreferences("nafwave_ext", MODE_PRIVATE).getBoolean("block_capture", false))
+            window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
     }
 
     override fun onResume() {

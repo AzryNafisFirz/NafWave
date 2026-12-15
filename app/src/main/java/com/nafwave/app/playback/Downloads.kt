@@ -51,12 +51,12 @@ object Downloads {
     // HTTP/1.1 supaya tiap blok memakai koneksi TCP sendiri; satu koneksi HTTP/2 sering dibatasi server.
     private val client = OkHttpClient.Builder()
         .protocols(listOf(Protocol.HTTP_1_1))
-        .connectionPool(ConnectionPool(12, 5, TimeUnit.MINUTES))
-        .dispatcher(Dispatcher().apply { maxRequests = 48; maxRequestsPerHost = 24 })
+        .connectionPool(ConnectionPool(32, 5, TimeUnit.MINUTES))
+        .dispatcher(Dispatcher().apply { maxRequests = 96; maxRequestsPerHost = 32 })
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
-    /** Maksimal dua lagu diunduh bersamaan; tiap lagu memakai beberapa koneksi. */
-    private val gate = Semaphore(2)
+    /** Maksimal tiga lagu diunduh bersamaan; tiap lagu memakai beberapa koneksi. */
+    private val gate = Semaphore(3)
     private const val BLOCK = 2L * 1024 * 1024
 
     var items by mutableStateOf<List<MediaItem>>(emptyList())
@@ -103,7 +103,9 @@ object Downloads {
         ctx = app
         dir = File(app.filesDir, "offline").also { it.mkdirs() }
         val p = app.getSharedPreferences("downloads", Context.MODE_PRIVATE)
-        wifiOnly = p.getBoolean("wifi", true)
+        // Sekali jalan: unduhan tanpa batas Wi-Fi dan mode cepat aktif (masih bisa diubah di Koleksi > Offline).
+        if (!p.getBoolean("net2", false)) p.edit().putBoolean("wifi", false).putBoolean("fast", true).putBoolean("net2", true).apply()
+        wifiOnly = p.getBoolean("wifi", false)
         fast = p.getBoolean("fast", true)
         packLyrics = p.getBoolean("packLyrics", true)
         packArt = p.getBoolean("packArt", true)
@@ -205,7 +207,7 @@ object Downloads {
         val part = File(target.path + ".part")
         try {
             val url = YouTube.audioUrl(id, kbps ?: Settings.downloadKbps)
-            val conns = if (!fast) 1 else if (onWifi()) 6 else 4
+            val conns = if (!fast) 1 else if (onWifi()) 10 else 8
             val last = AtomicInteger(-1)
             val report: suspend (Long, Long) -> Unit = { done, total ->
                 val pct = (done * 100 / total.coerceAtLeast(1)).toInt().coerceIn(0, 99)

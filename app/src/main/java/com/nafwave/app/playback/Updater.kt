@@ -47,7 +47,7 @@ object Updater {
     var state by mutableStateOf<State>(State.Idle)
     @Volatile var foreground = false
 
-    private val http = OkHttpClient.Builder().callTimeout(0, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
+    private val http = Net.client.newBuilder().callTimeout(0, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
     private fun prefs(c: Context) = c.getSharedPreferences("updater", Context.MODE_PRIVATE)
 
     fun notifyEnabled(c: Context) = prefs(c).getBoolean("notify", true)

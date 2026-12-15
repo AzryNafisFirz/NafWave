@@ -20,7 +20,7 @@ data class Imported(val name: String, val tracks: List<TrackRef>, val truncated:
 /** Impor playlist dari layanan lain: baca daftar lagu, lalu cocokkan satu per satu ke YouTube Music. */
 object Importer {
     private const val MAX = 150
-    private val client = OkHttpClient()
+    private val client = Net.client
 
     suspend fun read(input: String, fallbackName: String): Imported = withContext(Dispatchers.IO) {
         val text = input.trim()

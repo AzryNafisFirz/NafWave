@@ -33,7 +33,7 @@ object YtMusic {
     private const val ORIGIN = "https://music.youtube.com"
     private const val VERSION = "1.20250101.01.00"
     private val json = "application/json".toMediaType()
-    private val client = OkHttpClient.Builder().readTimeout(30, TimeUnit.SECONDS).build()
+    private val client = Net.client.newBuilder().readTimeout(30, TimeUnit.SECONDS).build()
     private var prefs: SharedPreferences? = null
 
     var cookie by mutableStateOf("")
@@ -71,7 +71,7 @@ object YtMusic {
     private fun sha1(text: String) = MessageDigest.getInstance("SHA-1").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
     private fun base() = JSONObject().put("context", JSONObject().put("client", JSONObject()
-        .put("clientName", "WEB_REMIX").put("clientVersion", VERSION).put("hl", "id").put("gl", "ID")))
+        .put("clientName", "WEB_REMIX").put("clientVersion", VERSION).put("hl", ContentPrefs.hl).put("gl", ContentPrefs.gl)))
 
     private fun post(body: JSONObject): JSONObject {
         val id = sapisid() ?: throw IOException("Belum masuk ke YouTube Music.")

@@ -22,12 +22,13 @@ fun ArtImage(
     model: Any?,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    contentScale: ContentScale = ContentScale.Crop
+    contentScale: ContentScale = ContentScale.Crop,
+    hd: Boolean = false
 ) {
     val context = LocalContext.current
     val saver = Settings.saver
-    val request = remember(model, saver) {
-        val data: Any? = if (model is String || model is Uri) Art.url(model.toString(), saver) else model
+    val request = remember(model, saver, hd) {
+        val data: Any? = if (model is String || model is Uri) Art.url(model.toString(), saver, hd) else model
         ImageRequest.Builder(context).data(data)
             .crossfade(if (saver) 0 else 320)
             .apply {

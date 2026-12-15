@@ -61,11 +61,13 @@ private val categories = listOf(
 /** Petak kategori: muncul berurutan, ikon miring besar, membal saat ditekan. */
 @Composable
 private fun Categories(recent: List<String>, onPick: (String) -> Unit) {
+    val showRecent = rememberBoolPref("explore_recent", true).value
+    val showCats = rememberBoolPref("explore_cats", true).value
     LazyVerticalGrid(
         GridCells.Fixed(2), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 200.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (recent.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+        if (showRecent && recent.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
             Column {
                 Text("Pencarian terakhir", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
                 androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
@@ -73,10 +75,10 @@ private fun Categories(recent: List<String>, onPick: (String) -> Unit) {
                 }
             }
         }
-        item(span = { GridItemSpan(maxLineSpan) }) {
+        if (showCats) item(span = { GridItemSpan(maxLineSpan) }) {
             NafSection("Jelajahi semua")
         }
-        itemsIndexed(categories) { i, c ->
+        if (showCats) itemsIndexed(categories) { i, c ->
             val appear = remember { Animatable(0f) }
             LaunchedEffect(Unit) { appear.animateTo(1f, tween(320, delayMillis = i * 45)) }
             Box(

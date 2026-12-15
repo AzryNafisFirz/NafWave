@@ -10,7 +10,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,7 +113,7 @@ internal fun VinylStage(item: MediaItem, playing: Boolean, onToggle: () -> Unit,
             ) {
                 Icon(NafIcons.MusicNote, null, Modifier.size(80.dp), tint = accent)
                 ArtImage(item.mediaMetadata.artworkUri, null, Modifier.fillMaxSize().padding(10.dp).clip(CircleShape),
-                    contentScale = ContentScale.Crop)
+                    contentScale = ContentScale.Crop, hd = true)
                 Box(Modifier.size(34.dp).clip(CircleShape).background(Ink), Alignment.Center) {
                     Box(Modifier.size(10.dp).clip(CircleShape).background(accent))
                 }

@@ -77,18 +77,25 @@ fun NafWaveApp() {
     }
     var profile by remember { mutableStateOf<Person?>(null) }
     var crashLogs by remember { mutableStateOf(false) }
+    var together by remember { mutableStateOf(false) }
+    val appCtx = androidx.compose.ui.platform.LocalContext.current
+    /** Dengar Bersama bisa dimatikan di Pengaturan > Dengar Bersama. */
+    val openTogether = {
+        if (togetherEnabled(appCtx)) together = true
+        else android.widget.Toast.makeText(appCtx, "Dengar Bersama dimatikan di Pengaturan", android.widget.Toast.LENGTH_SHORT).show()
+    }
     LaunchedEffect(Launch.target) {
         when (Launch.target) {
             "search" -> tab = Tab.Search
             "library" -> tab = Tab.Library
             "settings" -> tab = Tab.Settings
             "crashlogs" -> crashLogs = true
+            "together" -> openTogether()
         }
         Launch.target = null
     }
     var publicPlaylist by remember { mutableStateOf<PlaylistInfo?>(null) }
     var chat by remember { mutableStateOf<Person?>(null) }
-    var together by remember { mutableStateOf(false) }
     var groupsOpen by remember { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     val search = remember { SearchState() }
@@ -105,13 +112,18 @@ fun NafWaveApp() {
     }
     LaunchedEffect(granted) { if (granted) songs = loadLocalSongs(context) }
 
+    // Floating apps / layar terbelah: ukuran jendela menentukan tata letak ringkas.
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    val adaptOn = context.getSharedPreferences("nafwave_ext", android.content.Context.MODE_PRIVATE).getBoolean("win_adapt", true)
+    val compact = adaptOn && cfg.screenWidthDp < 360
+    val short = adaptOn && cfg.screenHeightDp < 480
     val glassEnv = rememberGlassEnv()
     CompositionLocalProvider(LocalGlass provides glassEnv) {
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().hazeSource(haze).captureTo(glassEnv.scene)) {
         Box(Modifier.fillMaxSize().captureTo(glassEnv.backdrop).livingEdges().driftingDots())
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            AnimatedContent(
+            if (!short) AnimatedContent(
                 if (tab == Tab.Home && Taste.name.isNotBlank()) "${greeting()}, ${Taste.name.trim().substringBefore(' ')}" else tab.title,
                 transitionSpec = { (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 3 }).togetherWith(fadeOut(tween(120))) },
                 label = "header"
@@ -131,7 +143,7 @@ fun NafWaveApp() {
                     Tab.Library -> LibraryScreen(player, songs, granted, request)
                     Tab.Search -> SearchScreen(search, player, onArtist = { artist = it })
                     Tab.Friends -> FriendsScreen(onChat = { chat = it }, onProfile = { profile = it }, onPlaylist = { publicPlaylist = it },
-                        onTogether = { together = true }, onGroups = { groupsOpen = true })
+                        onTogether = { openTogether() }, onGroups = { groupsOpen = true })
                     Tab.Settings -> SettingsScreen()
                 }
             }
@@ -149,8 +161,8 @@ fun NafWaveApp() {
                 visible = mini != null,
                 enter = slideInVertically(spring(.7f, 300f)) { it } + fadeIn(),
                 exit = slideOutVertically { it } + fadeOut()
-            ) { if (mini != null) MiniPlayer(mini, player, haze) { expanded = true } }
-            NavBar(tab, haze) { tab = it }
+            ) { if (mini != null) MiniPlayer(mini, player, haze, compact) { expanded = true } }
+            NavBar(tab, haze, compact, short) { tab = it }
         }
         if (Settings.fpsMeter) FpsMeter(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp))
         val cur = player.current
@@ -178,7 +190,7 @@ fun NafWaveApp() {
  * ikon naik dan membesar, serta titik kecil menandai tab aktif.
  */
 @Composable
-private fun NavBar(tab: Tab, haze: HazeState, onSelect: (Tab) -> Unit) {
+private fun NavBar(tab: Tab, haze: HazeState, compact: Boolean, short: Boolean, onSelect: (Tab) -> Unit) {
     val index = Tab.entries.indexOf(tab)
     BoxWithConstraints(
         Modifier.fillMaxWidth()
@@ -192,7 +204,7 @@ private fun NavBar(tab: Tab, haze: HazeState, onSelect: (Tab) -> Unit) {
         val stretch = 1f + (kotlin.math.abs(travel)).coerceAtMost(1f) * .45f
         // Lensa cair: kaca kedua yang meluncur, membiaskan isi layar di bawahnya lebih kuat dan lebih jernih.
         Box(
-            Modifier.offset(x = x).width(itemW).height(56.dp)
+            Modifier.offset(x = x).width(itemW).height(if (short) 44.dp else 56.dp)
                 .graphicsLayer { scaleX = stretch; scaleY = 1f / (1f + (stretch - 1f) * .4f) }
                 .glass(28.dp, floating = true, glow = Green, elevation = 0.dp, tintAlpha = .16f, refraction = 1.7f, blur = 1.dp, sheen = false)
         )
@@ -202,11 +214,11 @@ private fun NavBar(tab: Tab, haze: HazeState, onSelect: (Tab) -> Unit) {
                 val color by animateColorAsState(if (selected) Green else Snow.copy(.78f), tween(250), label = "navColor")
                 val lift by animateFloatAsState(if (selected) 1.14f else 1f, spring(.35f, 480f), label = "navLift")
                 Column(
-                    Modifier.weight(1f).height(56.dp).jelly(28.dp) { onSelect(t) },
+                    Modifier.weight(1f).height(if (short) 44.dp else 56.dp).jelly(28.dp) { onSelect(t) },
                     Arrangement.Center, Alignment.CenterHorizontally
                 ) {
                     Icon(t.icon, null, tint = color, modifier = Modifier.size(22.dp).graphicsLayer { scaleX = lift; scaleY = lift })
-                    Text(t.title, color = color, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(top = 1.dp))
+                    if (!compact && !short) Text(t.title, color = color, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(top = 1.dp))
                 }
             }
         }
@@ -264,7 +276,7 @@ internal fun SongRow(song: MediaItem, onClick: () -> Unit) {
 }
 
 @Composable
-private fun MiniPlayer(item: MediaItem, player: PlayerState, haze: HazeState, onOpen: () -> Unit) {
+private fun MiniPlayer(item: MediaItem, player: PlayerState, haze: HazeState, compact: Boolean, onOpen: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().swipeSongs(player::next, player::previous).jelly(28.dp, onClick = onOpen)
             .glass(28.dp, floating = true, haze = haze, glow = Green).background(Ink.copy(alpha = .68f)).padding(10.dp)
@@ -277,9 +289,9 @@ private fun MiniPlayer(item: MediaItem, player: PlayerState, haze: HazeState, on
                     .clip(CircleShape).background(Green),
                 Alignment.Center
             ) { Icon(if (player.playing) NafIcons.Pause else NafIcons.PlayArrow, "Putar atau jeda", Modifier.size(26.dp), tint = Ink) }
-            IconButton(onClick = player::next) { Icon(NafIcons.SkipNext, "Berikutnya", tint = Snow) }
+            if (!compact) IconButton(onClick = player::next) { Icon(NafIcons.SkipNext, "Berikutnya", tint = Snow) }
         }
-        MiniWave(
+        if (!compact) MiniWave(
             { player.controller?.currentPosition ?: 0L }, { player.controller?.duration ?: 0L },
             player.playing, Green, Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp)
         )

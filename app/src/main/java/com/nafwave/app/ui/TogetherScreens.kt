@@ -180,7 +180,7 @@ fun TogetherScreen(player: PlayerState, onClose: () -> Unit) {
                 room = r ?: room
                 val ctrl = player.controller
                 val id = r?.songId
-                if (r != null && ctrl != null && id != null) {
+                if (r != null && ctrl != null && id != null && followHost(context)) {
                     val target = r.positionMs + if (r.playing) r.ageMs + rtt / 2 else 0L
                     if (player.current?.mediaId != id) {
                         val item = MediaItem.Builder().setMediaId(id).setUri(id).setMediaMetadata(

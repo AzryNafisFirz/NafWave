@@ -56,10 +56,13 @@ private suspend fun deezer(path: String, fallback: List<String>): List<Pick> = w
 }
 
 private val SetSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
-private const val LAST = 4
+private const val LAST = 7
 
 @Composable
 fun Onboarding() {
+    val context = LocalContext.current
+    var country by rememberSaveable { mutableStateOf("ID") }
+    var language by rememberSaveable { mutableStateOf("English") }
     var step by rememberSaveable { mutableIntStateOf(0) }
     var name by rememberSaveable { mutableStateOf("") }
     var genres by rememberSaveable(stateSaver = SetSaver) { mutableStateOf(emptySet<String>()) }
@@ -95,9 +98,12 @@ fun Onboarding() {
         ) { current ->
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 when (current) {
-                    0 -> Welcome()
-                    1 -> Picker("Kamu suka genre apa?", genreList, genres, RoundedCornerShape(24.dp)) { genres = genres.toggle(it) }
-                    2 -> {
+                    0 -> MadeInIndonesia()
+                    1 -> CountryStep(country) { country = it; savePref(context, "app_country", it) }
+                    2 -> LanguageStep(language) { language = it; savePref(context, "app_language", it); com.nafwave.app.playback.Tr.setLanguage(it, languageNames) }
+                    3 -> Welcome()
+                    4 -> Picker("Kamu suka genre apa?", genreList, genres, RoundedCornerShape(24.dp)) { genres = genres.toggle(it) }
+                    5 -> {
                         // Artis hasil pencarian tampil lebih dulu, yang sudah dipilih tetap terlihat.
                         val base = artistList.orEmpty()
                         val shown = if (query.isBlank()) artistList
@@ -105,7 +111,7 @@ fun Onboarding() {
                         Picker("Artis favoritmu?", shown, artists, CircleShape, search = query,
                             onSearch = { query = it.take(40) }) { artists = artists.toggle(it) }
                     }
-                    3 -> {
+                    6 -> {
                         Heading("Siapa namamu?")
                         Text("Dipakai sebagai nama penggunamu di komentar, chat, dan dengar bersama.", color = Muted, textAlign = TextAlign.Center)
                         GlassField(name, { name = it.take(30) }, "Nama pengguna", Modifier.padding(top = 24.dp))
@@ -114,10 +120,10 @@ fun Onboarding() {
                 }
             }
         }
-        if (step in 1..2) GlassMini("Lewati", Modifier.align(Alignment.CenterHorizontally), accent = Muted) { step++ }
+        if (step in 4..5) GlassMini("Lewati", Modifier.align(Alignment.CenterHorizontally), accent = Muted) { step++ }
         GlassButton(
             when (step) { 0 -> "Mulai"; LAST -> "Masuk ke NafWave"; else -> "Lanjut" },
-            Modifier.fillMaxWidth().height(58.dp), enabled = step != 3 || name.isNotBlank(), accent = Lime
+            Modifier.fillMaxWidth().height(58.dp), enabled = step != 6 || name.isNotBlank(), accent = Lime
         ) { if (step < LAST) step++ else Taste.save(name.trim(), genres, artists) }
     }
 }
@@ -249,4 +255,96 @@ private fun open(context: Context, vararg packages: String) {
     val intent = packages.firstNotNullOfOrNull { context.packageManager.getLaunchIntentForPackage(it) }
         ?: Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${packages.first()}"))
     runCatching { context.startActivity(intent) }
+}
+
+private fun savePref(c: Context, key: String, value: String) =
+    c.getSharedPreferences("nafwave_ext", Context.MODE_PRIVATE).edit().putString(key, value).apply()
+
+private fun flagOf(code: String) = code.uppercase().map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
+
+/** Bendera Indonesia yang berkibar: potongan vertikal merah-putih digeser mengikuti gelombang. */
+@Composable
+private fun WavingFlag(modifier: Modifier = Modifier) {
+    val phase by rememberInfiniteTransition(label = "flag").animateFloat(
+        0f, (2 * Math.PI).toFloat(), infiniteRepeatable(tween(2200, easing = LinearEasing)), label = "phase"
+    )
+    androidx.compose.foundation.Canvas(modifier) {
+        val strips = 48
+        val w = size.width / strips
+        val h = size.height * 0.8f
+        for (i in 0 until strips) {
+            val dy = kotlin.math.sin(phase + i * 0.22f) * size.height * 0.06f
+            val top = size.height * 0.1f + dy
+            drawRect(Color(0xFFE70011), androidx.compose.ui.geometry.Offset(i * w, top), androidx.compose.ui.geometry.Size(w + 1f, h / 2))
+            drawRect(Color.White, androidx.compose.ui.geometry.Offset(i * w, top + h / 2), androidx.compose.ui.geometry.Size(w + 1f, h / 2))
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.MadeInIndonesia() {
+    val pulse by rememberInfiniteTransition(label = "mii").animateFloat(
+        1f, 1.06f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "p"
+    )
+    Spacer(Modifier.weight(1f))
+    androidx.compose.foundation.Image(
+        androidx.compose.ui.res.painterResource(com.nafwave.app.R.drawable.logo), "NafWave",
+        Modifier.size(120.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }.clip(RoundedCornerShape(32.dp))
+    )
+    Spacer(Modifier.height(28.dp))
+    WavingFlag(Modifier.size(width = 150.dp, height = 100.dp))
+    Heading("Made In Indonesia by Nafis")
+    Text("NafWave", color = Muted, textAlign = TextAlign.Center)
+    Spacer(Modifier.weight(1.3f))
+}
+
+@Composable
+private fun ColumnScope.CountryStep(selected: String, onPick: (String) -> Unit) {
+    var q by rememberSaveable { mutableStateOf("") }
+    val countries = remember {
+        java.util.Locale.getISOCountries().map { it to java.util.Locale("", it).getDisplayCountry(java.util.Locale.ENGLISH) }
+            .filter { it.second.isNotBlank() }.sortedBy { it.second }
+    }
+    val wave by rememberInfiniteTransition(label = "cw").animateFloat(
+        -8f, 8f, infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "w"
+    )
+    Heading("Kamu berasal dari negara mana?")
+    GlassField(q, { q = it.take(30) }, "Cari negara")
+    LazyVerticalGrid(GridCells.Fixed(3), Modifier.weight(1f).padding(top = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(countries.filter { q.isBlank() || it.second.contains(q.trim(), true) }) { (code, name) ->
+            val on = code == selected
+            Column(
+                Modifier.clip(RoundedCornerShape(18.dp))
+                    .background(if (on) Lime.copy(alpha = .22f) else Color.White.copy(alpha = .06f))
+                    .border(1.dp, if (on) Lime else Color.Transparent, RoundedCornerShape(18.dp))
+                    .clickable { onPick(code) }.padding(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(flagOf(code), fontSize = 34.sp, modifier = Modifier.graphicsLayer {
+                    if (on) { rotationZ = wave; scaleX = 1.15f; scaleY = 1.15f }
+                })
+                Text(name, color = Snow, fontSize = 11.sp, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.LanguageStep(selected: String, onPick: (String) -> Unit) {
+    Heading("Mau pakai bahasa apa?")
+    Text("Bahasa bawaan: English", color = Muted, textAlign = TextAlign.Center)
+    LazyVerticalGrid(GridCells.Fixed(2), Modifier.weight(1f).padding(top = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(languageNames) { name ->
+            val on = name == selected
+            Box(
+                Modifier.clip(RoundedCornerShape(16.dp))
+                    .background(if (on) Lime.copy(alpha = .22f) else Color.White.copy(alpha = .06f))
+                    .border(1.dp, if (on) Lime else Color.Transparent, RoundedCornerShape(16.dp))
+                    .clickable { onPick(name) }.padding(14.dp),
+                contentAlignment = Alignment.Center
+            ) { Text(name, color = Snow, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, maxLines = 1) }
+        }
+    }
 }

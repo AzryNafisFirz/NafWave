@@ -82,7 +82,7 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
 
     // Aksen mengikuti rona sampul; berpindah halus saat lagu ganti.
     var seed by remember { mutableStateOf(Lime) }
-    LaunchedEffect(item.mediaId) { seed = artAccent(context, item.mediaMetadata.artworkUri) ?: Lime }
+    LaunchedEffect(item.mediaId, ThemePrefs.playerAccentCover) { seed = if (ThemePrefs.playerAccentCover) (artAccent(context, item.mediaMetadata.artworkUri) ?: Lime) else Lime }
     val accent by animateColorAsState(seed, tween(600), label = "accent")
     val big = if (LocalConfiguration.current.screenHeightDp >= 740) 96.dp else 76.dp
     val liked = Library.isFavorite(item)
@@ -122,7 +122,13 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                     Key(NafIcons.KeyboardArrowDown, "Tutup", Modifier.size(46.dp), CircleShape, dark = true, onClick = onClose)
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("SEDANG DIPUTAR", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
-                        Text("NafWave", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            androidx.compose.foundation.Image(
+                                androidx.compose.ui.res.painterResource(com.nafwave.app.R.drawable.logo), "NafWave",
+                                Modifier.size(15.dp).clip(RoundedCornerShape(4.dp))
+                            )
+                            Text("NafWave", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        }
                     }
                     if (panel == Panel.COMMENTS) {
                         Key(NafIcons.Forum, "Tutup komentar", Modifier.size(46.dp), CircleShape, active = true) {
@@ -272,10 +278,10 @@ private fun Backdrop(item: MediaItem, accent: Color) {
             remember(item.mediaId) {
                 ImageRequest.Builder(context).data(item.mediaMetadata.artworkUri).size(24).crossfade(500).build()
             },
-            null, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.2f; scaleY = 1.2f; alpha = .6f },
+            null, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.2f; scaleY = 1.2f; alpha = if (ThemePrefs.playerBackdrop) .6f else 0f },
             contentScale = ContentScale.Crop, filterQuality = FilterQuality.High
         )
-        Box(Modifier.fillMaxSize().livingEdges(background = Color.Transparent, strength = .16f, tint = accent).driftingDots(accent))
+        Box(Modifier.fillMaxSize().livingEdges(background = Color.Transparent, strength = .16f, tint = accent).then(if (ThemePrefs.playerDots) Modifier.driftingDots(accent) else Modifier))
         Box(Modifier.fillMaxSize().background(
             Brush.verticalGradient(listOf(Ink.copy(.2f), Ink.copy(.35f), Ink.copy(.85f)))
         ))

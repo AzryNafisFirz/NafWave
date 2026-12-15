@@ -34,7 +34,7 @@ object YouTube {
     private val cache = ConcurrentHashMap<String, Pair<String, Long>>()
 
     private val service by lazy {
-        NewPipe.init(Http, Localization("id", "ID"), ContentCountry("ID"))
+        NewPipe.init(Http, Localization(ContentPrefs.hl, ContentPrefs.gl), ContentCountry(ContentPrefs.gl))
         ServiceList.YouTube
     }
 
@@ -75,6 +75,15 @@ object YouTube {
             .map { ArtistHit(it.name, it.url, it.thumbnails.best(), it.subscriberCount) }
     }
 
+    /** Panggil di awal aplikasi: menyiapkan NewPipe dan skrip YouTube sehingga lagu pertama tidak menunggu. */
+    fun warmUp() {
+        Thread {
+            runCatching {
+                service.getStreamExtractor("https://www.youtube.com/watch?v=dQw4w9WgXcQ").also { it.fetchPage() }.audioStreams
+            }
+        }.apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+    }
+
     private val plays = ConcurrentHashMap<String, Long>()
 
     /** Jumlah putar total sebuah lagu menurut YouTube; null bila tidak tersedia. */
@@ -97,11 +106,11 @@ object YouTube {
             val id = hit.url.substringAfter("/channel/").substringBefore('?').substringBefore('/')
             val body = org.json.JSONObject().put("browseId", id).put("context", org.json.JSONObject().put("client",
                 org.json.JSONObject().put("clientName", "WEB_REMIX").put("clientVersion", "1.20250101.01.00")
-                    .put("hl", "id").put("gl", "ID"))).toString()
+                    .put("hl", ContentPrefs.hl).put("gl", ContentPrefs.gl))).toString()
             val request = okhttp3.Request.Builder().url("https://music.youtube.com/youtubei/v1/browse?prettyPrint=false")
                 .header("User-Agent", USER_AGENT).header("Origin", "https://music.youtube.com")
                 .post(body.toRequestBody(json)).build()
-            val text = OkHttpClient().newCall(request).execute().use { it.body?.string().orEmpty() }
+            val text = Net.client.newCall(request).execute().use { it.body?.string().orEmpty() }
             findText(org.json.JSONObject(text), "monthlyListenerCount")
         }.getOrNull()?.also { monthly[name] = it }
     }
@@ -135,7 +144,7 @@ object YouTube {
             runCatching {
                 val url = "https://$lang.wikipedia.org/api/rest_v1/page/summary/" + Uri.encode(name.replace(' ', '_'))
                 val request = okhttp3.Request.Builder().url(url).header("User-Agent", "NafWave/1.0").build()
-                OkHttpClient().newCall(request).execute().use { r ->
+                Net.client.newCall(request).execute().use { r ->
                     if (!r.isSuccessful) return@use null
                     val o = org.json.JSONObject(r.body?.string().orEmpty())
                     o.optString("extract").takeIf { o.optString("type") == "standard" && music.containsMatchIn(it) }
@@ -163,13 +172,13 @@ object YouTube {
         .build()
 
     /**
-     * Blocking. URL audio YouTube kedaluwarsa, jadi hanya disimpan 1 jam. [cap] = batas kbps (0 = tertinggi);
+     * Blocking. URL audio YouTube berlaku sekitar 6 jam, jadi disimpan 3 jam. [cap] = batas kbps (0 = tertinggi);
      * bila null, mengikuti setelan streaming (hemat: sekitar 128 kbps).
      */
     fun audioUrl(watchUrl: String, cap: Int? = null): String {
         val limit = cap ?: if (Settings.streamHigh) 0 else 130
         val key = "$watchUrl#a$limit"
-        cache[key]?.let { (url, at) -> if (System.currentTimeMillis() - at < 3_600_000) return url }
+        cache[key]?.let { (url, at) -> if (System.currentTimeMillis() - at < 10_800_000) return url }
         try {
             val streams = audioStreams(watchUrl)
             val pick = if (limit == 0) streams.maxByOrNull { it.averageBitrate }
@@ -208,7 +217,7 @@ object YouTube {
     /** Blocking. URL video untuk tinggi yang diminta; bila tidak ada, yang terdekat di bawahnya, atau yang terendah. */
     fun videoUrl(watchUrl: String, height: Int): String? {
         val key = "$watchUrl#v$height"
-        cache[key]?.let { (url, at) -> if (System.currentTimeMillis() - at < 3_600_000) return url }
+        cache[key]?.let { (url, at) -> if (System.currentTimeMillis() - at < 10_800_000) return url }
         return try {
             val all = muxed(watchUrl)
             val pick = all.filter { it.height <= height }.maxByOrNull { it.height } ?: all.minByOrNull { it.height }
@@ -217,7 +226,7 @@ object YouTube {
     }
 
     private object Http : Downloader() {
-        private val client = OkHttpClient()
+        private val client = Net.client
 
         override fun execute(request: Request): Response {
             val builder = okhttp3.Request.Builder()

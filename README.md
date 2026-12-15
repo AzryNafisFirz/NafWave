@@ -147,3 +147,6 @@ Tahap 7 sampai 10 dari rangkaian ini (shortcut, crash logs, izin, PiP, pengingat
 
 ## Yang masih direncanakan
 - Memutar URI yang diterima dari "Atur sebagai default" (file audio dan tautan YouTube).
+
+## Tahap 29
+Pengaturan > Tampilan: 6 warna tema, latar AMOLED, 5 font, ukuran teks, dan 3 pilihan tampilan pemutar (warna dari sampul, latar sampul buram, titik melayang). Belum dikompilasi.

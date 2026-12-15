@@ -29,7 +29,7 @@ object LyricTranslate {
     var target by mutableStateOf("id"); private set
     private var prefs: SharedPreferences? = null
     private val cache = HashMap<String, List<String>?>()
-    private val http = OkHttpClient()
+    private val http = Net.client
 
     fun init(c: Context) {
         if (prefs != null) return

@@ -14,7 +14,7 @@ import org.json.JSONObject
 data class LyricLine(val timeMs: Long, val text: String)
 
 object Lyrics {
-    private val client = OkHttpClient()
+    private val client = Net.client
     private val stamp = Regex("""\[(\d+):(\d+(?:\.\d+)?)]""")
     private val noise = Regex("""\s*[(\[][^)\]]*(official|video|audio|lyric|visualizer)[^)\]]*[)\]]""", RegexOption.IGNORE_CASE)
 

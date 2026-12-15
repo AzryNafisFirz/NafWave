@@ -59,7 +59,11 @@ object Library {
 
     fun deletePlaylist(name: String) = savePlaylists(playlists - name)
 
+    /** Playlist yang terakhir dipakai untuk menambah lagu (dipakai tombol tambah cepat di Android Auto). */
+    val lastPlaylist: String get() = prefs?.getString("last_playlist", "") ?: ""
+
     fun addTo(name: String, item: MediaItem) {
+        save("last_playlist", name)
         val songs = playlists[name].orEmpty()
         if (songs.none { it.mediaId == item.mediaId }) savePlaylists(playlists + (name to songs + item))
     }

@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -49,6 +51,8 @@
                 <data android:host="m.youtube.com" />
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <!-- Ukuran jendela melayang / freeform; mengecil sampai 220dp tanpa terpotong. -->
+            <layout android:defaultWidth="420dp" android:defaultHeight="680dp" android:minWidth="220dp" android:minHeight="220dp" />
         </activity>
         <!-- Tombol "Konfigurasikan di NafWave" di Info aplikasi membuka tab Setelan. -->
         <activity-alias android:name=".Settings" android:targetActivity=".MainActivity" android:exported="true">
@@ -57,6 +61,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity-alias>
+        <!-- Android Auto: aplikasi media. -->
+        <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
+        <receiver android:name=".playback.NafWidget" android:exported="true" android:label="NafWave">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/nafwave_widget" />
+        </receiver>
         <receiver android:name=".playback.InstallReceiver" android:exported="false" />
         <receiver android:name=".playback.ReminderReceiver" android:exported="false" />
         <receiver android:name=".playback.ReminderBootReceiver" android:exported="true">
@@ -67,7 +77,9 @@
         </receiver>
         <service android:name=".playback.PlaybackService" android:exported="true"
             android:foregroundServiceType="mediaPlayback">
+            <intent-filter><action android:name="androidx.media3.session.MediaLibraryService" /></intent-filter>
             <intent-filter><action android:name="androidx.media3.session.MediaSessionService" /></intent-filter>
+            <intent-filter><action android:name="android.media.browse.MediaBrowserService" /></intent-filter>
         </service>
         <service android:name=".playback.DownloadService" android:exported="false"
             android:foregroundServiceType="dataSync" />
