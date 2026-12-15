@@ -155,6 +155,7 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                         modifier = Modifier.clickable(enabled = item.mediaMetadata.artist != null && item.mediaId.startsWith("http")) {
                             onArtist(item.mediaMetadata.artist.toString())
                         })
+                    SongListeners(item.mediaId)
                     Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(11.dp)) {
                         Key(
                             if (panel == Panel.LYRICS) NafIcons.CloseFullscreen else NafIcons.OpenInFull,
@@ -361,4 +362,14 @@ private fun SleepButton(modifier: Modifier, shape: Shape) {
             }
         }
     }
+}
+
+@Composable
+private fun SongListeners(id: String) {
+    var count by remember(id) { mutableStateOf<com.nafwave.app.playback.Social.Listeners?>(null) }
+    LaunchedEffect(id, com.nafwave.app.playback.Social.userId) {
+        if (id.startsWith("http") && com.nafwave.app.playback.Social.userId != null)
+            count = runCatching { com.nafwave.app.playback.Social.songListeners(listOf(id))[id] }.getOrNull()
+    }
+    count?.let { Text(it.label, color = Muted, fontSize = 11.sp) }
 }

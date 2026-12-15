@@ -187,6 +187,7 @@ fun SearchScreen(state: SearchState, player: PlayerState) {
                             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                                 Text(top.mediaMetadata.title?.toString().orEmpty(), color = Snow, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
                                 Text(top.mediaMetadata.artist?.toString().orEmpty(), color = Muted, fontSize = 14.sp, maxLines = 1)
+                                RowListeners(top.mediaId)
                             }
                             Box(Modifier.size(46.dp).clip(CircleShape).background(Green), Alignment.Center) { Icon(NafIcons.PlayArrow, "Putar", tint = Ink) }
                         }

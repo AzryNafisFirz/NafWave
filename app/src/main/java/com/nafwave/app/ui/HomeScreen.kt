@@ -226,6 +226,7 @@ private fun HeroCarousel(songs: List<MediaItem>, player: PlayerState) {
                     Text(song.mediaMetadata.title?.toString() ?: "Tanpa judul", color = Snow, fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(song.mediaMetadata.artist?.toString().orEmpty(), color = Snow.copy(.7f), maxLines = 1)
+                    RowListeners(song.mediaId)
                 }
                 Box(Modifier.padding(start = 12.dp).size(52.dp).clip(CircleShape).background(Green), Alignment.Center) {
                     if (player.current?.mediaId == song.mediaId && player.playing) Bars(Ink)
@@ -336,6 +337,7 @@ private fun Chart(songs: List<MediaItem>, player: PlayerState) {
                         Text(song.mediaMetadata.title?.toString() ?: "Tanpa judul", color = Snow, maxLines = 1,
                             overflow = TextOverflow.Ellipsis)
                         Text(song.mediaMetadata.artist?.toString().orEmpty(), color = Muted, fontSize = 12.sp, maxLines = 1)
+                        RowListeners(song.mediaId)
                     }
                     if (active && player.playing) Bars(Green)
                 }
@@ -354,7 +356,7 @@ private fun ArtistBubbles(names: List<String>, onOpen: (String) -> Unit) {
                     Modifier.size(82.dp).glass(41.dp, glow = Blue, elevation = 8.dp, sheen = false).border(2.dp, Brush.sweepGradient(listOf(Green, Blue, Violet, Green)), CircleShape)
                         .padding(6.dp).clip(CircleShape).background(Color.White.copy(.08f)),
                     Alignment.Center
-                ) { Text(name.take(1).uppercase(), color = Snow, fontSize = 28.sp, fontWeight = FontWeight.Black) }
+                ) { ArtistAvatar(name, 70.dp) }
                 Text(name, color = Snow, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -451,6 +453,7 @@ private fun SongRail(id: String, shelf: Shelf?, loading: Boolean, player: Player
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
                 Text(song.mediaMetadata.artist?.toString().orEmpty(), color = Muted, fontSize = 12.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
+                RowListeners(song.mediaId)
             }
         }
     }

@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
 import coil.compose.AsyncImage
 import com.nafwave.app.playback.Album
+import com.nafwave.app.playback.Social
+import androidx.compose.foundation.lazy.itemsIndexed
 import com.nafwave.app.playback.PlayerState
 import com.nafwave.app.playback.YouTube
 
@@ -34,6 +36,18 @@ fun ArtistScreen(rawName: String, player: PlayerState, onClose: () -> Unit) {
     var songs by remember(name) { mutableStateOf<List<MediaItem>?>(null) }
     var albums by remember(name) { mutableStateOf<List<Album>?>(null) }
     var album by remember { mutableStateOf<Album?>(null) }
+    var listeners by remember(name) { mutableStateOf<Social.Listeners?>(null) }
+    var counts by remember(name) { mutableStateOf<Map<String, Social.Listeners>>(emptyMap()) }
+    var bio by remember(name) { mutableStateOf<String?>(null) }
+    var fullBio by remember(name) { mutableStateOf(false) }
+    LaunchedEffect(name) { bio = YouTube.artistBio(name) }
+    LaunchedEffect(name, Social.userId) {
+        if (Social.userId != null) listeners = runCatching { Social.artistListeners(name) }.getOrNull()
+    }
+    LaunchedEffect(songs, Social.userId) {
+        val ids = songs?.take(15)?.map { it.mediaId } ?: return@LaunchedEffect
+        if (Social.userId != null) counts = runCatching { Social.songListeners(ids) }.getOrDefault(emptyMap())
+    }
     LaunchedEffect(name) { songs = runCatching { YouTube.search(name) }.getOrDefault(emptyList()) }
     LaunchedEffect(name) { albums = runCatching { YouTube.albums(name) }.getOrDefault(emptyList()) }
 
@@ -46,9 +60,14 @@ fun ArtistScreen(rawName: String, player: PlayerState, onClose: () -> Unit) {
             Text("Artis", color = Muted, fontSize = 13.sp, letterSpacing = 2.sp)
         }
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            SpinningRing { Avatar(name, 88.dp) }
+            SpinningRing { ArtistAvatar(name, 88.dp) }
             Text(name, color = Snow, fontSize = 24.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 10.dp))
+            listeners?.let { Text(it.label, color = Muted, fontSize = 13.sp) }
+            bio?.let {
+                Text(it, color = Muted, fontSize = 13.sp, maxLines = if (fullBio) 8 else 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 6.dp).clickable { fullBio = !fullBio })
+            }
             val list = songs.orEmpty()
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GlassButton("Putar", accent = Lime, enabled = list.isNotEmpty()) { player.play(list, 0) }
@@ -63,7 +82,12 @@ fun ArtistScreen(rawName: String, player: PlayerState, onClose: () -> Unit) {
         when (tab) {
             0 -> Loadable(songs) { list ->
                 LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 200.dp)) {
-                    songList(list.take(15), player, "Tidak ada lagu. Cek internet.")
+                    // Yang paling banyak didengar di NafWave di atas; sisanya tetap urutan YouTube Music.
+                    val popular = list.take(15).sortedByDescending { counts[it.mediaId]?.total ?: 0 }
+                    if (popular.isEmpty()) item { Text("Tidak ada lagu. Cek internet.", color = Muted) }
+                    itemsIndexed(popular, key = { _, s -> s.mediaId }) { i, song ->
+                        SongRow(song) { player.play(popular, i) }
+                    }
                 }
             }
             1 -> Loadable(albums) { list ->

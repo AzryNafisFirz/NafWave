@@ -1,5 +1,7 @@
 package com.nafwave.app.ui
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -129,7 +131,7 @@ private val autoKinds = listOf(
 @Composable
 fun AutoPlaylistsScreen(player: PlayerState) {
     if (!Social.configured) return Text("Server belum diatur di build ini.", color = Muted, modifier = Modifier.padding(16.dp))
-    if (Social.userId == null) return Text("Menyiapkan akunmu… pastikan internet aktif.", color = Muted, modifier = Modifier.padding(16.dp))
+    if (Social.userId == null) return Column(Modifier.padding(16.dp)) { LoginPrompt() }
 
     var kind by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var songs by remember { mutableStateOf<List<MediaItem>?>(null) }

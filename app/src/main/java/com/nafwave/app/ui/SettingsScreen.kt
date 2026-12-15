@@ -124,7 +124,7 @@ fun SettingsScreen() {
     }
 }
 
-/** Kartu utama: pilih mode tidak hemat atau hemat. */
+/** Kartu utama: pilih mode default atau hemat. */
 @Composable
 private fun ModeHero() {
     val saver = Settings.saver
@@ -138,7 +138,7 @@ private fun ModeHero() {
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 Text("Mode performa", color = Muted, fontSize = 12.sp, letterSpacing = 1.sp)
                 AnimatedContent(
-                    if (saver) "Mode hemat" else "Mode tidak hemat",
+                    if (saver) "Mode hemat" else "Mode default",
                     transitionSpec = { (fadeIn(tween(260)) + slideInVertically(tween(300)) { it / 2 }).togetherWith(fadeOut(tween(140)) + slideOutVertically { -it / 2 }) },
                     label = "modeTitle"
                 ) { Text(it, color = Snow, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold) }
@@ -147,7 +147,7 @@ private fun ModeHero() {
         }
         Spacer(Modifier.height(14.dp))
         GlassSegmented(
-            listOf("Tidak hemat", "Hemat"), if (saver) 1 else 0, listOf(Green, Amber), Modifier.fillMaxWidth()
+            listOf("Default", "Hemat"), if (saver) 1 else 0, listOf(Green, Amber), Modifier.fillMaxWidth()
         ) { Settings.updateSaver(it == 1) }
         Spacer(Modifier.height(14.dp))
         ModeLine("Foto artis, album, lagu", if (saver) "Kecil, 256 px" else "Resolusi tertinggi", saver)

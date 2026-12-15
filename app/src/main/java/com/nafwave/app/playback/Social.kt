@@ -346,6 +346,25 @@ object Social {
         call("POST", "rest/v1/plays", body = body.toString())
     }
 
+    data class Listeners(val total: Int, val monthly: Int) {
+        val label get() = "$total pendengar · $monthly bulan ini"
+    }
+
+    suspend fun songListeners(songs: List<String>): Map<String, Listeners> {
+        val body = JSONObject().put("p_songs", org.json.JSONArray(songs.take(50))).toString()
+        val rows = org.json.JSONArray(call("POST", "rest/v1/rpc/song_listeners", body = body))
+        return (0 until rows.length()).associate {
+            val o = rows.getJSONObject(it)
+            o.getString("song_id") to Listeners(o.getInt("total"), o.getInt("monthly"))
+        }
+    }
+
+    suspend fun artistListeners(name: String): Listeners {
+        val body = JSONObject().put("p_artist", name).toString()
+        val o = org.json.JSONArray(call("POST", "rest/v1/rpc/artist_listeners", body = body)).getJSONObject(0)
+        return Listeners(o.getInt("total"), o.getInt("monthly"))
+    }
+
     private fun tz() = java.util.TimeZone.getDefault().id
 
     suspend fun progress(user: String): Progress {

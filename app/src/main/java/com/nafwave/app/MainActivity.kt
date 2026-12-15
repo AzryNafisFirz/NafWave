@@ -33,10 +33,10 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(Settings.refreshRate, Settings.saver) { applyRefreshRate(effectiveHz()) }
             LaunchedEffect(Social.userId, Taste.name, Taste.done) {
                 if (!Taste.done || Taste.name.isBlank()) return@LaunchedEffect
-                // Akun dibuat otomatis dari nama personalisasi; coba lagi bila internet belum siap.
+                // Samakan nama profil di server; coba lagi bila internet belum siap.
                 repeat(4) {
                     val ok = runCatching {
-                        if (Social.userId == null) Social.ensureAccount(Taste.name) else Social.updateName(Taste.name)
+                        if (Social.userId != null) Social.updateName(Taste.name)
                     }.isSuccess
                     if (ok) return@LaunchedEffect
                     kotlinx.coroutines.delay(8_000)

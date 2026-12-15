@@ -1,5 +1,7 @@
 package com.nafwave.app.ui
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -45,7 +47,7 @@ fun CommentsView(songId: String) {
     if (listOf("http", "album:", "mix:", "pl:", "artist:").none { songId.startsWith(it) })
         return Text("Ulasan hanya untuk musik online.", color = Muted)
     if (!Social.configured) return Text("Ulasan belum aktif di build ini.", color = Muted)
-    if (Social.userId == null) return Text("Menyiapkan akunmu… pastikan internet aktif.", color = Muted)
+    if (Social.userId == null) return LoginPrompt()
 
     // key: berganti lagu berarti semua state dan permintaan lama dibuang.
     key(songId) {

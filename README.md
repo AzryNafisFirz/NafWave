@@ -55,3 +55,13 @@ Workflow **Bangun APK Rilis** membangun APK rilis (R8 + pengecilan resource) yan
 - Sisa polos: tombol 'Balas/Hapus' di ulasan dan tombol dompet donasi.
 
 - Tahap 29: latar pemutar punya titik melayang berwarna aksen, gagang seekbar memantul dengan pegas dan bercahaya. Mode hemat hanya berubah bila kamu menyalakannya sendiri (bawaan: mati).
+
+## Tahap 47
+Foto artis, form daftar/masuk (tanpa akun otomatis), sapaan mengecil, navigasi dan mini player tidak tembus, "Mode default". Belum dikompilasi.
+
+## Tahap 48
+Profil artis (deskripsi Wikipedia, pendengar total/bulanan, lagu diurutkan), pendengar per lagu. SQL tahap48 sudah dipasang. Belum dikompilasi.
+
+## Tahap 49
+Jumlah pendengar di semua daftar lagu. Belum dikompilasi.
+Pendengar juga di kartu beranda dan hasil teratas pencarian.

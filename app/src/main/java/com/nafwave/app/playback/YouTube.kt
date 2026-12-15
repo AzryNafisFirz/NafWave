@@ -1,5 +1,6 @@
 package com.nafwave.app.playback
 
+import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -61,6 +62,34 @@ object YouTube {
         extractor.fetchPage()
         extractor.initialPage.items.filterIsInstance<PlaylistInfoItem>().distinctBy { it.url }.map {
             Album(it.url, it.name, it.uploaderName.orEmpty(), it.thumbnails.best())
+        }
+    }
+
+    private val artistImages = ConcurrentHashMap<String, String>()
+
+    /** Foto kanal artis dari YouTube Music; null bila tidak ketemu. */
+    suspend fun artistImage(name: String): String? = artistImages[name] ?: withContext(Dispatchers.IO) {
+        runCatching {
+            val extractor = service.getSearchExtractor(name, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_ARTISTS), "")
+            extractor.fetchPage()
+            val found = extractor.initialPage.items.filterIsInstance<ChannelInfoItem>()
+            (found.firstOrNull { it.name.equals(name, true) } ?: found.firstOrNull())?.thumbnails?.best()
+        }.getOrNull()?.also { artistImages[name] = it }
+    }
+
+    /** Deskripsi artis dari ringkasan Wikipedia (Indonesia, lalu Inggris); null bila bukan artikel musik. */
+    suspend fun artistBio(name: String): String? = withContext(Dispatchers.IO) {
+        val music = Regex("penyanyi|musisi|grup musik|band|rapper|produser musik|komposer|singer|musician|songwriter|record producer|composer|vocaloid", RegexOption.IGNORE_CASE)
+        listOf("id", "en").firstNotNullOfOrNull { lang ->
+            runCatching {
+                val url = "https://$lang.wikipedia.org/api/rest_v1/page/summary/" + Uri.encode(name.replace(' ', '_'))
+                val request = okhttp3.Request.Builder().url(url).header("User-Agent", "NafWave/1.0").build()
+                OkHttpClient().newCall(request).execute().use { r ->
+                    if (!r.isSuccessful) return@use null
+                    val o = org.json.JSONObject(r.body?.string().orEmpty())
+                    o.optString("extract").takeIf { o.optString("type") == "standard" && music.containsMatchIn(it) }
+                }
+            }.getOrNull()
         }
     }
 

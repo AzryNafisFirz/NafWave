@@ -248,7 +248,7 @@ private fun Overview(player: PlayerState, streak: Int) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(artists.size) { i ->
                     Column(Modifier.width(76.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Avatar(artists[i].key, 68.dp)
+                        ArtistAvatar(artists[i].key, 68.dp)
                         Text(artists[i].key, color = Snow, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 6.dp))
                     }

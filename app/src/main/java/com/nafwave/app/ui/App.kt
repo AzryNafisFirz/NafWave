@@ -170,7 +170,8 @@ private fun NavBar(tab: Tab, haze: HazeState, onSelect: (Tab) -> Unit) {
     val index = Tab.entries.indexOf(tab)
     BoxWithConstraints(
         Modifier.fillMaxWidth()
-            .glass(34.dp, floating = true, haze = haze, elevation = 14.dp, tintAlpha = .02f, refraction = 1.8f, blur = 2.dp)
+            .glass(34.dp, floating = true, haze = haze, elevation = 14.dp, tintAlpha = .02f, refraction = 1.8f, blur = 8.dp)
+            .background(Ink.copy(alpha = .68f))
             .padding(6.dp)
     ) {
         val itemW = maxWidth / Tab.entries.size
@@ -207,7 +208,7 @@ private fun Header(title: String, onProfile: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text("NAFWAVE", color = Green, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
-            Text(title, color = Snow, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = Snow, fontSize = if (title.length > 22) 17.sp else if (title.length > 15) 20.sp else 26.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         MyAvatar(Taste.name, 44.dp, Modifier.jelly(22.dp, onClick = onProfile))
     }
@@ -242,7 +243,11 @@ internal fun SongRow(song: MediaItem, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Cover(song)
-        Titles(song, Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Titles(song, Modifier.fillMaxWidth())
+            // Titles memberi jarak kiri sendiri; samakan untuk baris pendengar.
+            Box(Modifier.padding(start = 12.dp)) { RowListeners(song.mediaId) }
+        }
     }
 }
 
@@ -250,7 +255,7 @@ internal fun SongRow(song: MediaItem, onClick: () -> Unit) {
 private fun MiniPlayer(item: MediaItem, player: PlayerState, haze: HazeState, onOpen: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().swipeSongs(player::next, player::previous).jelly(28.dp, onClick = onOpen)
-            .glass(28.dp, floating = true, haze = haze, glow = Green).padding(10.dp)
+            .glass(28.dp, floating = true, haze = haze, glow = Green).background(Ink.copy(alpha = .68f)).padding(10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Cover(item)

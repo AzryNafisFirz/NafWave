@@ -34,7 +34,7 @@ fun FriendsScreen(
     onTogether: () -> Unit = {}, onGroups: () -> Unit = {}
 ) {
     if (!Social.configured) return Notice("Server belum diatur di build ini.")
-    if (Social.userId == null) return Notice("Menyiapkan akunmu… pastikan internet aktif.")
+    if (Social.userId == null) return Column(Modifier.padding(16.dp)) { LoginPrompt() }
 
     val scope = rememberCoroutineScope()
     val task = remember { Task(scope) }
