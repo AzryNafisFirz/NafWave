@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -62,5 +63,5 @@ fun CrashLogsScreen(onClose: () -> Unit) {
 }
 
 private fun Modifier.androidxPointerBlock(): Modifier = this.then(
-    Modifier.pointerInput(Unit) { androidx.compose.foundation.gestures.detectTapGestures {} }
+    Modifier.pointerInput(Unit) { detectTapGestures {} }
 )

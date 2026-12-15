@@ -16,6 +16,7 @@ import com.nafwave.app.playback.Library
 import com.nafwave.app.playback.Downloads
 import com.nafwave.app.ui.NafWaveApp
 import com.nafwave.app.ui.NafWaveTheme
+import com.nafwave.app.ui.AmbientClockHost
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

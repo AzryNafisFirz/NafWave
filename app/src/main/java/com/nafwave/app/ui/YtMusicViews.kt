@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 @Composable
 private fun YtLoginDialog(onClose: () -> Unit) {
     val context = LocalContext.current
-    Dialog(onDismiss = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(Ink).statusBarsPadding()) {
             AndroidView(
                 modifier = Modifier.fillMaxSize().padding(top = 48.dp),
