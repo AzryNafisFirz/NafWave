@@ -68,5 +68,5 @@ fun Text(
     style: TextStyle = LocalTextStyle.current
 ) = androidx.compose.material3.Text(
     text, modifier, color, fontSize, fontStyle, fontWeight, fontFamily, letterSpacing, textDecoration,
-    textAlign, lineHeight, overflow, softWrap, maxLines, minLines, emptyMap(), onTextLayout, style
+    textAlign, lineHeight, overflow, softWrap, maxLines, minLines, emptyMap(), onTextLayout ?: { _ -> }, style
 )
