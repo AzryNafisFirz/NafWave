@@ -52,12 +52,12 @@ fun StorageSection() {
     }
     Text("Playlist dan akunmu tidak ikut terhapus.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
 
-    if (confirm) AlertDialog(
-        onDismissRequest = { confirm = false },
-        title = { Text("Hapus semua unduhan?") },
+    if (confirm) NafAlert(
+        onDismiss = { confirm = false },
+        title = "Hapus semua unduhan?",
         text = { Text("Lagu tidak lagi bisa diputar offline. Kamu bisa mengunduhnya lagi nanti.") },
-        confirmButton = { GlassMini("Hapus") { Downloads.clearAll(); confirm = false; refresh++ } },
-        dismissButton = { GlassMini("Batal") { confirm = false } }
+        confirm = { NafMini("Hapus") { Downloads.clearAll(); confirm = false; refresh++ } },
+        dismiss = { NafMini("Batal") { confirm = false } }
     )
 }
 

@@ -59,6 +59,7 @@ fun NafWaveApp() {
     val haze = remember { HazeState() }
     val player = rememberPlayerState()
     val context = LocalContext.current
+    if (PipState.inPip) { PipVideo(player); return }
 
     val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO
         else Manifest.permission.READ_EXTERNAL_STORAGE
@@ -75,6 +76,16 @@ fun NafWaveApp() {
         )
     }
     var profile by remember { mutableStateOf<Person?>(null) }
+    var crashLogs by remember { mutableStateOf(false) }
+    LaunchedEffect(Launch.target) {
+        when (Launch.target) {
+            "search" -> tab = Tab.Search
+            "library" -> tab = Tab.Library
+            "settings" -> tab = Tab.Settings
+            "crashlogs" -> crashLogs = true
+        }
+        Launch.target = null
+    }
     var publicPlaylist by remember { mutableStateOf<PlaylistInfo?>(null) }
     var chat by remember { mutableStateOf<Person?>(null) }
     var together by remember { mutableStateOf(false) }
@@ -151,6 +162,7 @@ fun NafWaveApp() {
         artist?.let { ArtistScreen(it, player) { artist = null } }
         profile?.let { ProfileScreen(it, player, onPlaylist = { profile = null; publicPlaylist = it }) { profile = null } }
         chat?.let { ChatScreen(it) { chat = null } }
+        if (crashLogs) CrashLogsScreen { crashLogs = false }
         AnimatedVisibility(together, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
             TogetherScreen(player) { together = false }
         }
@@ -238,8 +250,8 @@ private fun Titles(item: MediaItem, modifier: Modifier) {
 @Composable
 internal fun SongRow(song: MediaItem, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).jelly(18.dp, onClick = onClick)
-            .glass(18.dp, elevation = 0.dp, sheen = false).padding(8.dp),
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).jelly(20.dp, onClick = onClick)
+            .nafPanel(20.dp, Blue, .45f).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Cover(song)

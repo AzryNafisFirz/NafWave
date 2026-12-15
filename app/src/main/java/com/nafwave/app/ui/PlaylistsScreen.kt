@@ -31,19 +31,7 @@ import kotlin.math.roundToInt
 @Composable
 fun PublicPlaylistRows(list: List<PlaylistInfo>, onOpen: (PlaylistInfo) -> Unit) {
     list.forEach { p ->
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 4.dp).jelly(22.dp) { onOpen(p) }
-                .glass(22.dp, glow = Violet, elevation = 6.dp, sheen = false).padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Violet, Blue))).dotPattern(),
-                Alignment.Center
-            ) { Icon(NafIcons.QueueMusic, null, tint = Ink) }
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(p.name, color = Snow, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${p.ownerName} · ${p.count} lagu", color = Muted, fontSize = 13.sp)
-            }
+        NafListRow(p.name, "${p.ownerName} · ${p.count} lagu", Violet, NafIcons.QueueMusic, onClick = { onOpen(p) }) {
             Icon(NafIcons.ChevronRight, null, tint = Muted)
         }
     }
@@ -61,14 +49,14 @@ fun PublishRow(name: String) {
 
     Column {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GlassButton(if (published == true) "Perbarui publik" else "Jadikan publik", enabled = !task.busy && published != null) {
+            NafButton(if (published == true) "Perbarui publik" else "Jadikan publik", enabled = !task.busy && published != null) {
                 task.run {
                     val n = Social.publishPlaylist(name, Library.playlists[name].orEmpty())
                     published = true
                     note = "Terbit dengan $n lagu YouTube Music."
                 }
             }
-            if (published == true) GlassButton("Batalkan", accent = Coral, enabled = !task.busy) {
+            if (published == true) NafButton("Batalkan", accent = Coral, enabled = !task.busy) {
                 task.run { Social.unpublishPlaylist(name); published = false; note = "Tidak lagi publik." }
             }
         }
@@ -103,11 +91,11 @@ fun PublicPlaylistScreen(info: PlaylistInfo, player: PlayerState, onClose: () ->
         }
         task.message?.let { Text(it, color = Green) }
         var reviews by remember { mutableStateOf(false) }
-        GlassButton("★ Nilai dan ulasan", accent = Amber) { reviews = true }
+        NafButton("★ Nilai dan ulasan", accent = Amber) { reviews = true }
         if (reviews) ReviewsSheet("pl:${info.id}") { reviews = false }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GlassButton("Putar", enabled = songs.isNotEmpty()) { player.play(songs, 0) }
-            GlassButton(if (saved) "Tersimpan" else "Simpan ke Koleksi", accent = Blue, enabled = songs.isNotEmpty() && !saved) {
+            NafButton("Putar", enabled = songs.isNotEmpty()) { player.play(songs, 0) }
+            NafButton(if (saved) "Tersimpan" else "Simpan ke Koleksi", accent = Blue, enabled = songs.isNotEmpty() && !saved) {
                 var name = info.name
                 var i = 2
                 while (name in Library.playlists) name = "${info.name} ($i)".also { i++ }
@@ -116,6 +104,7 @@ fun PublicPlaylistScreen(info: PlaylistInfo, player: PlayerState, onClose: () ->
                 saved = true
             }
         }
+        DownloadAllButton(songs, Modifier.padding(top = 4.dp))
         LazyColumn(contentPadding = PaddingValues(bottom = 200.dp)) {
             songList(songs, player, if (task.busy) "Memuat..." else "Playlist kosong.")
         }
@@ -155,18 +144,17 @@ fun AutoPlaylistsScreen(player: PlayerState) {
     val current = autoKinds.firstOrNull { it.first == kind }
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 200.dp)) {
         if (current == null) {
-            item { EmptyHint("Dibuat otomatis dari lagu yang kamu dengar.") }
+            item { NafHint("Dibuat otomatis dari lagu yang kamu dengar.") }
             autoKinds.forEach { (key, title, desc) ->
                 item(key = key) {
                     val tone = when (key) { "top_month" -> Green; "recent" -> Blue; else -> Coral }
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 6.dp).jelly(26.dp) { kind = key }
-                            .glass(26.dp, glow = tone, elevation = 12.dp)
-                            .background(Brush.linearGradient(listOf(tone.copy(.30f), Violet.copy(.20f)))).dotPattern().padding(18.dp),
+                            .nafPanel(26.dp, tone, 1f).padding(18.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(title, color = Snow, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text(title, color = Snow, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
                             Text(desc, color = Muted, fontSize = 13.sp)
                         }
                         Icon(NafIcons.ChevronRight, null, tint = tone)
@@ -181,8 +169,8 @@ fun AutoPlaylistsScreen(player: PlayerState) {
                 }
                 val list = songs.orEmpty()
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GlassButton("Putar", enabled = list.isNotEmpty()) { player.play(list, 0) }
-                    GlassButton(if (saved) "Tersimpan" else "Simpan ke Koleksi", accent = Blue, enabled = list.isNotEmpty() && !saved) {
+                    NafButton("Putar", primary = true, enabled = list.isNotEmpty()) { player.play(list, 0) }
+                    NafButton(if (saved) "Tersimpan" else "Simpan ke Koleksi", accent = Blue, enabled = list.isNotEmpty() && !saved) {
                         var name = current.second
                         var i = 2
                         while (name in Library.playlists) name = "${current.second} ($i)".also { i++ }
@@ -191,6 +179,7 @@ fun AutoPlaylistsScreen(player: PlayerState) {
                         saved = true
                     }
                 }
+                DownloadAllButton(list, Modifier.padding(top = 4.dp))
                 error?.let { Text(it, color = Green) }
             }
             songList(songs.orEmpty(), player, if (songs == null && error == null) "Memuat..." else "Belum ada lagu. Dengarkan lagu YouTube Music dulu (30 detik per lagu).")

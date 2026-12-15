@@ -113,7 +113,8 @@ val Sky = Color(0xFF7FC4E0)
  */
 @Stable
 class GlassEnv(val scene: GraphicsLayer, val backdrop: GraphicsLayer) {
-    var phase by mutableFloatStateOf(0f)
+    /** Dari [AmbientClock]; dibaca hanya saat menggambar. Mode hemat: diam. */
+    val phase: Float get() = if (Settings.saver) 0f else (AmbientClock.nanos % 9_000_000_000L) / 9_000_000_000f
 }
 
 val LocalGlass = staticCompositionLocalOf<GlassEnv?> { null }
@@ -122,20 +123,7 @@ val LocalGlass = staticCompositionLocalOf<GlassEnv?> { null }
 fun rememberGlassEnv(): GlassEnv {
     val scene = rememberGraphicsLayer()
     val backdrop = rememberGraphicsLayer()
-    val env = remember { GlassEnv(scene, backdrop) }
-    val animate = !Settings.saver
-    LaunchedEffect(animate) {
-        if (!animate) return@LaunchedEffect
-        var last = 0L
-        while (true) withFrameNanos {
-            // Kilau lambat cukup 30 fps.
-            if (it - last >= 32_000_000L) {
-                last = it
-                env.phase = (it % 9_000_000_000L) / 9_000_000_000f
-            }
-        }
-    }
-    return env
+    return remember { GlassEnv(scene, backdrop) }
 }
 
 /** Merekam isi modifier ini ke [layer] lalu menggambarnya seperti biasa. */
@@ -279,6 +267,9 @@ fun Modifier.glass(
     val fx = remember(real) { if (real) AgslGlass() else null }
     var pos by remember { mutableStateOf(Offset.Zero) }
     val density = LocalDensity.current
+    val deepBase = if (glow == Color.Black) Blue else glow
+    val deepTop = remember(deepBase) { tone(deepBase, .52f, .30f).copy(alpha = .66f) }
+    val deepBottom = remember { Color(0xFF0A1019).copy(alpha = .86f) }
 
     var m = this
     if (elevation > 0.dp && !saver) {
@@ -307,9 +298,14 @@ fun Modifier.glass(
             }
             drawLayer(layer)
         } else if (saver || lite || (floating && haze == null) || !floating || env == null) {
-            // Kaca ringan: tanpa blur, tetap berlapis dan berkilau.
-            drawRect(Brush.verticalGradient(listOf(Color.White.copy(.17f), Color.White.copy(.07f))))
-            if (lite) drawRect(Ink.copy(alpha = .22f)) else if (floating) drawRect(Ink.copy(alpha = .12f))
+            // Kaca ringan: tanpa blur. Dasar gelap berona (bukan abu-abu rata), tetap berlapis dan berkilau.
+            if (floating) {
+                drawRect(Brush.verticalGradient(listOf(Color.White.copy(.17f), Color.White.copy(.07f))))
+                drawRect(Ink.copy(alpha = .12f))
+            } else {
+                drawRect(Brush.linearGradient(listOf(deepTop, deepBottom), Offset.Zero, Offset(w, h)))
+                if (lite) drawRect(Ink.copy(alpha = .16f))
+            }
         }
         drawRect(tint.copy(alpha = tintAlpha))
         drawRect(Brush.verticalGradient(0f to Color.White.copy(.10f), .38f to Color.Transparent))
@@ -426,6 +422,8 @@ fun GlassCard(
 fun GlassButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, accent: Color = Green, onClick: () -> Unit) {
     Box(
         modifier.jelly(22.dp, enabled, onClick).glass(22.dp, glow = if (enabled) accent else Color.Black, elevation = if (enabled) 10.dp else 0.dp, sheen = enabled)
+            .background(if (enabled) accent.copy(alpha = .16f) else Color.Transparent)
+            .border(1.dp, if (enabled) accent.copy(alpha = .50f) else Color.White.copy(alpha = .08f), RoundedCornerShape(22.dp))
             .padding(horizontal = 18.dp, vertical = 11.dp),
         Alignment.Center
     ) {
@@ -437,10 +435,12 @@ fun GlassButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = 
 fun GlassChip(label: String, selected: Boolean, accent: Color = Green, onClick: () -> Unit) {
     val fill by animateColorAsState(if (selected) accent else Color.Transparent, tween(280), label = "chipFill")
     val text by animateColorAsState(if (selected) Ink else Snow, tween(280), label = "chipText")
+    val chip = RoundedCornerShape(20.dp)
     Box(
         Modifier.jelly(20.dp, onClick = onClick)
-            .glass(20.dp, glow = if (selected) accent else Color.Black, elevation = if (selected) 10.dp else 4.dp, sheen = false)
-            .background(fill.copy(alpha = fill.alpha * .92f))
+            .clip(chip)
+            .background(if (selected) Brush.linearGradient(listOf(fill, lerp(fill, Blue, .45f))) else Brush.linearGradient(listOf(Color.White.copy(.07f), Color.White.copy(.03f))))
+            .border(1.dp, if (selected) Color.White.copy(.35f) else Color.White.copy(.14f), chip)
             .padding(horizontal = 16.dp, vertical = 9.dp),
         Alignment.Center
     ) { Text(label, color = text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
@@ -510,13 +510,13 @@ fun GlassDialog(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Un
                         val s = .88f + .12f * enter.value
                         scaleX = s; scaleY = s; alpha = enter.value.coerceIn(0f, 1f)
                     }
-                    .background(Ink.copy(alpha = .72f), RoundedCornerShape(32.dp))
-                    .glass(32.dp, elevation = 0.dp, sheen = false)
-                    .dotPattern()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                content = content
-            )
+                    .nafPanel(34.dp, Green, opaque = true)
+                    .padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                WaveMark(width = 40.dp)
+                content()
+            }
         }
     }
 }

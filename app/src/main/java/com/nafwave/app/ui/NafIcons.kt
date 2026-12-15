@@ -138,4 +138,6 @@ object NafIcons {
     val AutoAwesome by lazy {
         icon("sparkle", fills = listOf("M10 4l1.6 4.4L16 10l-4.4 1.6L10 16l-1.6-4.4L4 10l4.4-1.6z", "M18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z"))
     }
+    val Add by lazy { icon("add", listOf("M12 5v14", "M5 12h14")) }
+    val PlaylistAdd by lazy { icon("playlist_add", listOf("M4 7h10", "M4 12h7", "M4 17h7", "M17 12v7", "M13.5 15.5h7")) }
 }

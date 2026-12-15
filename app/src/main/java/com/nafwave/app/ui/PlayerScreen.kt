@@ -88,11 +88,23 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
     val liked = Library.isFavorite(item)
 
     LaunchedEffect(item.mediaId, player.playing) {
+        var lastPoll = 0L
         while (true) {
-            position.longValue = player.controller?.currentPosition ?: 0L
-            duration = player.controller?.duration?.coerceAtLeast(0L) ?: 0L
-            // Saat diputar ikut tiap frame (60-120 fps); saat jeda cukup sesekali agar hemat baterai.
-            if (player.playing) withFrameNanos { } else delay(250)
+            if (player.playing) {
+                // Posisi dibaca sekitar 30 kali per detik: 1 piksel gagang seekbar butuh jauh lebih lama dari itu,
+                // dan gelombang di seekbar tetap berjalan di setiap frame lewat fasenya sendiri.
+                withFrameNanos { now ->
+                    if (now - lastPoll >= 30_000_000L) {
+                        lastPoll = now
+                        position.longValue = player.controller?.currentPosition ?: 0L
+                        duration = player.controller?.duration?.coerceAtLeast(0L) ?: 0L
+                    }
+                }
+            } else {
+                position.longValue = player.controller?.currentPosition ?: 0L
+                duration = player.controller?.duration?.coerceAtLeast(0L) ?: 0L
+                delay(250)
+            }
         }
     }
 
@@ -120,13 +132,17 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                         MenuKey(
                             Modifier.size(46.dp), CircleShape, dark = true,
                             items = listOf(
-                                MenuEntry("Komentar dan rating") { panel = Panel.COMMENTS },
-                                MenuEntry(if (liked) "Hapus dari favorit" else "Tambah ke favorit") { Library.toggleFavorite(item) },
-                                MenuEntry("Tambah ke playlist") { adding = true }
-                            ) + (if (Downloads.canDownload(item)) listOf(
-                                if (Downloads.isDownloaded(item)) MenuEntry("Hapus unduhan") { Downloads.remove(item) }
-                                else MenuEntry("Unduh untuk offline") { if (Settings.askDownloadQuality) askDownload = true else Downloads.download(item) }
-                            ) else emptyList())
+                                NafMenuItem("Komentar dan rating", NafIcons.Forum) { panel = Panel.COMMENTS },
+                                NafMenuItem(if (liked) "Hapus dari favorit" else "Tambah ke favorit", NafIcons.Favorite, checked = liked) { Library.toggleFavorite(item) },
+                                NafMenuItem("Tambah ke playlist", NafIcons.PlaylistAdd) { adding = true }
+                            ) + (if (Downloads.canDownload(item)) {
+                                if (Downloads.isDownloaded(item)) listOf(
+                                    NafMenuItem("Lengkapi lirik dan gambar unduhan", NafIcons.Download) { Downloads.complete(item) },
+                                    NafMenuItem("Hapus unduhan", NafIcons.Delete, danger = true) { Downloads.remove(item) }
+                                ) else listOf(
+                                    NafMenuItem("Unduh untuk offline", NafIcons.Download) { if (Settings.askDownloadQuality) askDownload = true else Downloads.download(item) }
+                                )
+                            } else emptyList())
                         )
                     }
                 }
@@ -178,7 +194,7 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
                         val cell = Modifier.weight(1f).height(56.dp)
                         val round = RoundedCornerShape(26.dp)
-                        Key(NafIcons.QueueMusic, "Tambah ke playlist", cell, round) { adding = true }
+                        Key(NafIcons.QueueMusic, "Selanjutnya", cell, round, active = sheet == 3) { sheet = 3 }
                         SleepButton(cell, round)
                         Key(NafIcons.Shuffle, "Acak", cell, round, active = shuffle) {
                             shuffle = !shuffle
@@ -196,11 +212,12 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                         }
                         MenuKey(
                             cell, round,
+                            above = true,
                             items = listOf(
-                                MenuEntry("Antrean") { sheet = 3 },
-                                MenuEntry("Mode video") { if (item.mediaId.startsWith("http")) panel = Panel.VIDEO },
-                                MenuEntry("Equalizer") { sheet = 1 },
-                                MenuEntry("Gaya lirik") { sheet = 2; panel = Panel.LYRICS }
+                                NafMenuItem("Mode video", NafIcons.PlayCircle, checked = panel == Panel.VIDEO) { if (item.mediaId.startsWith("http")) panel = Panel.VIDEO },
+                                NafMenuItem("Equalizer", NafIcons.Equalizer) { sheet = 1 },
+                                NafMenuItem("Gaya lirik", NafIcons.Chat) { sheet = 2; panel = Panel.LYRICS },
+                                NafMenuItem("Tambah ke playlist", NafIcons.PlaylistAdd) { adding = true }
                             )
                         )
                     }
@@ -275,8 +292,6 @@ private fun Modifier.press(source: MutableInteractionSource): Modifier {
     return graphicsLayer { scaleX = scale; scaleY = scale }
 }
 
-private class MenuEntry(val label: String, val action: () -> Unit)
-
 /** Tombol kaca dengan efek tekan. [dark] = bulat gelap seperti tombol tutup/menu di bilah atas. */
 @Composable
 private fun Key(
@@ -297,15 +312,11 @@ private fun Key(
 }
 
 @Composable
-private fun MenuKey(modifier: Modifier, shape: Shape, dark: Boolean = false, items: List<MenuEntry>) {
+private fun MenuKey(modifier: Modifier, shape: Shape, dark: Boolean = false, above: Boolean = false, items: List<NafMenuItem>) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        Key(NafIcons.MoreVert, "Menu lainnya", Modifier.fillMaxSize(), shape, dark = dark) { open = true }
-        DropdownMenu(open, { open = false }) {
-            items.forEach { entry ->
-                DropdownMenuItem(text = { Text(entry.label) }, onClick = { open = false; entry.action() })
-            }
-        }
+        Key(NafIcons.MoreVert, "Menu lainnya", Modifier.fillMaxSize(), shape, dark = dark, active = open) { open = true }
+        NafMenu(open, { open = false }, items, above)
     }
 }
 
@@ -353,14 +364,15 @@ private fun SleepButton(modifier: Modifier, shape: Shape) {
         Key(NafIcons.Bedtime, "Timer tidur", Modifier.fillMaxSize(), shape, active = Settings.sleepMinutes > 0) {
             open = true
         }
-        DropdownMenu(open, { open = false }) {
-            listOf(0, 15, 30, 45, 60).forEach { minutes ->
-                DropdownMenuItem(
-                    text = { Text(if (minutes == 0) "Matikan timer" else "$minutes menit") },
-                    onClick = { Settings.sleep(minutes); open = false }
-                )
+        NafMenu(
+            open, { open = false }, above = true,
+            items = listOf(0, 15, 30, 45, 60).map { minutes ->
+                NafMenuItem(
+                    if (minutes == 0) "Matikan timer" else "$minutes menit", NafIcons.Bedtime,
+                    checked = Settings.sleepMinutes == minutes
+                ) { Settings.sleep(minutes) }
             }
-        }
+        )
     }
 }
 

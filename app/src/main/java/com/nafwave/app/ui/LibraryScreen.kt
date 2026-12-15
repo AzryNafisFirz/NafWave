@@ -33,19 +33,7 @@ import com.nafwave.app.playback.PlayerState
 
 @Composable
 private fun SectionChip(label: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
-    val fill by animateColorAsState(if (selected) Green else Color.White.copy(.08f), label = "chip")
-    val content by animateColorAsState(if (selected) Ink else Snow, label = "chipText")
-    Row(
-        Modifier.jelly(22.dp, onClick = onClick)
-            .glass(22.dp, glow = if (selected) Green else Color.Black, elevation = if (selected) 10.dp else 4.dp, sheen = false)
-            .background(fill.copy(alpha = fill.alpha * .9f))
-            .animateContentSize().padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(icon, label, Modifier.size(18.dp), tint = content)
-        if (selected) Text(label, color = content, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp))
-        else Text(label, color = content, modifier = Modifier.padding(start = 4.dp))
-    }
+    NafTab(label, selected, Green, icon, onClick)
 }
 
 private val sections = listOf("Favorit", "Riwayat", "Playlist", "Otomatis", "Offline")
@@ -85,6 +73,7 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
                         }
                     }
                     item(key = "publish") { PublishRow(playlist) }
+                    item(key = "download-all") { DownloadAllButton(Library.playlists[playlist].orEmpty(), Modifier.padding(vertical = 4.dp)) }
                     songList(Library.playlists[playlist].orEmpty(), player, "Playlist masih kosong.") {
                         Library.removeFrom(playlist, it)
                     }
@@ -93,29 +82,16 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row {
-                                GlassButton("+ Buat playlist") { creating = true }
+                                NafButton("Buat playlist", primary = true) { creating = true }
                                 Spacer(Modifier.width(8.dp))
-                                GlassButton("Impor", accent = Blue) { importing = true }
+                                NafButton("Impor", accent = Blue) { importing = true }
                             }
-                            GlassButton("Impor dari YouTube Music", accent = Green) { ytImport = true }
+                            NafButton("Impor dari YouTube Music", accent = Green) { ytImport = true }
                         }
                     }
                     Library.playlists.forEach { (name, list) ->
                         item(key = name) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(vertical = 5.dp).jelly(24.dp) { opened = name }
-                                    .glass(24.dp, glow = Violet, elevation = 8.dp, sheen = false).padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    Modifier.size(48.dp).clip(RoundedCornerShape(16.dp))
-                                        .background(Brush.linearGradient(listOf(Violet.copy(.35f), Green.copy(.18f)))).dotPattern(),
-                                    Alignment.Center
-                                ) { Icon(NafIcons.QueueMusic, null, tint = Green) }
-                                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                                    Text(name, color = Snow, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                    Text("${list.size} lagu", color = Muted, fontSize = 13.sp)
-                                }
+                            NafListRow(name, "${list.size} lagu", Violet, NafIcons.QueueMusic, onClick = { opened = name }) {
                                 Icon(NafIcons.ChevronRight, null, tint = Muted)
                             }
                         }
@@ -131,9 +107,9 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
                 }
                 else -> {
                     downloadsSection(player)
-                    item(key = "device-title") { Text("Di perangkat", color = Snow, fontSize = 18.sp, modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)) }
+                    item(key = "device-title") { NafSection("Di perangkat", Blue) }
                     when {
-                        !granted -> item { GlassButton("Izinkan akses lagu", onClick = request) }
+                        !granted -> item { NafButton("Izinkan akses lagu", onClick = request) }
                         offline == null -> item { LoadingDots() }
                         else -> songList(offline, player, "Belum ada lagu di perangkat.")
                     }
@@ -149,7 +125,7 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
 fun androidx.compose.foundation.lazy.LazyListScope.songList(
     list: List<MediaItem>, player: PlayerState, empty: String, onRemove: ((MediaItem) -> Unit)? = null
 ) {
-    if (list.isEmpty()) item { Text(empty, color = Muted, modifier = Modifier.padding(vertical = 16.dp)) }
+    if (list.isEmpty()) item { NafHint(empty) }
     else itemsIndexed(list, key = { _, s -> s.mediaId }) { i, song ->
         val context = LocalContext.current
         Row(
@@ -173,12 +149,12 @@ fun androidx.compose.foundation.lazy.LazyListScope.songList(
 fun NewPlaylistDialog(onDone: () -> Unit) {
     var name by remember { mutableStateOf("") }
     GlassDialog(onDone) {
-        Text("Playlist baru", color = Snow, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        DialogTitle("Playlist baru")
         GlassField(name, { name = it }, "Nama playlist", lite = true)
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
-            GlassButton("Batal", accent = Muted, onClick = onDone)
+            NafButton("Batal", accent = Muted, onClick = onDone)
             Spacer(Modifier.width(8.dp))
-            GlassButton("Buat", enabled = name.isNotBlank()) { Library.createPlaylist(name.trim()); onDone() }
+            NafButton("Buat", enabled = name.isNotBlank()) { Library.createPlaylist(name.trim()); onDone() }
         }
     }
 }
@@ -190,23 +166,36 @@ fun AddToPlaylistDialog(item: MediaItem, onDone: () -> Unit) {
         NewPlaylistDialog { creating = false }
         return
     }
-    GlassDialog(onDone) {
-        Text("Tambah ke playlist", color = Snow, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-        if (Library.playlists.isEmpty()) Text("Belum ada playlist.", color = Muted)
-        Library.playlists.keys.forEach { name ->
-            Row(
-                Modifier.fillMaxWidth().jelly(18.dp) { Library.addTo(name, item); onDone() }
-                    .glass(18.dp, glow = Color.Black, elevation = 0.dp, sheen = false).padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(NafIcons.QueueMusic, null, Modifier.size(20.dp), tint = Green)
-                Text(name, color = Snow, modifier = Modifier.padding(start = 10.dp), maxLines = 1)
+    NafSheet("Tambah ke playlist", onDone, item.mediaMetadata.title?.toString()) {
+        Row(
+            Modifier.fillMaxWidth().jelly(22.dp) { creating = true }
+                .nafPanel(22.dp, Green).padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            NafBadge(NafIcons.Add, Green, Blue, 42.dp)
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text("Playlist baru", color = Snow, fontWeight = FontWeight.Bold)
+                Text(
+                    if (Library.playlists.isEmpty()) "Kamu belum punya playlist. Buat yang pertama." else "Buat lalu simpan lagu ini ke sana",
+                    color = Muted, fontSize = 13.sp
+                )
             }
+            Icon(NafIcons.ChevronRight, null, tint = Muted)
         }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
-            GlassButton("Batal", accent = Muted, onClick = onDone)
-            Spacer(Modifier.width(8.dp))
-            GlassButton("Playlist baru") { creating = true }
+        Column(Modifier.padding(top = 8.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Library.playlists.forEach { (name, list) ->
+                Row(
+                    Modifier.fillMaxWidth().nafPanel(20.dp, Violet, .5f)
+                        .clickable { Library.addTo(name, item); onDone() }.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    NafBadge(NafIcons.QueueMusic, Violet, Blue, 42.dp)
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(name, color = Snow, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text("${list.size} lagu", color = Muted, fontSize = 13.sp)
+                    }
+                }
+            }
         }
     }
 }
@@ -217,15 +206,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.collectionHeader(titl
     item(key = "header-$title") {
         Column(
             Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp)
-                .glass(24.dp, glow = Green, elevation = 8.dp, sheen = false)
-                .background(Brush.linearGradient(listOf(Green.copy(.24f), Blue.copy(.10f)))).padding(16.dp)
+                .nafPanel(26.dp, Green, 1f).padding(18.dp)
         ) {
+            WaveMark(Modifier.padding(bottom = 8.dp), width = 38.dp)
             Text(title, color = Snow, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
             Text("${list.size} lagu", color = Muted, fontSize = 13.sp)
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GlassButton("Putar") { player.play(list, 0) }
-                GlassButton("Acak", accent = Blue) { player.play(list.shuffled(), 0) }
+                NafButton("Putar", primary = true) { player.play(list, 0) }
+                NafButton("Acak", accent = Blue) { player.play(list.shuffled(), 0) }
             }
+            DownloadAllButton(list, Modifier.padding(top = 8.dp))
         }
     }
 }

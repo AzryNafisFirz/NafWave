@@ -28,6 +28,7 @@ fun VideoPanel(item: MediaItem, player: PlayerState, onAudioOnly: () -> Unit) {
     LaunchedEffect(item.mediaId) {
         heights = withContext(Dispatchers.IO) { YouTube.videoHeights(item.mediaId) }
     }
+    DisposableEffect(Unit) { PipState.videoActive = true; onDispose { PipState.videoActive = false } }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(18.dp)).background(Color.Black)) {
             AndroidView(
@@ -37,11 +38,11 @@ fun VideoPanel(item: MediaItem, player: PlayerState, onAudioOnly: () -> Unit) {
             )
         }
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(false, onAudioOnly, { Text("Audio saja") })
+            NafTab("Audio saja", false, Blue) { onAudioOnly() }
             heights.orEmpty().forEach { h ->
-                FilterChip(Settings.videoQuality == h, {
+                NafTab("${h}p", Settings.videoQuality == h, Green) {
                     if (Settings.videoQuality != h) { Settings.updateVideoQuality(h); player.reload() }
-                }, { Text("${h}p") })
+                }
             }
         }
         when {

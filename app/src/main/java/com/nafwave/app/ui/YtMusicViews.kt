@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 @Composable
 private fun YtLoginDialog(onClose: () -> Unit) {
     val context = LocalContext.current
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismiss = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(Ink).statusBarsPadding()) {
             AndroidView(
                 modifier = Modifier.fillMaxSize().padding(top = 48.dp),
@@ -54,7 +54,7 @@ private fun YtLoginDialog(onClose: () -> Unit) {
             )
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Masuk ke Google", color = Snow, fontSize = 18.sp, modifier = Modifier.weight(1f))
-                GlassMini("Tutup", accent = Muted) { onClose() }
+                NafMini("Tutup", accent = Muted) { onClose() }
             }
         }
     }
@@ -120,9 +120,9 @@ fun YtMusicImportDialog(onDone: () -> Unit) {
         }
     }
 
-    AlertDialog(
-        onDismissRequest = { if (!busy) onDone() },
-        title = { Text("YouTube Music") },
+    NafAlert(
+        onDismiss = { if (!busy) onDone() },
+        title = "YouTube Music",
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!YtMusic.loggedIn) {
@@ -159,18 +159,18 @@ fun YtMusicImportDialog(onDone: () -> Unit) {
                 if (busy || (YtMusic.loggedIn && lists == null && status != null && !status!!.contains("habis") && !status!!.contains("Gagal"))) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
-        confirmButton = {
+        confirm = {
             when {
-                finished -> GlassMini("Selesai") { onDone() }
-                !YtMusic.loggedIn -> GlassMini("Masuk dengan Google") { login = true }
-                else -> GlassMini("Impor ${picked.size}", enabled = !busy && picked.isNotEmpty() && lists != null) { start() }
+                finished -> NafMini("Selesai") { onDone() }
+                !YtMusic.loggedIn -> NafMini("Masuk dengan Google") { login = true }
+                else -> NafMini("Impor ${picked.size}", enabled = !busy && picked.isNotEmpty() && lists != null) { start() }
             }
         },
-        dismissButton = {
+        dismiss = {
             if (!busy && !finished) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (YtMusic.loggedIn) GlassMini("Keluar akun", accent = Muted) { YtMusic.logout(); lists = null; status = null }
-                    GlassMini("Batal", accent = Muted) { onDone() }
+                    if (YtMusic.loggedIn) NafMini("Keluar akun", accent = Muted) { YtMusic.logout(); lists = null; status = null }
+                    NafMini("Batal", accent = Muted) { onDone() }
                 }
             }
         }

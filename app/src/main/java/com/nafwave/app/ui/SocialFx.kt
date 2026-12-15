@@ -39,8 +39,7 @@ internal fun ActionTile(title: String, sub: String, icon: ImageVector, from: Col
         0f, 6.2831855f, infiniteRepeatable(tween(4200, easing = LinearEasing)), label = "tileT"
     )
     Box(
-        modifier.jelly(26.dp, onClick = onClick).glass(26.dp, glow = from, elevation = 12.dp)
-            .background(Brush.linearGradient(listOf(from.copy(.34f), to.copy(.12f)))).dotPattern()
+        modifier.jelly(26.dp, onClick = onClick).nafPanel(26.dp, from, 1f)
     ) {
         Icon(
             icon, null,
@@ -65,8 +64,7 @@ internal fun StreakCard(days: Int) {
     val filled = if (days == 0) 0 else (days - 1) % 7 + 1
     val fire = Color(0xFFE0B070)
     Column(
-        Modifier.fillMaxWidth().glass(28.dp, glow = Color(0xFFDB7F8F), elevation = 14.dp)
-            .background(Brush.linearGradient(listOf(fire.copy(.30f), Color(0xFFDB7F8F).copy(.12f)))).dotPattern().padding(18.dp)
+        Modifier.fillMaxWidth().nafPanel(28.dp, fire, 1f).padding(18.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(56.dp), Alignment.Center) {
@@ -81,7 +79,7 @@ internal fun StreakCard(days: Int) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(7) { Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(if (it < filled) fire else Snow.copy(.12f))) }
+            repeat(7) { Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(Brush.horizontalGradient(if (it < filled) listOf(fire, Color(0xFFDB7F8F)) else listOf(Snow.copy(.12f), Snow.copy(.12f))))) }
         }
     }
 }
@@ -92,8 +90,7 @@ internal fun CountStat(value: Int, label: String, icon: ImageVector, tint: Color
     val shown = remember { Animatable(0f) }
     LaunchedEffect(value) { shown.animateTo(value.toFloat(), tween(900, easing = FastOutSlowInEasing)) }
     Column(
-        modifier.jelly(22.dp) {}.glass(22.dp, glow = tint, elevation = 10.dp, sheen = false)
-            .background(tint.copy(.12f)).dotPattern().padding(16.dp)
+        modifier.jelly(22.dp) {}.nafPanel(22.dp, tint, .9f).padding(16.dp)
     ) {
         Icon(icon, null, Modifier.size(22.dp), tint = tint)
         Text("${shown.value.toInt()}", color = tint, fontSize = 28.sp, fontWeight = FontWeight.Black)
@@ -109,8 +106,7 @@ internal fun BadgeRow(name: String, desc: String, value: Int, target: Int) {
     LaunchedEffect(value) { progress.animateTo((value.toFloat() / target).coerceIn(0f, 1f), tween(900)) }
     Row(
         Modifier.fillMaxWidth()
-            .glass(20.dp, glow = if (done) Green else Color.Black, elevation = if (done) 8.dp else 0.dp, sheen = false)
-            .background(if (done) Green.copy(.10f) else Color.Transparent).padding(12.dp),
+            .nafPanel(20.dp, if (done) Green else Blue, if (done) 1f else .35f).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(46.dp).clip(CircleShape).background(if (done) Green else Snow.copy(.1f)), Alignment.Center) {

@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
 import com.nafwave.app.playback.LyricLine
 import com.nafwave.app.playback.Lyrics
+import com.nafwave.app.playback.LyricTranslate
 import com.nafwave.app.playback.Settings
 import kotlinx.coroutines.CancellationException
 
@@ -57,6 +58,8 @@ fun LyricsView(item: MediaItem, duration: Long, position: () -> Long, onSeek: (L
     var attempt by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(item.mediaId, duration > 0, attempt) {
+        // Lirik yang ikut terunduh dipakai lebih dulu (jalan tanpa internet).
+        com.nafwave.app.playback.Downloads.lyrics(item.mediaId)?.let { lines = it; return@LaunchedEffect }
         if (duration <= 0) return@LaunchedEffect
         failed = false
         try {
@@ -72,17 +75,39 @@ fun LyricsView(item: MediaItem, duration: Long, position: () -> Long, onSeek: (L
         }
     }
 
+    var trans by remember(item.mediaId) { mutableStateOf<List<String>?>(null) }
+    var trBusy by remember(item.mediaId) { mutableStateOf(false) }
+    var trNone by remember(item.mediaId) { mutableStateOf(false) }
+    LaunchedEffect(item.mediaId, lines, LyricTranslate.enabled, LyricTranslate.target) {
+        trans = null; trNone = false
+        val l = lines
+        if (!LyricTranslate.enabled || l.isNullOrEmpty()) return@LaunchedEffect
+        trBusy = true
+        trans = LyricTranslate.translate(item.mediaId, l, LyricTranslate.target)
+        trNone = trans == null
+        trBusy = false
+    }
+
     val list = lines
     when {
         failed -> TextButton(onClick = { attempt++ }) { Text("Lirik gagal dimuat. Coba lagi") }
         list == null -> CircularProgressIndicator(color = LocalAccent.current)
         list.isEmpty() -> Text("Lirik tidak ditemukan.", color = Muted)
-        else -> SyncedLyrics(list, position, onSeek)
+        else -> Box(Modifier.fillMaxSize()) {
+            SyncedLyrics(list, trans, position, onSeek)
+            Row(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (LyricTranslate.enabled && trBusy) CircularProgressIndicator(Modifier.size(16.dp).padding(end = 4.dp), strokeWidth = 2.dp, color = LocalAccent.current)
+                NafTab(
+                    if (LyricTranslate.enabled && trNone && !trBusy) "Terjemahan: tidak perlu/gagal" else "Terjemahan",
+                    LyricTranslate.enabled, LocalAccent.current
+                ) { LyricTranslate.updateEnabled(!LyricTranslate.enabled) }
+            }
+        }
     }
 }
 
 @Composable
-private fun SyncedLyrics(list: List<LyricLine>, position: () -> Long, onSeek: (Long) -> Unit) {
+private fun SyncedLyrics(list: List<LyricLine>, trans: List<String>?, position: () -> Long, onSeek: (Long) -> Unit) {
     val active by remember(list) {
         derivedStateOf { val now = position() + Settings.lyricOffset; list.indexOfLast { it.timeMs in 0..now } }
     }
@@ -121,16 +146,7 @@ private fun SyncedLyrics(list: List<LyricLine>, position: () -> Long, onSeek: (L
                     else (kotlin.math.abs(i - active).coerceAtMost(4) * (if (style == FOG) 2.6f else 1.3f))
                 val blur by animateFloatAsState(blurTarget, spring(stiffness = 200f), label = "blur")
                 val end = list.getOrNull(i + 1)?.timeMs ?: (line.timeMs + 5000)
-                LyricText(
-                    text = line.text.ifBlank { "♪" },
-                    active = on && synced,
-                    index = i,
-                    progress = {
-                        // LRCLIB hanya memberi waktu per baris; waktu per kata diperkirakan dari panjang teks.
-                        val sung = minOf(end - line.timeMs, line.text.length * 90L + 600L).coerceAtLeast(1L)
-                        ((position() + Settings.lyricOffset - line.timeMs).toFloat() / sung).coerceIn(0f, 1f)
-                    },
-                    modifier = Modifier.fillMaxWidth()
+                Column(Modifier.fillMaxWidth()
                         .graphicsLayer {
                             scaleX = scale; scaleY = scale; this.alpha = alpha
                             if (blur > .3f) {
@@ -140,8 +156,25 @@ private fun SyncedLyrics(list: List<LyricLine>, position: () -> Long, onSeek: (L
                             if (Settings.lyricLeft) transformOrigin = TransformOrigin(0f, .5f)
                         }
                         .clickable(remember { MutableInteractionSource() }, null, enabled = synced) { onSeek(line.timeMs) }
-                        .padding(vertical = 16.dp)
-                )
+                        .padding(vertical = 16.dp)) {
+                    LyricText(
+                    text = line.text.ifBlank { "♪" },
+                    active = on && synced,
+                    index = i,
+                    progress = {
+                        // LRCLIB hanya memberi waktu per baris; waktu per kata diperkirakan dari panjang teks.
+                        val sung = minOf(end - line.timeMs, line.text.length * 90L + 600L).coerceAtLeast(1L)
+                        ((position() + Settings.lyricOffset - line.timeMs).toFloat() / sung).coerceIn(0f, 1f)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                    )
+                    val tr = trans?.getOrNull(i).orEmpty()
+                    if (tr.isNotBlank()) Text(
+                        tr, Modifier.fillMaxWidth().padding(top = 4.dp), color = Muted,
+                        fontSize = (Settings.lyricSize * .58f).sp, lineHeight = (Settings.lyricSize * .75f).sp,
+                        textAlign = if (Settings.lyricLeft) TextAlign.Start else TextAlign.Center
+                    )
+                }
             }
         }
     }

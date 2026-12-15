@@ -31,8 +31,11 @@ internal fun Bubble(body: String, mine: Boolean) {
                 scaleX = pop.value; scaleY = pop.value
                 transformOrigin = TransformOrigin(if (mine) 1f else 0f, 1f)
             }
-            .glass(20.dp, glow = if (mine) Green else Color.Black, elevation = if (mine) 8.dp else 0.dp, sheen = false, lite = true)
-            .background(Brush.linearGradient(if (mine) listOf(Green.copy(.9f), Blue.copy(.9f)) else listOf(Color.White.copy(.06f), Violet.copy(.20f))))
+            .then(
+                if (mine) Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp))
+                    .background(Brush.linearGradient(listOf(Green, Blue)))
+                else Modifier.nafPanel(20.dp, Violet, .6f)
+            )
             .padding(horizontal = 14.dp, vertical = 9.dp)
     )
 }

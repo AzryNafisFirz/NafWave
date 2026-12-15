@@ -201,7 +201,7 @@ fun TogetherScreen(player: PlayerState, onClose: () -> Unit) {
     }
 
     Column(screenModifier) {
-        TopBar("Dengar bersama", exit) { if (code != null) GlassMini(if (host) "Tutup ruang" else "Keluar", accent = Coral) { leave() } }
+        TopBar("Dengar bersama", exit) { if (code != null) NafMini(if (host) "Tutup ruang" else "Keluar", accent = Coral) { leave() } }
         val c = code
         if (c == null) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -224,8 +224,8 @@ fun TogetherScreen(player: PlayerState, onClose: () -> Unit) {
                 Text("Kode ruang", color = Muted, fontSize = 13.sp)
                 CodeBoxes(c)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GlassMini("Salin") { copyText(context, c) }
-                    GlassMini("Bagikan") { shareText(context, "Dengar bareng aku di NafWave! Kode ruang: $c") }
+                    NafMini("Salin") { copyText(context, c) }
+                    NafMini("Bagikan") { shareText(context, "Dengar bareng aku di NafWave! Kode ruang: $c") }
                 }
                 val r = room
                 Text(
@@ -274,7 +274,7 @@ fun GroupsScreen(onClose: () -> Unit) {
         return
     }
     Column(screenModifier) {
-        TopBar("Grup", onClose) { GlassMini("Buat grup") { creating = true } }
+        TopBar("Grup", onClose) { NafMini("Buat grup") { creating = true } }
         task.message?.let { Text(it, color = Green, modifier = Modifier.padding(horizontal = 16.dp)) }
         val list = groups
         when {
@@ -307,9 +307,9 @@ private fun CreateGroupDialog(onDismiss: () -> Unit, onCreated: () -> Unit) {
     var friends by remember { mutableStateOf<List<Person>?>(null) }
     var picked by remember { mutableStateOf(emptySet<String>()) }
     LaunchedEffect(Unit) { task.run { friends = Social.friendships().filter { it.accepted }.map { it.person } } }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Grup baru") },
+    NafAlert(
+        onDismiss = onDismiss,
+        title = "Grup baru",
         text = {
             Column {
                 GlassField(name, { name = it.take(40) }, "Nama grup", lite = true)
@@ -322,7 +322,7 @@ private fun CreateGroupDialog(onDismiss: () -> Unit, onCreated: () -> Unit) {
                         items(list, key = { it.id }) { p ->
                             Row(Modifier.fillMaxWidth().bounceClick { picked = if (p.id in picked) picked - p.id else picked + p.id },
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(p.id in picked, null)
+                                Checkbox(p.id in picked, null, colors = CheckboxDefaults.colors(checkedColor = Green, uncheckedColor = Muted, checkmarkColor = Ink))
                                 Text(p.name, color = Snow, modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp))
                             }
                         }
@@ -331,12 +331,12 @@ private fun CreateGroupDialog(onDismiss: () -> Unit, onCreated: () -> Unit) {
                 task.message?.let { Text(it, color = Green) }
             }
         },
-        confirmButton = {
-            TextButton(enabled = !task.busy && name.isNotBlank(), onClick = {
+        confirm = {
+            NafMini("Buat", enabled = !task.busy && name.isNotBlank()) {
                 task.run { Social.createGroup(name.trim(), picked); onCreated() }
-            }) { Text("Buat") }
+            }
         },
-        dismissButton = { GlassMini("Batal", accent = Muted) { onDismiss() } }
+        dismiss = { NafMini("Batal", accent = Muted) { onDismiss() } }
     )
 }
 
@@ -344,7 +344,7 @@ private fun CreateGroupDialog(onDismiss: () -> Unit, onCreated: () -> Unit) {
 private fun GroupChat(group: Group, onBack: () -> Unit) {
     var showMembers by remember { mutableStateOf(false) }
     Column(screenModifier) {
-        TopBar(group.name, onBack) { GlassMini("Anggota") { showMembers = true } }
+        TopBar(group.name, onBack) { NafMini("Anggota") { showMembers = true } }
         ChatPanel(Modifier.weight(1f), { Social.groupMessages(group.id, it) }, { Social.sendGroup(group.id, it) })
     }
     if (showMembers) MembersDialog(group, onDismiss = { showMembers = false }, onLeft = onBack)
@@ -362,9 +362,9 @@ private fun MembersDialog(group: Group, onDismiss: () -> Unit, onLeft: () -> Uni
     }
     LaunchedEffect(Unit) { task.run { reload() } }
     val inGroup = members.map { it.id }.toSet()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Anggota (${members.size})") },
+    NafAlert(
+        onDismiss = onDismiss,
+        title = "Anggota (${members.size})",
         text = {
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
                 items(members, key = { "m" + it.id }) { p ->
@@ -376,16 +376,16 @@ private fun MembersDialog(group: Group, onDismiss: () -> Unit, onLeft: () -> Uni
                     items(addable, key = { "a" + it.id }) { p ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(p.name, Modifier.weight(1f), color = Snow)
-                            GlassMini("Tambah", enabled = !task.busy) { task.run { Social.addGroupMember(group.id, p.id); reload() } }
+                            NafMini("Tambah", enabled = !task.busy) { task.run { Social.addGroupMember(group.id, p.id); reload() } }
                         }
                     }
                 }
                 task.message?.let { item { Text(it, color = Green) } }
             }
         },
-        confirmButton = { GlassMini("Tutup") { onDismiss() } },
-        dismissButton = {
-            GlassMini("Keluar grup", enabled = !task.busy) { task.run { Social.leaveGroup(group.id); onLeft() } }
+        confirm = { NafMini("Tutup") { onDismiss() } },
+        dismiss = {
+            NafMini("Keluar grup", enabled = !task.busy) { task.run { Social.leaveGroup(group.id); onLeft() } }
         }
     )
 }

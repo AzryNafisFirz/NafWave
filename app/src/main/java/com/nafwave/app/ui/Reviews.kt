@@ -30,8 +30,8 @@ private val Gold = Color(0xFFF5C518)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReviewsSheet(key: String, onClose: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose, containerColor = Color(0xF2101522)) {
-        Box(Modifier.fillMaxHeight(.9f).padding(horizontal = 16.dp)) { CommentsView(key) }
+    NafSheet("Ulasan", onClose) {
+        Box(Modifier.fillMaxHeight(.85f)) { CommentsView(key) }
     }
 }
 
@@ -101,7 +101,7 @@ fun CommentsView(songId: String) {
                             score?.let { "Nilaimu: $it/10 · ${ratingWords.getOrElse(it) { "" }}" } ?: "Ketuk bintang untuk menilai",
                             Modifier.weight(1f), color = Muted, fontSize = 13.sp
                         )
-                        if (score != null) GlassMini("Hapus nilai", accent = Coral, enabled = !task.busy) {
+                        if (score != null) NafMini("Hapus nilai", accent = Coral, enabled = !task.busy) {
                             score = null
                             task.run { Social.unrate(songId); reload() }
                         }
@@ -116,7 +116,7 @@ fun CommentsView(songId: String) {
                 }
                 if (comments.size > 1) item {
                     Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Sort.entries.forEach { FilterChip(sort == it, { sort = it }, { Text(it.label, fontSize = 12.sp) }) }
+                        Sort.entries.forEach { NafTab(it.label, sort == it, Blue) { sort = it } }
                     }
                 }
                 items(ordered, key = { it.first.id }) { (c, depth) ->
@@ -124,11 +124,11 @@ fun CommentsView(songId: String) {
                     val count = total(c)
                     Column(
                         Modifier.fillMaxWidth().padding(start = (minOf(depth, 3) * 18).dp, top = 8.dp)
-                            .clip(RoundedCornerShape(16.dp)).background(Color.White.copy(.07f))
+                            .nafPanel(18.dp, Blue, .45f)
                             .animateContentSize().padding(12.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(28.dp).clip(CircleShape).background(Lime), Alignment.Center) {
+                            Box(Modifier.size(28.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Green, Blue))), Alignment.Center) {
                                 Text(c.name.take(1).uppercase(), color = Ink, fontWeight = FontWeight.Bold)
                             }
                             Text(c.name, Modifier.weight(1f).padding(start = 8.dp), color = Snow, fontWeight = FontWeight.Bold)
@@ -149,22 +149,22 @@ fun CommentsView(songId: String) {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(if (liked) NafIcons.ThumbUp else NafIcons.ThumbUpOffAlt, "Membantu",
-                                    Modifier.size(18.dp), tint = if (liked) Lime else Muted)
-                                if (likeCount > 0) Text(" $likeCount", color = if (liked) Lime else Muted, fontSize = 13.sp)
+                                    Modifier.size(18.dp), tint = if (liked) Green else Muted)
+                                if (likeCount > 0) Text(" $likeCount", color = if (liked) Green else Muted, fontSize = 13.sp)
                             }
-                            GlassMini("Balas") { replyTo = c }
-                            if (count > 0) TextButton(onClick = { if (c.id in open) open.remove(c.id) else open.add(c.id) }) {
-                                Text(if (c.id in open) "Sembunyikan" else "$count balasan")
+                            NafMini("Balas") { replyTo = c }
+                            if (count > 0) NafMini(if (c.id in open) "Sembunyikan" else "$count balasan", accent = Blue) {
+                                if (c.id in open) open.remove(c.id) else open.add(c.id)
                             }
-                            if (c.userId == Social.userId) TextButton(onClick = {
+                            if (c.userId == Social.userId) NafMini("Hapus", accent = Coral) {
                                 task.run { Social.deleteComment(c.id); reload() }
-                            }) { Text("Hapus") }
+                            }
                         }
                     }
                 }
             }
             task.message?.let { Text(it, color = Green) }
-            replyTo?.let { GlassMini("Membalas ${it.name} · batal") { replyTo = null } }
+            replyTo?.let { NafMini("Membalas ${it.name} · batal") { replyTo = null } }
             GlassField(
                 text, { text = it.take(500) }, if (replyTo != null) "Tulis balasan" else "Tulis ulasan", Modifier.padding(bottom = 8.dp),
                 singleLine = false, maxLines = 3,
@@ -177,7 +177,7 @@ fun CommentsView(songId: String) {
                             replyTo = null
                             reload()
                         }
-                    }) { Icon(NafIcons.Send, "Kirim", tint = Lime) }
+                    }) { Icon(NafIcons.Send, "Kirim", tint = Green) }
                 }
             )
         }
@@ -190,7 +190,7 @@ private fun Scoreboard(board: Map<Int, Int>) {
     val average = if (total == 0) 0f else board.entries.sumOf { it.key * it.value }.toFloat() / total
     val shown by animateFloatAsState(average, tween(700), label = "average")
     val top = board.values.maxOrNull() ?: 1
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.Bottom) {
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp).nafPanel(24.dp, Gold, .8f).padding(16.dp), verticalAlignment = Alignment.Bottom) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(NafIcons.Star, null, Modifier.size(34.dp), tint = Gold)
             Text("%.1f".format(shown), color = Snow, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold)
@@ -203,7 +203,7 @@ private fun Scoreboard(board: Map<Int, Int>) {
                 )
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.fillMaxWidth().height((4 + 66 * height.coerceAtLeast(0f)).dp)
-                        .clip(RoundedCornerShape(4.dp)).background(Gold))
+                        .clip(RoundedCornerShape(4.dp)).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Gold, Color(0xFFDB7F8F)))))
                     Text("$value", color = Muted, fontSize = 10.sp)
                 }
             }

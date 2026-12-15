@@ -260,9 +260,13 @@ private fun Pill(label: String, icon: ImageVector, filled: Boolean, modifier: Mo
     val content = if (filled) Ink else Snow
     Row(
         modifier.jelly(22.dp, onClick = onClick)
-            .glass(22.dp, glow = if (filled) Green else Violet, elevation = if (filled) 12.dp else 8.dp, sheen = filled)
-            .then(if (filled) Modifier.background(Brush.horizontalGradient(listOf(Green.copy(.92f), Blue.copy(.92f)))) else Modifier)
-            .padding(horizontal = 8.dp, vertical = 11.dp),
+            .clip(RoundedCornerShape(22.dp))
+            .background(
+                if (filled) Brush.horizontalGradient(listOf(Green, Blue))
+                else Brush.linearGradient(listOf(Color.White.copy(.10f), Color.White.copy(.03f)))
+            )
+            .border(1.dp, if (filled) Color.White.copy(.40f) else Color.White.copy(.16f), RoundedCornerShape(22.dp))
+            .padding(horizontal = 8.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -467,24 +471,19 @@ internal fun CollectionSheet(
     var songs by remember(key) { mutableStateOf<List<MediaItem>?>(null) }
     var tab by remember(key) { mutableIntStateOf(0) }
     LaunchedEffect(key) { songs = load() }
-    ModalBottomSheet(onDismissRequest = onClose, containerColor = Color(0xF2101522)) {
-        // Sheet punya jendela sendiri: kaca memakai versi ringan di sini.
-        CompositionLocalProvider(LocalGlass provides null) {
-        Column(Modifier.fillMaxHeight(.9f)) {
-            Text(title, color = Snow, fontSize = 24.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 20.dp))
-            TabRow(tab, containerColor = Color.Transparent) {
-                listOf("Lagu", "Ulasan").forEachIndexed { i, name -> Tab(tab == i, { tab = i }, text = { Text(name) }) }
-            }
-            val list = songs
+    NafSheet(title, onClose) {
+        Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Lagu", "Ulasan").forEachIndexed { i, name -> NafTab(name, tab == i, Green) { tab = i } }
+        }
+        val list = songs
+        Box(Modifier.fillMaxHeight(.78f)) {
             when {
-                tab == 1 -> Box(Modifier.padding(horizontal = 16.dp)) { CommentsView(key) }
+                tab == 1 -> CommentsView(key)
                 list == null -> Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { LoadingDots() }
-                else -> LazyColumn(contentPadding = PaddingValues(16.dp)) {
+                else -> LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
                     songList(list, player, "Tidak bisa memuat. Cek internet.")
                 }
             }
-        }
         }
     }
 }
@@ -498,15 +497,15 @@ private fun QuickPicks(songs: List<MediaItem>, player: PlayerState) {
                 pair.forEachIndexed { col, song ->
                     val active = player.current?.mediaId == song.mediaId
                     Row(
-                        Modifier.weight(1f).height(56.dp).jelly(16.dp) { player.play(songs, row * 2 + col) }
-                            .glass(16.dp, glow = if (active) Green else Color.Black, elevation = if (active) 6.dp else 0.dp, sheen = false)
-                            .background(if (active) Green.copy(.14f) else Color.Transparent),
+                        Modifier.weight(1f).height(60.dp).jelly(18.dp) { player.play(songs, row * 2 + col) }
+                            .nafPanel(18.dp, if (active) Green else Blue, if (active) 1f else .5f),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        ArtImage(song.mediaMetadata.artworkUri, null, Modifier.size(56.dp), contentScale = ContentScale.Crop)
+                        ArtImage(song.mediaMetadata.artworkUri, null, Modifier.size(60.dp), contentScale = ContentScale.Crop)
                         Text(song.mediaMetadata.title?.toString().orEmpty(), color = if (active) Green else Snow, fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 10.dp))
+                            modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
+                        if (active && player.playing) Box(Modifier.padding(end = 10.dp)) { Bars(Green) }
                     }
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))

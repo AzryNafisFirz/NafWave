@@ -52,9 +52,9 @@ fun ImportPlaylistDialog(onDone: () -> Unit) {
         }
     }
 
-    AlertDialog(
-        onDismissRequest = { if (!busy) onDone() },
-        title = { Text("Impor playlist") },
+    NafAlert(
+        onDismiss = { if (!busy) onDone() },
+        title = "Impor playlist",
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!finished) {
@@ -70,10 +70,10 @@ fun ImportPlaylistDialog(onDone: () -> Unit) {
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
-        confirmButton = {
-            if (finished) GlassMini("Selesai") { onDone() }
-            else GlassMini("Impor", enabled = !busy && input.isNotBlank()) { start() }
+        confirm = {
+            if (finished) NafMini("Selesai") { onDone() }
+            else NafMini("Impor", enabled = !busy && input.isNotBlank()) { start() }
         },
-        dismissButton = { if (!busy && !finished) GlassMini("Batal", accent = Muted) { onDone() } }
+        dismiss = { if (!busy && !finished) NafMini("Batal", accent = Muted) { onDone() } }
     )
 }

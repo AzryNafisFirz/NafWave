@@ -10,8 +10,8 @@ android {
         applicationId = "com.nafwave.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 10
-        versionName = "1.0"
+        versionCode = 12
+        versionName = "1.1.1"
         resourceConfigurations += listOf("in", "en")
         fun config(name: String) = "\"" + ((project.findProperty(name) as String?) ?: "") + "\""
         buildConfigField("String", "SUPABASE_URL", config("SUPABASE_URL"))
@@ -48,6 +48,7 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.4")
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("io.coil-kt:coil-compose:2.7.0")
     val bom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(bom)

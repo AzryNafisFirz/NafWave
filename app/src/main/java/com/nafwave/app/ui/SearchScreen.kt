@@ -69,12 +69,12 @@ private fun Categories(recent: List<String>, onPick: (String) -> Unit) {
             Column {
                 Text("Pencarian terakhir", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
                 androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
-                    items(recent.size) { k -> GlassChip(recent[k], false) { onPick(recent[k]) } }
+                    items(recent.size) { k -> NafTab(recent[k], false) { onPick(recent[k]) } }
                 }
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Text("Jelajahi semua", color = Snow, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+            NafSection("Jelajahi semua")
         }
         itemsIndexed(categories) { i, c ->
             val appear = remember { Animatable(0f) }
@@ -82,13 +82,11 @@ private fun Categories(recent: List<String>, onPick: (String) -> Unit) {
             Box(
                 Modifier.graphicsLayer { alpha = appear.value; val k = .85f + .15f * appear.value; scaleX = k; scaleY = k }
                     .jelly(24.dp) { onPick(c.name) }.height(104.dp)
-                    .glass(24.dp, elevation = 4.dp)
-                    .background(Brush.linearGradient(listOf(c.from.copy(.16f), c.to.copy(.05f))))
-                    .dotPattern()
+                    .nafPanel(24.dp, c.from, .85f)
             ) {
                 Icon(c.icon, null, Modifier.align(Alignment.TopEnd).offset(10.dp, (-6).dp).size(60.dp)
-                    .graphicsLayer { rotationZ = 14f }, tint = c.from.copy(.30f))
-                Text(c.name, color = Snow, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                    .graphicsLayer { rotationZ = 14f }, tint = c.from.copy(.34f))
+                Text(c.name, color = Snow, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.align(Alignment.BottomStart).padding(14.dp))
             }
         }
@@ -143,7 +141,7 @@ fun SearchScreen(state: SearchState, player: PlayerState, onArtist: (String) -> 
     Column {
         Row(
             Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()
-                .glass(32.dp, glow = glowColor, elevation = if (focused) 14.dp else 8.dp, sheen = false).padding(6.dp),
+                .nafPanel(32.dp, if (focused) Green else Blue, if (focused) 1f else .5f, opaque = true).padding(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             TextField(
@@ -170,21 +168,20 @@ fun SearchScreen(state: SearchState, player: PlayerState, onArtist: (String) -> 
         } else LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 200.dp)) {
             item {
                 Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PulseDot(Green, 6.dp)
-                    Text("YouTube Music", fontSize = 22.sp, color = Snow, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp))
+                    WaveMark(width = 30.dp)
+                    Text("YouTube Music", fontSize = 22.sp, color = Snow, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 10.dp))
                 }
             }
             when {
                 state.loading -> item { LoadingDots() }
-                state.results.isEmpty() -> item { GlassCard(Modifier.fillMaxWidth(), dots = true) { Text(state.message, color = Muted) } }
+                state.results.isEmpty() -> item { NafHint(state.message) }
                 else -> {
                     val top = state.results.first()
                     item(key = "top-result") {
                         Text("Hasil teratas", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
                         Row(
                             Modifier.fillMaxWidth().jelly(24.dp) { player.play(state.results, 0) }
-                                .glass(24.dp, glow = Green, elevation = 8.dp, sheen = false)
-                                .background(Brush.linearGradient(listOf(Green.copy(.22f), Blue.copy(.10f)))).padding(14.dp),
+                                .nafPanel(26.dp, Green, 1f).padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             ArtImage(top.mediaMetadata.artworkUri, null, Modifier.size(88.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
@@ -193,11 +190,11 @@ fun SearchScreen(state: SearchState, player: PlayerState, onArtist: (String) -> 
                                 Text(top.mediaMetadata.artist?.toString().orEmpty(), color = Muted, fontSize = 14.sp, maxLines = 1)
                                 RowListeners(top.mediaId)
                             }
-                            Box(Modifier.size(46.dp).clip(CircleShape).background(Green), Alignment.Center) { Icon(NafIcons.PlayArrow, "Putar", tint = Ink) }
+                            Box(Modifier.size(46.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Green, Blue))), Alignment.Center) { Icon(NafIcons.PlayArrow, "Putar", tint = Ink) }
                         }
                     }
                     if (state.artists.isNotEmpty()) item(key = "artists") {
-                        Text("Artis", color = Snow, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+                        NafSection("Artis", Blue)
                         androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
                             items(state.artists.size) { k ->
                                 val hit = state.artists[k]
@@ -215,7 +212,7 @@ fun SearchScreen(state: SearchState, player: PlayerState, onArtist: (String) -> 
                         }
                     }
                     item(key = "songs-title") {
-                        Text("Lagu", color = Snow, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                        NafSection("Lagu")
                     }
                     itemsIndexed(state.results.drop(1), key = { _, s -> s.mediaId }) { i, song ->
                         SongRow(song) { player.play(state.results, i + 1) }

@@ -115,12 +115,38 @@ fun SettingsScreen() {
         }
         Row(toggleRow()) { ToggleBody("Putar hanya lewat Wi-Fi", "Streaming ditahan di data seluler. Lagu terunduh tetap bisa diputar.", Settings.wifiStream, Settings::updateWifiStream) }
         Row(toggleRow()) { ToggleBody("Lirik per kata", "Sorot kata demi kata mengikuti lagu. Mati: satu baris menyala sekaligus.", Settings.wordLyrics, Settings::updateWordLyrics) }
+        Row(toggleRow()) {
+            ToggleBody("Terjemahan lirik", "Terjemahan tampil kecil di bawah tiap baris. Teks lirik dikirim ke layanan terjemahan (Google) saat dipakai.",
+                com.nafwave.app.playback.LyricTranslate.enabled, com.nafwave.app.playback.LyricTranslate::updateEnabled)
+        }
+        if (com.nafwave.app.playback.LyricTranslate.enabled) {
+            Text("Terjemahkan ke", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), Arrangement.spacedBy(8.dp)) {
+                com.nafwave.app.playback.LyricTranslate.languages.forEach { (code, name) ->
+                    NafTab(name, com.nafwave.app.playback.LyricTranslate.target == code, Green) {
+                        com.nafwave.app.playback.LyricTranslate.updateTarget(code)
+                    }
+                }
+            }
+        }
 
         Title("Penyimpanan", NafIcons.Storage, Sky, Green)
         SettingsCard(glow = Sky) { StorageSection() }
 
         Title("Privasi", NafIcons.Lock, Violet, Blue)
         SettingsCard(glow = Violet) { PrivacySection() }
+
+        Title("Izin & sistem", NafIcons.Lock, Green, Sky)
+        SettingsCard(glow = Green) { ReminderSection(); PermissionsSection() }
+
+        Title("Pembaruan", NafIcons.Lock, Sky, Green)
+        SettingsCard(glow = Sky) { UpdateSection() }
+
+        Title("Tentang", NafIcons.Person, Blue, Green)
+        SettingsCard(glow = Blue) {
+            Text("NafWave", color = Snow, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+            Text("Versi ${com.nafwave.app.BuildConfig.VERSION_NAME} (${com.nafwave.app.BuildConfig.VERSION_CODE})", color = Muted, fontSize = 13.sp)
+        }
     }
 }
 
@@ -129,14 +155,11 @@ fun SettingsScreen() {
 private fun ModeHero() {
     val saver = Settings.saver
     val accent by animateColorAsState(if (saver) Amber else Green, tween(500), label = "modeAccent")
-    GlassCard(Modifier.fillMaxWidth(), corner = 32.dp, glow = accent, dots = true, padding = PaddingValues(18.dp)) {
+    Column(Modifier.fillMaxWidth().nafPanel(34.dp, accent, 1f).padding(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(accent.copy(.30f), Blue.copy(.12f)))),
-                Alignment.Center
-            ) { Icon(if (saver) NafIcons.Eco else NafIcons.Bolt, null, Modifier.size(28.dp), tint = accent) }
+            NafBadge(if (saver) NafIcons.Eco else NafIcons.Bolt, accent, Blue, 54.dp)
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                Text("Mode performa", color = Muted, fontSize = 13.sp, letterSpacing = 1.sp)
+                Text("Mode performa", color = Muted, fontSize = 13.sp)
                 AnimatedContent(
                     if (saver) "Mode hemat" else "Mode default",
                     transitionSpec = { (fadeIn(tween(260)) + slideInVertically(tween(300)) { it / 2 }).togetherWith(fadeOut(tween(140)) + slideOutVertically { -it / 2 }) },
@@ -195,28 +218,27 @@ private fun DownloadQualityCard() {
 
 @Composable
 private fun Title(text: String, icon: ImageVector, a: Color = Green, b: Color = Blue) {
-    Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+        NafBadge(icon, a, b, 38.dp)
+        Text(text, color = Snow, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 12.dp))
         Box(
-            Modifier.size(38.dp).glass(13.dp, glow = a, elevation = 8.dp, sheen = false)
-                .background(Brush.linearGradient(listOf(a.copy(.30f), b.copy(.12f)))),
-            Alignment.Center
-        ) { Icon(icon, null, Modifier.size(21.dp), tint = a) }
-        Text(text, color = Snow, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp))
+            Modifier.weight(1f).padding(start = 12.dp).height(1.dp)
+                .background(Brush.horizontalGradient(listOf(a.copy(.5f), Color.Transparent)))
+        )
     }
 }
 
 @Composable
 private fun SettingsCard(glow: Color = Color.Black, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().glass(24.dp, glow = glow, elevation = 10.dp, sheen = glow != Color.Black)
-            .then(if (glow != Color.Black) Modifier.dotPattern() else Modifier).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp), content = content
+        Modifier.fillMaxWidth().nafPanel(26.dp, if (glow == Color.Black) Blue else glow, .8f).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp), content = content
     )
 }
 
 @Composable
 private fun toggleRow(): Modifier =
-    Modifier.fillMaxWidth().glass(22.dp, elevation = 8.dp, sheen = false).padding(horizontal = 16.dp, vertical = 12.dp)
+    Modifier.fillMaxWidth().nafPanel(22.dp, Green, .45f).padding(horizontal = 16.dp, vertical = 14.dp)
 
 @Composable
 private fun RowScope.ToggleBody(label: String, hint: String?, checked: Boolean, onChange: (Boolean) -> Unit) {

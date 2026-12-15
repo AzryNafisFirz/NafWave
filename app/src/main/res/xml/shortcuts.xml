@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="search" android:enabled="true" android:icon="@drawable/ic_shortcut_search" android:shortcutShortLabel="@string/sc_search" android:shortcutLongLabel="@string/sc_search">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.nafwave.app" android:targetClass="com.nafwave.app.MainActivity">
+            <extra android:name="open" android:value="search" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="library" android:enabled="true" android:icon="@drawable/ic_shortcut_library" android:shortcutShortLabel="@string/sc_library" android:shortcutLongLabel="@string/sc_library">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.nafwave.app" android:targetClass="com.nafwave.app.MainActivity">
+            <extra android:name="open" android:value="library" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="crashlogs" android:enabled="true" android:icon="@drawable/ic_shortcut_crash" android:shortcutShortLabel="@string/sc_crashlogs" android:shortcutLongLabel="@string/sc_crashlogs">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.nafwave.app" android:targetClass="com.nafwave.app.MainActivity">
+            <extra android:name="open" android:value="crashlogs" />
+        </intent>
+    </shortcut>
+</shortcuts>

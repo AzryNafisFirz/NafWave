@@ -40,57 +40,47 @@ private val presets: List<Pair<String, (Int) -> Int>> = listOf(
     "Akustik" to { hz -> if (hz < 150) 200 else if (hz in 1000..6000) 300 else 100 }
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EqualizerSheet(onClose: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose, containerColor = sheetColor) {
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)
-        ) {
-            val eq = Settings.equalizer
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Equalizer", Modifier.weight(1f), color = Snow, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Switch(Settings.eqEnabled, Settings::enableEqualizer, enabled = eq != null)
-            }
+    val eq = Settings.equalizer
+    NafSheet(
+        "Equalizer", onClose,
+        trailing = { GlassSwitch(Settings.eqEnabled, Settings::enableEqualizer) }
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             if (eq == null) {
-                Text("Putar lagu dulu. Bila tetap kosong, perangkat ini tidak menyediakan equalizer.", color = Muted)
-                return@Column
-            }
-            Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-                presets.forEach { (name, gain) ->
-                    AssistChip(onClick = { Settings.applyPreset(gain) }, label = { Text(name) })
+                NafHint("Putar lagu dulu. Bila tetap kosong, perangkat ini tidak menyediakan equalizer.")
+            } else {
+                Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+                    presets.forEach { (name, gain) -> NafTab(name, false, Blue) { Settings.applyPreset(gain) } }
                 }
-            }
-            val range = eq.bandLevelRange
-            Curve(Settings.bandLevels, range[0].toInt(), range[1].toInt())
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                Settings.bandLevels.forEachIndexed { i, level ->
-                    val hz = eq.getCenterFreq(i.toShort()) / 1000
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("${level / 100} dB", color = Lime, fontSize = 11.sp)
-                        Band(level, range[0].toInt(), range[1].toInt()) {
-                            if (!Settings.eqEnabled) Settings.enableEqualizer(true)
-                            Settings.setBand(i, it)
+                val range = eq.bandLevelRange
+                Column(Modifier.fillMaxWidth().padding(top = 14.dp).nafPanel(24.dp, Blue, .7f).padding(12.dp)) {
+                    Curve(Settings.bandLevels, range[0].toInt(), range[1].toInt())
+                    Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                        Settings.bandLevels.forEachIndexed { i, level ->
+                            val hz = eq.getCenterFreq(i.toShort()) / 1000
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("${level / 100} dB", color = Green, fontSize = 11.sp)
+                                Band(level, range[0].toInt(), range[1].toInt()) {
+                                    if (!Settings.eqEnabled) Settings.enableEqualizer(true)
+                                    Settings.setBand(i, it)
+                                }
+                                Text(if (hz >= 1000) "${hz / 1000}k" else "$hz", color = Muted, fontSize = 11.sp)
+                            }
                         }
-                        Text(if (hz >= 1000) "${hz / 1000}k" else "$hz", color = Muted, fontSize = 11.sp)
                     }
                 }
+                NafSection("Penguat suara", Green)
+                Column(Modifier.fillMaxWidth().nafPanel(24.dp, Green, .6f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Penguat bass", color = Snow, fontWeight = FontWeight.SemiBold)
+                    GlassSlider(Settings.bassStrength.toFloat(), { Settings.updateBass(it.toInt()) }, 0f..1000f, enabled = Settings.eqEnabled)
+                    Text("Surround (suara lebih luas)", color = Snow, fontWeight = FontWeight.SemiBold)
+                    GlassSlider(Settings.virtStrength.toFloat(), { Settings.updateVirtualizer(it.toInt()) }, 0f..1000f, enabled = Settings.eqEnabled, accent = Blue)
+                    Text("Penguat volume", color = Snow, fontWeight = FontWeight.SemiBold)
+                    GlassSlider(Settings.loudness.toFloat(), { Settings.updateLoudness(it.toInt()) }, 0f..1500f, enabled = Settings.eqEnabled, accent = Violet)
+                }
             }
-            Text("Penguat bass", color = Snow, modifier = Modifier.padding(top = 12.dp))
-            Slider(
-                Settings.bassStrength.toFloat(), { Settings.updateBass(it.toInt()) },
-                enabled = Settings.eqEnabled, valueRange = 0f..1000f
-            )
-            Text("Surround (suara lebih luas)", color = Snow)
-            Slider(
-                Settings.virtStrength.toFloat(), { Settings.updateVirtualizer(it.toInt()) },
-                enabled = Settings.eqEnabled, valueRange = 0f..1000f
-            )
-            Text("Penguat volume", color = Snow)
-            Slider(
-                Settings.loudness.toFloat(), { Settings.updateLoudness(it.toInt()) },
-                enabled = Settings.eqEnabled, valueRange = 0f..1500f
-            )
         }
     }
 }
@@ -111,7 +101,7 @@ private fun Curve(levels: List<Int>, min: Int, max: Int) {
             }
             lineTo(size.width, pt(n - 1).y)
         }
-        drawPath(path, Lime, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(path, androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Green, Blue)), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
     }
 }
 
@@ -135,34 +125,36 @@ private fun Band(level: Int, min: Int, max: Int, onChange: (Int) -> Unit) {
         val x = center.x
         val y = size.height * (1f - shown)
         drawLine(Color.White.copy(.15f), Offset(x, 0f), Offset(x, size.height), 6.dp.toPx(), StrokeCap.Round)
-        drawLine(Lime, Offset(x, size.height), Offset(x, y), 6.dp.toPx(), StrokeCap.Round)
-        drawCircle(Lime, 9.dp.toPx(), Offset(x, y))
+        drawLine(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Green, Blue)), Offset(x, size.height), Offset(x, y), 6.dp.toPx(), StrokeCap.Round)
+        drawCircle(Green.copy(.28f), 16.dp.toPx(), Offset(x, y))
+        drawCircle(Color.White, 9.dp.toPx(), Offset(x, y))
+        drawCircle(Green, 4.dp.toPx(), Offset(x, y))
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LyricStyleSheet(onClose: () -> Unit) {
     // Latar tidak digelapkan agar perubahan gaya langsung terlihat.
-    ModalBottomSheet(onDismissRequest = onClose, containerColor = sheetColor, scrimColor = Color.Transparent) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-            Text("Animasi lirik", color = Snow, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text("${lyricStyleNames.size} gaya. \"Campur\" mengganti gaya tiap baris.", color = Muted, fontSize = 13.sp)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 10.dp)) {
+    NafSheet("Animasi lirik", onClose, "${lyricStyleNames.size} gaya. \"Campur\" mengganti gaya tiap baris.", dim = false) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 14.dp)) {
                 lyricStyleNames.forEachIndexed { i, name ->
-                    GlassChip(name, Settings.lyricStyle == i) { Settings.updateLyrics(style = i) }
+                    NafTab(name, Settings.lyricStyle == i) { Settings.updateLyrics(style = i) }
                 }
             }
-            Text("Ukuran huruf: ${Settings.lyricSize}", color = Muted)
-            Slider(Settings.lyricSize.toFloat(), { Settings.updateLyrics(size = it.toInt()) }, valueRange = 18f..34f)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Rata kiri", Modifier.weight(1f), color = Snow)
-                Switch(Settings.lyricLeft, { Settings.updateLyrics(left = it) })
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Geser waktu: %+.1f dtk".format(Settings.lyricOffset / 1000f), Modifier.weight(1f), color = Snow)
-                GlassMini("−") { Settings.updateLyrics(offset = Settings.lyricOffset - 250) }
-                GlassMini("+") { Settings.updateLyrics(offset = Settings.lyricOffset + 250) }
+            Column(Modifier.fillMaxWidth().nafPanel(24.dp, Green, .6f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Ukuran huruf: ${Settings.lyricSize}", color = Snow, fontWeight = FontWeight.SemiBold)
+                GlassSlider(Settings.lyricSize.toFloat(), { Settings.updateLyrics(size = it.toInt()) }, 18f..34f)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Rata kiri", Modifier.weight(1f), color = Snow, fontWeight = FontWeight.SemiBold)
+                    GlassSwitch(Settings.lyricLeft, { Settings.updateLyrics(left = it) })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Geser waktu: %+.1f dtk".format(Settings.lyricOffset / 1000f), Modifier.weight(1f), color = Snow, fontWeight = FontWeight.SemiBold)
+                    NafMini("−") { Settings.updateLyrics(offset = Settings.lyricOffset - 250) }
+                    NafMini("+") { Settings.updateLyrics(offset = Settings.lyricOffset + 250) }
+                }
             }
         }
     }

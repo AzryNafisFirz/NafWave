@@ -71,3 +71,79 @@ Angka dari YouTube Music (putaran lagu, pendengar bulanan artis), artis di penca
 
 ## Tahap 52
 Impor playlist dan lagu disukai dari akun YouTube Music (login WebView Google, cookie lokal). Belum dikompilasi.
+
+---
+
+# PANDUAN UNTUK CLAUDE (akun atau sesi mana pun): baca ini dulu sebelum mengerjakan apa pun
+
+Bagian ini adalah prosedur terbaru. Bila bertentangan dengan catatan tahap lama di atas, ikuti bagian ini. Perbarui bagian ini setiap kali ada fitur, izin, atau aturan baru, lalu ikut sertakan README di zip.
+
+## Cara kerja dengan pemilik proyek
+- Bahasa: Indonesia. Singkat, langsung ke implementasi, tanpa penjelasan panjang.
+- Kerjakan bertahap: satu tahap (satu fitur sampai selesai) per giliran, lalu kirim zip. Jangan menganalisis ulang seluruh proyek; baca hanya file yang menyangkut tahap itu.
+- Setelah mengubah kode, cek dasar (impor, nama fungsi, tanda tangan fungsi, tag XML, manifest) karena Claude tidak bisa mengompilasi. Selalu tulis jujur bahwa belum dikompilasi dan minta pemilik mengirim pesan error bila build gagal.
+- Jangan berhenti hanya untuk melapor progres.
+- Keluaran: zip utuh seluruh proyek (folder `NafWave/`), nama `NafWave_tahapN_<topik>.zip` dengan N naik terus (terakhir: tahap 10 = pembaruan; README ini = tahap 11). Zip sebelumnya sudah termasuk semua perubahan lama.
+- Pemilik membangun lewat GitHub Actions dan mendorong dari Termux. Bila build gagal, ia mengirim log; perbaiki dari log itu.
+- Bawaan tampilan: mode tidak hemat (audio tertinggi, gambar resolusi tertinggi, unduhan resolusi tertinggi, 120 Hz). Jangan diubah tanpa diminta.
+
+## Identitas dan versi
+- Aplikasi: NafWave, paket `com.nafwave.app`, repo GitHub `AzryNafisFirz/NafWave`.
+- Versi saat ini: `versionName = "1.1.1"`, `versionCode = 12` (di `app/build.gradle.kts`). Pemilik menolak lompatan besar seperti 2.0.0: naikkan versi sedikit saja (mis. 1.1.1 menjadi 1.1.2) dan hanya bila ia memintanya atau ada rilis baru.
+- Aturan pembaruan: pengguna hanya diberi tahu bila `versionName` di rilis GitHub lebih tinggi dari yang terpasang. Jadi setiap rilis yang harus sampai ke pengguna WAJIB menaikkan `versionName` (dan `versionCode`).
+
+## Tampilan di Android (disamakan dengan Metrolist dan Auvalys)
+- Ikon launcher adaptif dengan lapisan monokrom (`mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_monochrome.xml`) agar mengikuti tema HP (ikon bertema, Android 13+). Jangan menaruh PNG `ic_launcher` di folder `mipmap-nodpi` atau densitas lain untuk API 26+: itu menimpa ikon adaptif dan ikon tidak lagi mengikuti tema. `mipmap-xxxhdpi/ic_launcher.png` hanya cadangan untuk API 24-25.
+- Shortcut tekan lama ikon (`res/xml/shortcuts.xml`): Cari, Koleksi, Crash logs. Dibuka lewat extra `open` dan diproses `ui/Launch.kt`, lalu `ui/App.kt`. Tombol "Konfigurasikan di NafWave" di Info aplikasi memakai `activity-alias .Settings` (`APPLICATION_PREFERENCES`) dan membuka tab Setelan.
+- Crash logs: `playback/CrashLog.kt` mencatat maksimal 10 crash terakhir (versi, perangkat, stack trace); layar Crash logs bisa membuka, menyalin, membagikan satu/semua, dan hapus semua. Crash sebelum fitur ini ada tidak tercatat.
+
+## Izin dan fitur sistem (manifest)
+- `SYSTEM_ALERT_WINDOW`: "Muncul di atas".
+- `REQUEST_INSTALL_PACKAGES`: "Instal aplikasi yg tdk dikenal", dipakai pembaruan di aplikasi.
+- `SCHEDULE_EXACT_ALARM`: "Alarm & pengingat", dipakai pengingat dengar harian.
+- `RECEIVE_BOOT_COMPLETED`: menjadwalkan ulang pengingat setelah HP menyala atau aplikasi diperbarui.
+- Gambar dalam gambar (PiP): `MainActivity` memakai `supportsPictureInPicture` dan `configChanges`. Saat panel video terbuka (`ui/VideoPanel.kt` mengatur `PipState.videoActive`) dan pengguna menekan Home, aplikasi masuk PiP 16:9 yang hanya berisi video (`ui/Pip.kt`).
+- "Atur sebagai default": `MainActivity` punya intent filter VIEW untuk file audio dan tautan YouTube (`music.youtube.com`, `youtu.be`, `www.youtube.com`, `m.youtube.com`). Catatan: filter ini baru membuat aplikasi muncul sebagai pilihan; belum ada kode yang memutar URI yang diterima. Tambahkan bila diminta.
+- Setelan > "Izin & sistem" (`ui/PermissionSettings.kt`): pengingat harian dan pintasan ke halaman izin sistem di atas.
+
+## Pengingat dengar harian
+`playback/Reminder.kt`: satu alarm per hari (tepat bila izin alarm diberikan, bila tidak tetap jalan tapi bisa meleset), notifikasi "Waktunya dengar musik", dijadwalkan ulang setiap kali berbunyi dan setelah boot. Pengaturan: saklar dan jam (bawaan 19:00) di Setelan.
+
+## Pembaruan aplikasi (jalur rilis)
+- `playback/Updater.kt`: cek `https://api.github.com/repos/AzryNafisFirz/NafWave/releases/latest`, bandingkan tag dengan `BuildConfig.VERSION_NAME`, unduh aset `.apk`, pasang lewat `PackageInstaller` (Android 12+ bisa tanpa konfirmasi untuk update berikutnya; pemasangan pertama dan HP tertentu tetap minta konfirmasi, ditangani `InstallReceiver`).
+- Pemeriksaan latar belakang tiap 6 jam (WorkManager, `UpdateWorker`): notifikasi "NafWave X tersedia" bila saklar "Beri tahu" menyala; bila "Perbarui otomatis" menyala, izin instal diberikan, dan koneksi tidak berbayar per data, aplikasi mengunduh dan memasang sendiri.
+- UI: Setelan > Pembaruan (`ui/UpdateSettings.kt`): versi terpasang, cek, "Perbarui sekarang", dua saklar (bawaan: beri tahu = nyala, otomatis = mati).
+- Workflow `.github/workflows/rilis.yml` sekarang juga menerbitkan rilis GitHub bertag `v<versionName>` berisi `NafWave-<versionName>.apk` (butuh `permissions: contents: write`, sudah ada). Repo harus publik agar API rilis bisa dibaca tanpa token. APK harus ditandatangani dengan kunci yang sama setiap rilis (secret `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`), kalau tidak Android menolak update.
+
+## Belum dikompilasi
+Tahap 7 sampai 10 dari rangkaian ini (shortcut, crash logs, izin, PiP, pengingat, pembaruan) belum pernah dikompilasi. Bila ada error, perbaiki dulu sebelum menambah fitur.
+
+## Terjemahan lirik (tahap 12)
+`playback/LyricTranslate.kt`: terjemahan tampil sebagai baris kecil di bawah tiap baris lirik (`ui/LyricsView.kt`). Saklar "Terjemahan" di pemutar (pojok kanan atas panel lirik) dan di Setelan > Pemutaran dan lirik, pilihan bahasa tujuan di Setelan (bawaan Indonesia). Memakai endpoint terjemahan Google tanpa API key (tidak resmi, bisa berubah atau dibatasi); hasil disimpan di memori per lagu dan bahasa. Lirik yang sudah berbahasa tujuan tidak diterjemahkan. Belum dikompilasi.
+
+## Unduh offline: paket isi dan unduh cepat (tahap 13)
+- Isi unduhan (`playback/Downloads.kt`): lagu selalu ikut; opsional lirik (file `.lrc` JSON), gambar sampul (file `.art`, alamat gambar di daftar offline diganti ke file lokal), dan terjemahan lirik (disimpan di `.lrc`, bahasa = bahasa tujuan terjemahan saat itu; butuh lirik). Dipilih di dialog unduh (`ui/DownloadQuality.kt`, tampil bila Setelan > "Tanya tiap unduh" menyala; saklar "Jadikan default" menyimpan juga isi unduhan) dan sebagai bawaan di Koleksi > Offline (bawaan: lirik dan gambar nyala, terjemahan mati). Lirik/terjemahan terunduh dipakai lebih dulu oleh `LyricsView` dan `LyricTranslate`, jadi jalan tanpa internet. Lirik dicari setelah lagu selesai, memakai durasi file; kegagalan lirik/gambar tidak menggagalkan unduhan lagu.
+- Unduh cepat (saklar di Koleksi > Offline, bawaan nyala): file dipecah menjadi blok 2 MB dan diambil lewat 6 koneksi (4 di data seluler) memakai header Range, HTTP/1.1 supaya tiap blok punya koneksi TCP sendiri; tiap blok diulang sampai 4 kali. Bila server tidak mendukung Range atau file kecil, otomatis satu koneksi. Maksimal dua lagu diunduh bersamaan. Mati = satu koneksi berurutan.
+- (Dikerjakan di tahap 14, lihat di bawah.) Belum dikompilasi.
+
+## Lengkapi unduhan lama dan unduh banyak lagu (tahap 14)
+- Lengkapi tanpa unduh ulang audio (`Downloads.complete`, `completeAll`, `missing`): mengambil lirik, gambar sampul, dan terjemahan yang belum ada untuk lagu yang sudah terunduh, sesuai pilihan isi di Koleksi > Offline. Di Koleksi > Offline muncul "N lagu belum lengkap" + tombol "Lengkapi sekarang" (tiga lagu sekaligus, bisa dibatalkan); per lagu lewat menu pemutar > "Lengkapi lirik dan gambar unduhan". Lirik yang LRCLIB tidak punya ditandai huruf `N` di `packs` supaya tidak dicari terus; lirik yang sudah berbahasa tujuan ditandai `trSkip` di file `.lrc`; kegagalan internet tidak ditandai (dicoba lagi lain kali). Terjemahan ditambahkan per bahasa tujuan ke file `.lrc` yang ada (`LyricTranslate.translateStrict` melempar error jaringan, null hanya bila lirik sudah berbahasa tujuan).
+- Unduh banyak lagu (`Downloads.downloadAll`, `cancelBatch`): tombol "Unduh semua (N)" (`DownloadAllButton` di `ui/DownloadQuality.kt`) di detail playlist Koleksi, Favorit, Riwayat, playlist publik, dan playlist Otomatis. Dialog memilih resolusi (ikut default / tertinggi / sedang / hemat; satu untuk semua lagu) dan isi unduhan. Lagu diantre berurutan dengan batas dua sekaligus; yang gagal dilewati; progres "x/N" dan tombol "Batalkan sisa" di Koleksi > Offline; toast ringkasan di akhir. Hanya lagu YouTube Music (alamat http) yang diunduh.
+- Batasan: unduhan berjalan di proses aplikasi (belum foreground service), jadi bila Android mematikan aplikasi di latar belakang, antrean berhenti dan harus diulang (lagu yang sudah selesai tetap ada). Belum dikompilasi.
+
+## Profil tiga gaya (tahap 15)
+- Bar progres bergelombang sudah ada sejak tahap sebelumnya (`ui/WaveSeek.kt`: `WaveSeekBar` 10 gaya animasi, `MiniWave` di mini player); tidak diubah.
+- `ui/ProfileScreen.kt`: chip "Gaya: ..." di pojok kanan atas profil mengganti gaya TikTok (avatar bercincin di tengah + deretan angka), YouTube (banner dari foto, avatar kiri, ringkasan satu baris, tombol selebar layar), Spotify (gradien besar dari warna nama, avatar dan nama besar rata kiri, tombol putar hijau yang memutar riwayat atau favorit). Pilihan disimpan di HP (`MyProfile.style`, prefs "profile" key "style"), bawaan TikTok; berlaku juga saat melihat profil orang lain. Tab dan isi di bawah header sama untuk ketiganya. Belum dikompilasi.
+
+## Optimasi ringan tanpa mengubah tampilan (tahap 16)
+- `ui/ArtImage.kt`: mode tidak hemat tidak lagi memaksa `size(ORIGINAL)`; Coil men-decode gambar sebesar kotak tampilannya (sumber URL tetap resolusi tertinggi). Sebelumnya tiap thumbnail kecil menyimpan bitmap penuh (~5 MB untuk 1200 px) di memori dan men-decode-nya saat menggulir. Mode hemat tidak berubah.
+- `ui/Ambient.kt`: satu jam bersama `AmbientClock` (satu loop frame, 30 Hz, dipasang lewat `AmbientClockHost()` di `MainActivity`) menggantikan loop terpisah di tiap `livingEdges`, `driftingDots`, dan `GlassEnv`. `rememberAmbientPhase` kini `derivedStateOf` dari jam itu; `GlassEnv.phase` dihitung dari jam yang sama. Mode hemat: jam berhenti. Jangan menambah loop `withFrameNanos` baru untuk animasi latar; baca `AmbientClock`.
+- `ui/PlayerScreen.kt`: posisi lagu dibaca sekitar 30 kali per detik saat diputar (bukan tiap frame). Gelombang seekbar tetap per frame lewat fasenya sendiri.
+- `ui/FriendsScreen.kt` (`ChatScreen`): polling chat 1-lawan-1 hanya saat aplikasi STARTED (sama seperti `ChatPanel`). Polling "Dengar bersama" sengaja tidak dibatasi agar host tetap tersinkron saat layar mati.
+- Tidak disentuh: shader kaca AGSL, animasi vinyl/seekbar, resolusi gambar sumber, dan semua bawaan mode tidak hemat. Belum dikompilasi dan belum diukur di HP; bila ada yang terasa berubah (misalnya kilau kaca atau gradien latar diam), kirim kabar.
+
+## Foreground service unduhan (tahap 17)
+`playback/DownloadService.kt` (tipe `dataSync`, izin `FOREGROUND_SERVICE_DATA_SYNC`): dimulai dari `Downloads.downloadAll` dan `completeAll`, menampilkan notifikasi progres "Mengunduh lagu x/N" / "Melengkapi unduhan x/N", dan berhenti sendiri saat tidak ada pekerjaan. Unduhan tetap dikerjakan `Downloads`; service hanya menjaga proses hidup. Unduhan satu lagu belum memakainya. Catatan: Android 15 membatasi `dataSync` sekitar 6 jam per hari. Belum dikompilasi.
+
+## Yang masih direncanakan
+- Memutar URI yang diterima dari "Atur sebagai default" (file audio dan tautan YouTube).

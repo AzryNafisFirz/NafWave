@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,18 +63,18 @@ fun FriendsScreen(
             GlassField(
                 query, { query = it.take(30); searched = false }, "Cari pengguna", Modifier.fillMaxWidth(),
                 trailing = {
-                    GlassButton("Cari", Modifier.padding(end = 6.dp), enabled = !task.busy && query.isNotBlank()) {
+                    NafButton("Cari", Modifier.padding(end = 6.dp), enabled = !task.busy && query.isNotBlank()) {
                         task.run { results = Social.searchUsers(query); searched = true }
                     }
                 }
             )
             task.message?.let { Text(it, color = Green, modifier = Modifier.padding(top = 8.dp)) }
         }
-        if (searched && results.isEmpty()) item { EmptyHint("Tidak ada pengguna.") }
+        if (searched && results.isEmpty()) item { NafHint("Tidak ada pengguna.") }
         items(results, key = { "s" + it.id }) { p ->
             PersonRow(p.name, onClick = { onProfile(p) }) {
                 if (p.id in known) Text("Sudah terhubung", color = Muted, fontSize = 13.sp)
-                else GlassMini("Tambah", enabled = !task.busy) {
+                else NafMini("Tambah", enabled = !task.busy) {
                     task.run { Social.addFriend(p.id); list = Social.friendships() }
                 }
             }
@@ -82,10 +83,10 @@ fun FriendsScreen(
             item { SectionTitle("Permintaan masuk") }
             items(incoming, key = { "i" + it.id }) { f ->
                 PersonRow(f.person.name) {
-                    GlassMini("Terima", enabled = !task.busy) {
+                    NafMini("Terima", enabled = !task.busy) {
                         task.run { Social.acceptFriend(f.id); list = Social.friendships() }
                     }
-                    GlassMini("Tolak", accent = Muted, enabled = !task.busy) {
+                    NafMini("Tolak", accent = Muted, enabled = !task.busy) {
                         task.run { Social.removeFriend(f.id); list = Social.friendships() }
                     }
                 }
@@ -95,7 +96,7 @@ fun FriendsScreen(
             item { SectionTitle("Menunggu jawaban") }
             items(sent, key = { "o" + it.id }) { f ->
                 PersonRow(f.person.name) {
-                    GlassMini("Batalkan", accent = Muted, enabled = !task.busy) {
+                    NafMini("Batalkan", accent = Muted, enabled = !task.busy) {
                         task.run { Social.removeFriend(f.id); list = Social.friendships() }
                     }
                 }
@@ -103,7 +104,7 @@ fun FriendsScreen(
         }
         item { SectionTitle("Teman (${friends.size})") }
         if (friends.isEmpty()) item {
-            GlassCard(Modifier.fillMaxWidth().padding(vertical = 6.dp), corner = 24.dp, glow = Blue, dots = true, padding = PaddingValues(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).nafPanel(26.dp, Blue, 1f).padding(20.dp)) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(NafIcons.People, null, Modifier.size(40.dp), tint = Green)
                     Text("Musik lebih seru bareng teman", color = Snow, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
@@ -114,15 +115,15 @@ fun FriendsScreen(
         }
         items(friends, key = { "f" + it.id }) { f ->
             PersonRow(f.person.name, onClick = { onChat(f.person) }) {
-                GlassMini("Profil") { onProfile(f.person) }
-                GlassMini("Hapus", accent = Muted, enabled = !task.busy) {
+                NafMini("Profil") { onProfile(f.person) }
+                NafMini("Hapus", accent = Muted, enabled = !task.busy) {
                     task.run { Social.removeFriend(f.id); list = Social.friendships() }
                 }
             }
         }
         item {
             SectionTitle("Playlist publik")
-            if (playlists.isEmpty()) EmptyHint("Belum ada playlist publik.")
+            if (playlists.isEmpty()) NafHint("Belum ada playlist publik.")
             PublicPlaylistRows(playlists, onPlaylist)
         }
     }
@@ -130,12 +131,12 @@ fun FriendsScreen(
 
 @Composable
 private fun Notice(text: String) {
-    EmptyHint(text, Modifier.padding(16.dp))
+    NafHint(text, Modifier.padding(16.dp))
 }
 
 @Composable
 private fun SectionTitle(text: String) {
-    GlassSectionTitle(text, Green)
+    NafSection(text, Green)
 }
 
 @Composable
@@ -143,7 +144,7 @@ private fun PersonRow(name: String, onClick: (() -> Unit)? = null, actions: @Com
     val base = Modifier.fillMaxWidth().padding(vertical = 4.dp)
     Row(
         (if (onClick != null) base.jelly(22.dp, onClick = onClick) else base)
-            .glass(22.dp, glow = Color.Black, elevation = 6.dp, sheen = false).padding(horizontal = 12.dp, vertical = 8.dp),
+            .nafPanel(22.dp, Blue, .5f).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Avatar(name, 42.dp)
@@ -163,17 +164,21 @@ fun ChatScreen(friend: Person, onClose: () -> Unit) {
     var text by remember { mutableStateOf("") }
     val state = rememberLazyListState()
 
+    val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
     LaunchedEffect(friend.id) {
-        while (true) {
-            try {
-                messages = Social.messages(friend.id)
-                loadFailed = false
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                loadFailed = true
+        // Polling hanya saat aplikasi tampil (STARTED), jadi tidak menguras baterai dan data di latar belakang.
+        owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                try {
+                    messages = Social.messages(friend.id)
+                    loadFailed = false
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    loadFailed = true
+                }
+                delay(3000)
             }
-            delay(3000)
         }
     }
     LaunchedEffect(messages.lastOrNull()?.id) {
@@ -198,7 +203,7 @@ fun ChatScreen(friend: Person, onClose: () -> Unit) {
         GlassField(
             text, { text = it.take(1000) }, "Tulis pesan", Modifier.padding(8.dp), singleLine = false, maxLines = 3,
             trailing = {
-                GlassButton("Kirim", Modifier.padding(end = 6.dp), enabled = !task.busy && text.isNotBlank()) {
+                NafButton("Kirim", Modifier.padding(end = 6.dp), enabled = !task.busy && text.isNotBlank()) {
                     val body = text.trim()
                     task.run {
                         Social.send(friend.id, body)
@@ -227,7 +232,7 @@ internal fun BadgeList(s: com.nafwave.app.playback.Stats, p: com.nafwave.app.pla
         Badge("Sosialita", "Punya 5 teman", s.friends, 5),
         Badge("Maraton", "Total 500 putaran", s.plays, 500)
     )
-    GlassSectionTitle("Badge (${badges.count { it.value >= it.target }}/${badges.size})", Lime)
+    NafSection("Badge (${badges.count { it.value >= it.target }}/${badges.size})", Lime)
     badges.sortedByDescending { it.value >= it.target }.forEach { b ->
         BadgeRow(b.name, b.desc, b.value, b.target)
     }
@@ -257,33 +262,33 @@ internal fun RecapSection() {
         }
     }
 
-    GlassSectionTitle("Recap", Blue)
+    NafSection("Recap", Blue)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        GlassChip("Bulanan", !yearly, Blue) { yearly = false }
-        GlassChip("Tahunan", yearly, Blue) { yearly = true }
+        NafTab("Bulanan", !yearly, Blue) { yearly = false }
+        NafTab("Tahunan", yearly, Blue) { yearly = true }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        GlassMini("‹") { anchor = if (yearly) anchor.minusYears(1) else anchor.minusMonths(1) }
+        NafMini("‹") { anchor = if (yearly) anchor.minusYears(1) else anchor.minusMonths(1) }
         Text(label, color = Green, modifier = Modifier.weight(1f))
-        GlassMini("›", enabled = to < today) { anchor = if (yearly) anchor.plusYears(1) else anchor.plusMonths(1) }
+        NafMini("›", enabled = to < today) { anchor = if (yearly) anchor.plusYears(1) else anchor.plusMonths(1) }
     }
     error?.let { Text(it, color = Green) }
     val r = recap
     if (r == null) {
         if (error == null) Text("Memuat...", color = Muted)
     } else if (r.plays == 0) {
-        EmptyHint("Belum ada lagu yang didengar di periode ini.")
+        NafHint("Belum ada lagu yang didengar di periode ini.")
     } else {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CountStat(r.plays, "Putaran", NafIcons.PlayArrow, Green, Modifier.weight(1f))
             CountStat(r.songs, "Lagu", NafIcons.MusicNote, Blue, Modifier.weight(1f))
             CountStat(r.days, "Hari aktif", NafIcons.LocalFireDepartment, Amber, Modifier.weight(1f))
         }
-        if (r.topSongs.isNotEmpty()) GlassSectionTitle("Lagu teratas", Green)
+        if (r.topSongs.isNotEmpty()) NafSection("Lagu teratas", Green)
         r.topSongs.forEachIndexed { i, s ->
             RankRow(i + 1, s.label, s.sub, s.n)
         }
-        if (r.topArtists.isNotEmpty()) GlassSectionTitle("Artis teratas", Blue)
+        if (r.topArtists.isNotEmpty()) NafSection("Artis teratas", Blue)
         r.topArtists.forEachIndexed { i, a -> RankRow(i + 1, a.label, null, a.n) }
     }
     Spacer(Modifier.height(24.dp))
@@ -293,7 +298,7 @@ internal fun RecapSection() {
 @Composable
 private fun RankRow(rank: Int, title: String, sub: String?, count: Int) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 3.dp).glass(18.dp, elevation = 0.dp, sheen = false).padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().padding(vertical = 3.dp).nafPanel(18.dp, if (rank == 1) Green else Blue, if (rank == 1) 1f else .4f).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text("$rank", color = if (rank == 1) Green else Muted, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.width(34.dp))

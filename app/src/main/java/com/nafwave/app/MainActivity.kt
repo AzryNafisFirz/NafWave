@@ -20,12 +20,16 @@ import com.nafwave.app.ui.NafWaveTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.nafwave.app.playback.CrashLog.install(this)
+        if (savedInstanceState == null) com.nafwave.app.ui.Launch.from(intent)
         Library.init(this)
         Downloads.init(this)
         com.nafwave.app.playback.HomeCache.init(this)
         Settings.init(this)
         Social.init(this)
         Taste.init(this)
+        com.nafwave.app.playback.LyricTranslate.init(this)
+        com.nafwave.app.playback.Updater.schedule(this)
         enableEdgeToEdge()
         // Minta refresh rate tertinggi sejak jendela dibuat, sebelum UI pertama digambar.
         applyRefreshRate(effectiveHz())
@@ -42,12 +46,44 @@ class MainActivity : ComponentActivity() {
                     kotlinx.coroutines.delay(8_000)
                 }
             }
+            AmbientClockHost()
             NafWaveTheme { if (Taste.done) NafWaveApp() else Onboarding() }
         }
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        com.nafwave.app.ui.Launch.from(intent)
+    }
+
+    /** Mode video + sedang diputar: tombol Home otomatis mengubah jendela menjadi PiP. */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        enterPipIfVideo()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        com.nafwave.app.ui.PipState.inPip = isInPictureInPictureMode
+    }
+
+    private fun enterPipIfVideo() {
+        if (Build.VERSION.SDK_INT < 26 || !com.nafwave.app.ui.PipState.videoActive) return
+        val params = android.app.PictureInPictureParams.Builder()
+            .setAspectRatio(android.util.Rational(16, 9))
+            .build()
+        runCatching { enterPictureInPictureMode(params) }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        com.nafwave.app.playback.Updater.foreground = false
+    }
+
     override fun onResume() {
         super.onResume()
+        com.nafwave.app.playback.Updater.foreground = true
         applyRefreshRate(effectiveHz())
     }
 

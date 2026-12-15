@@ -10,12 +10,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import coil.size.Size
 import com.nafwave.app.playback.Art
 import com.nafwave.app.playback.Settings
 
 /**
- * Gambar artis/album/lagu. Mode tidak hemat: ukuran asli tertinggi dan kualitas penyaring tinggi.
+ * Gambar artis/album/lagu. Mode tidak hemat: sumber resolusi tertinggi, di-decode sebesar tampilan, kualitas penyaring tinggi.
  * Mode hemat: maksimal 256 px, RGB_565, tanpa animasi muncul.
  */
 @Composable
@@ -32,7 +31,9 @@ fun ArtImage(
         ImageRequest.Builder(context).data(data)
             .crossfade(if (saver) 0 else 320)
             .apply {
-                if (saver) { size(256); bitmapConfig(Bitmap.Config.RGB_565) } else size(Size.ORIGINAL)
+                // Tidak hemat: tanpa size() eksplisit, Coil men-decode sebesar kotak tampilan (tetap tajam, tapi tidak
+                // menyimpan bitmap 1200 px penuh untuk thumbnail kecil di memori).
+                if (saver) { size(256); bitmapConfig(Bitmap.Config.RGB_565) }
             }
             .build()
     }

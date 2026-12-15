@@ -1,0 +1,5 @@
+<resources>
+    <string name="sc_search">Cari</string>
+    <string name="sc_library">Koleksi</string>
+    <string name="sc_crashlogs">Crash logs</string>
+</resources>
