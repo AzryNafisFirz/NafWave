@@ -12,3 +12,4 @@ thumbnail: >-
 ---
 
 Check out the configuration reference at https://huggingface.co/docs/hub/spaces-config-reference- Folder server/ dan workflow server-test.yml dihapus (tidak dipakai).
+- Website: tautan dan sebutan GitHub dihapus (kecuali di halaman privasi).
