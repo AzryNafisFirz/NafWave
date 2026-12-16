@@ -132,7 +132,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.songList(
             Modifier.swipeSongs(onNext = {}, onPrevious = {
                 player.controller?.let {
                     it.addMediaItem(song)
-                    Toast.makeText(context, "Masuk antrean", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, com.nafwave.app.playback.Tr.t("Masuk antrean"), Toast.LENGTH_SHORT).show()
                 }
             }),
             verticalAlignment = Alignment.CenterVertically

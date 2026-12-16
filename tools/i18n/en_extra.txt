@@ -1,0 +1,96 @@
+Gagal memutar. Cek internet (atau setelan Wi-Fi saja) lalu tekan putar lagi.\n|||Playback failed. Check your internet (or the Wi-Fi only setting), then press play again.\n
+{s} · {n} lagu|||{s} · {n} songs
+Terbit dengan {n} lagu YouTube Music.|||Published with {n} YouTube Music songs.
+Terunduh: {n} dengan lirik, {n} dengan gambar, {n} dengan terjemahan.|||Downloaded: {n} with lyrics, {n} with images, {n} with translation.
+Unduh banyak lagu: {n}/{n}|||Downloading songs: {n}/{n}
+Unduh banyak lagu: {n}/{n} · {n} gagal|||Downloading songs: {n}/{n} · {n} failed
+Belum ada unduhan. Buka menu pemutar (titik tiga) > Unduh untuk offline.|||No downloads yet. Open the player menu (three dots) > Download for offline.
+{n} lagu terunduh belum punya isi yang dipilih di atas (lirik, gambar, atau terjemahan). Audio tidak diunduh ulang.|||{n} downloaded songs are missing the content selected above (lyrics, images, or translation). Audio is not downloaded again.
+{n} lagu akan diputar setelah ini|||{n} songs will play after this
+{n} lagu|||{n} songs
+Cari aku di NafWave: {s}|||Find me on NafWave: {s}
+{n} lagu di HP ini|||{n} songs on this phone
+{n} putaran di {n} lagu teratas|||{n} plays across the top {n} songs
+Ketuk bintang untuk menilai|||Tap a star to rate
+({n}/{n}) "{s}": {n} lagu...|||({n}/{n}) "{s}": {n} songs...
+Selesai: {n} lagu dari {n} daftar masuk ke pustaka.|||Done: {n} songs from {n} lists added to your library.
+Masuk dengan akun Google yang sama dengan YouTube Music. Loginnya lewat halaman resmi Google; NafWave tidak melihat password-mu dan hanya menyimpan sesi di HP ini.|||Sign in with the same Google account as YouTube Music. Sign-in happens on Google's official page; NafWave never sees your password and only stores the session on this phone.
+Unduh semua ({n})|||Download all ({n})
+Unduh {n} lagu|||Download {n} songs
+Resolusi audio (sama untuk semua lagu; bila tidak tersedia dipakai yang terdekat)|||Audio resolution (same for all songs; the closest is used if unavailable)
+Lagu diunduh satu per satu (maksimal dua sekaligus). Biarkan aplikasi tetap terbuka sampai selesai; lagu yang gagal dilewati, dan sisa antrean bisa dibatalkan di Koleksi > Offline.|||Songs download one by one (at most two at once). Keep the app open until done; failed songs are skipped, and the rest of the queue can be cancelled in Library > Offline.
+Bagian senyap di lagu dilewati otomatis. Berlaku langsung.|||Silent parts of songs are skipped automatically. Takes effect immediately.
+Putar otomatis lagu serupa|||Autoplay similar songs
+Saat lagu terakhir di antrean selesai, lagu serupa ditambahkan.|||When the last song in the queue ends, similar songs are added.
+Memengaruhi bahasa dan tren dari YouTube Music. Pencarian lagu memakai pilihan baru setelah NafWave dibuka ulang.|||Affects language and trends from YouTube Music. Song search uses the new choice after NafWave is reopened.
+Lagu dari riwayat dan favorit di bagian atas.|||Songs from your history and favorites at the top.
+Tampilkan daftar pencarian terakhir di halaman Cari.|||Show recent searches on the Search page.
+Tampilkan petak kategori di halaman Cari.|||Show category tiles on the Search page.
+Layar NafWave tidak bisa difoto atau direkam, dan tampil hitam di daftar aplikasi terbaru.|||NafWave's screen can't be captured or recorded, and appears black in recent apps.
+Riwayat putar di perangkat tetap tersimpan untuk daftar Terakhir diputar dan Android Auto.|||Play history on this device is still saved for Recently played and Android Auto.
+Tahan ikon NafWave di layar utama untuk Cari, Koleksi, dan Crash logs. Untuk widget pemutar: tahan area kosong layar utama, pilih Widget, lalu NafWave.|||Hold the NafWave icon on the home screen for Search, Library, and Crash logs. For the player widget: hold an empty area of the home screen, choose Widgets, then NafWave.
+Aktifkan ruang putar serempak dengan teman. Bila mati, ruang tidak bisa dibuka atau dimasuki.|||Enable synced listening rooms with friends. When off, rooms can't be opened or joined.
+Ikuti lagu host|||Follow the host
+Sebagai tamu, lagu dan posisi putarmu mengikuti host. Matikan untuk hanya melihat ruang dan ngobrol.|||As a guest, your song and position follow the host. Turn off to only view the room and chat.
+Buat ruang, bagikan kode 6 karakter, lalu teman menggabung. Lagu YouTube yang diputar host terdengar serempak di semua perangkat. Perlu login akun NafWave.|||Create a room, share the 6-character code, and friends join. YouTube songs the host plays are heard in sync on all devices. Requires a NafWave account.
+Pilih hingga enam playlist untuk ditampilkan pertama di layar beranda mobil. Disematkan: {n} dari 6|||Choose up to six playlists to show first on the car home screen. Pinned: {n} of 6
+Lagu yang kamu dengar dilaporkan setelah diputar separuh, atau 4 menit.|||Songs are reported after half has played, or 4 minutes.
+Salin token dari listenbrainz.org/profile lalu tempel di bawah.|||Copy your token from listenbrainz.org/profile and paste it below.
+Token tidak valid atau tidak ada koneksi|||Invalid token or no connection
+Mengubah warna aksen, tombol, dan gradien di seluruh aplikasi.|||Changes accent, button, and gradient colors across the app.
+Latar benar-benar hitam, hemat baterai di layar OLED.|||True black background, saves battery on OLED screens.
+Berlaku di semua halaman, ditambah ukuran teks bawaan sistem.|||Applies to all pages, on top of the system text size.
+Pengaturan untuk layar pemutar penuh.|||Settings for the full player screen.
+Warna dari sampul lagu|||Colors from cover art
+Sampul lagu jadi latar pemutar. Mati: latar polos.|||Cover art becomes the player background. Off: plain background.
+Titik halus di latar pemutar.|||Fine dots on the player background.
+{n} lagu · {s}|||{n} songs · {s}
+Dikirim ke akunmu: judul dan artis lagu yang kamu dengar selama 30 detik atau lebih (bila saklar menyala), rating, ulasan, dan playlist yang kamu jadikan publik. File audio tidak pernah dikirim. Kalau saklar dimatikan, streak dan recap berhenti bertambah.|||Sent to your account: title and artist of songs you play for 30 seconds or more (when the switch is on), ratings, reviews, and playlists you make public. Audio files are never sent. If switched off, streaks and recaps stop counting.
+Dengar bareng aku di NafWave! Kode ruang: {s}|||Listen with me on NafWave! Room code: {s}
+{s} (kamu)|||{s} (you)
+Bahasa dan negara konten|||Content language and country
+Pilih rak yang tampil di Beranda|||Choose which shelves appear on Home
+Kategori dan pencarian terakhir|||Categories and recent searches
+Blokir foto dan rekam layar|||Block screenshots and screen recording
+Di Android, FPS tampilan mengikuti refresh rate layar, jadi satu pilihan ini mengatur keduanya. Aplikasi meminta Hz yang dipilih; bila layar tidak mendukung, sistem memakai Hz tertinggi yang tersedia.|||On Android, display FPS follows the screen refresh rate, so this one option controls both. The app requests the chosen Hz; if unsupported, the system uses the highest available.
+Nyalakan Device Connect untuk mencari perangkat NafWave lain di Wi-Fi yang sama.|||Turn on Device Connect to find other NafWave devices on the same Wi-Fi.
+Di perangkat A tekan "Tampilkan kode". Di perangkat B pilih A dari daftar di bawah lalu masukkan kodenya. Kedua perangkat harus terhubung ke Wi-Fi yang sama.|||On device A tap "Show code". On device B pick A from the list below and enter the code. Both devices must be on the same Wi-Fi.
+Mencari... Pastikan NafWave lain terbuka dengan Device Connect menyala.|||Searching... Make sure the other NafWave is open with Device Connect on.
+Kode salah atau perangkat tidak terjangkau|||Wrong code or device unreachable
+Belum ada.|||None yet.
+Kontrol jarak jauh (putar, jeda, pindahkan lagu) menyusul di tahap 31b.|||Remote control (play, pause, skip) comes in a later stage.
+lagu {s} terbaik|||best {s} songs
+{s} lagu terbaik|||best {s} songs
+Donasi sepenuhnya sukarela. Kamu bisa langsung masuk tanpa berdonasi.\n\nTombol di bawah menyalin nomor lalu langsung membuka aplikasinya. Pilih kirim/transfer, lalu tempel nomornya.|||Donating is completely optional. You can go straight in without donating.\n\nThe buttons below copy the number and open the app. Choose send/transfer, then paste the number.
+Mencocokkan {n}/{n} lagu...|||Matching {n}/{n} songs...
+Selesai: {n} dari {n} lagu masuk ke "{s}".|||Done: {n} of {n} songs added to "{s}".
+Selesai: {n} dari {n} lagu masuk ke "{s}". Hanya {n} lagu pertama yang dibaca.|||Done: {n} of {n} songs added to "{s}". Only the first {n} songs were read.
+Tempel link playlist publik Deezer atau Spotify. Untuk Apple Music, Tidal, dan Amazon Music, tempel daftar lagu: satu baris "Artis - Judul" (atau CSV Exportify).|||Paste a public Deezer or Spotify playlist link. For Apple Music, Tidal, and Amazon Music, paste a song list: one "Artist - Title" per line (or Exportify CSV).
+Dengar Bersama dimatikan di Pengaturan|||Listen Together is turned off in Settings
+Teman ({n})|||Friends ({n})
+Akun tersambung. Lagu yang diputar tampil sebagai "Mendengarkan NafWave" di profil Discord. Perubahan saklar berlaku di lagu berikutnya.|||Account connected. Songs you play show as "Listening to NafWave" on your Discord profile. Switch changes apply from the next song.
+Opsional, untuk sampul lagu: buat aplikasi di discord.com/developers/applications lalu tempel Application ID-nya.|||Optional, for cover art: create an app at discord.com/developers/applications and paste its Application ID.
+Masuk lewat halaman resmi Discord. Token disimpan hanya di perangkat ini.|||Sign in on Discord's official page. The token is stored only on this device.
+Catatan: memakai akun pribadi untuk status seperti ini tidak resmi didukung Discord. Pakai dengan risiko sendiri, sebaiknya bukan akun utama.|||Note: Discord doesn't officially support using a personal account for this kind of status. Use at your own risk, preferably not your main account.
+Masuk ke Discord|||Sign in to Discord
+Mengunduh lagu {n}/{n}|||Downloading song {n}/{n}
+Gagal memeriksa: {s}|||Check failed: {s}
+Unduhan gagal ({n})|||Download failed ({n})
+Izinkan "Instal aplikasi yg tdk dikenal" untuk NafWave, lalu coba lagi.|||Allow "Install unknown apps" for NafWave, then try again.
+Gagal memperbarui: {s}|||Update failed: {s}
+Ketuk untuk membuka Setelan dan memperbarui.|||Tap to open Settings and update.
+Ketuk untuk membuka Setelan dan memperbarui. Izinkan "Instal aplikasi yg tdk dikenal" agar bisa otomatis.|||Tap to open Settings and update. Allow "Install unknown apps" for automatic updates.
+Pengaturan: hanya unduh lewat Wi-Fi. Matikan di Koleksi > Offline.|||Setting: download on Wi-Fi only. Turn off in Library > Offline.
+{n} lagu terunduh|||{n} songs downloaded
+{n} lagu terunduh, {n} gagal|||{n} songs downloaded, {n} failed
+{n} lagu dilengkapi|||{n} songs completed
+{n} lagu dilengkapi, {n} belum lengkap (internet bermasalah atau gambar gagal diambil)|||{n} songs completed, {n} incomplete (connection problem or image failed)
+Dengarkan di YouTube|||Listen on YouTube
+Link ini belum bisa dibaca langsung (Apple Music, Tidal, Amazon Music). Salin daftar lagunya, satu baris "Artis - Judul", lalu tempel di sini.|||This link can't be read directly (Apple Music, Tidal, Amazon Music). Copy the song list, one "Artist - Title" per line, and paste it here.
+Gagal membuka playlist ({n}). Pastikan playlist publik.|||Couldn't open playlist ({n}). Make sure it's public.
+Ketuk untuk membuka|||Tap to open
+Versi {s} tersedia ({n} MB).|||Version {s} available ({n} MB).
+Versi {s} tersedia.|||Version {s} available.
+Mengunduh… {n}%|||Downloading… {n}%
+Nomor disalin: {s}|||Number copied: {s}
+Melengkapi unduhan {n}/{n}|||Completing downloads {n}/{n}

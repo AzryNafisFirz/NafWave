@@ -73,7 +73,7 @@ private fun DiscordLoginDialog(onDone: (String?) -> Unit, onClose: () -> Unit) {
                                 val name = Discord.login(ctx, t)
                                 main.post {
                                     if (name != null) onDone(name)
-                                    else Toast.makeText(ctx, "Token tidak valid atau tidak ada koneksi", Toast.LENGTH_SHORT).show()
+                                    else Toast.makeText(ctx, com.nafwave.app.playback.Tr.t("Token tidak valid atau tidak ada koneksi"), Toast.LENGTH_SHORT).show()
                                 }
                             }.start()
                         }

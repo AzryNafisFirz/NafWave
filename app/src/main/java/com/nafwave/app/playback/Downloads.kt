@@ -176,7 +176,7 @@ object Downloads {
 
     private fun toast(text: String) {
         val c = ctx ?: return
-        android.os.Handler(android.os.Looper.getMainLooper()).post { Toast.makeText(c, text, Toast.LENGTH_SHORT).show() }
+        android.os.Handler(android.os.Looper.getMainLooper()).post { Toast.makeText(c, com.nafwave.app.playback.Tr.t(text), Toast.LENGTH_SHORT).show() }
     }
 
     fun onWifi(): Boolean {

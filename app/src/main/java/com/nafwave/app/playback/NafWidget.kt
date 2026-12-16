@@ -41,7 +41,7 @@ class NafWidget : AppWidgetProvider() {
             val v = RemoteViews(c.packageName, R.layout.widget_player)
             val title = p.getString("title", "").orEmpty()
             v.setTextViewText(R.id.w_title, title.ifBlank { "NafWave" })
-            v.setTextViewText(R.id.w_artist, p.getString("artist", "").orEmpty().ifBlank { "Ketuk untuk membuka" })
+            v.setTextViewText(R.id.w_artist, p.getString("artist", "").orEmpty().ifBlank { com.nafwave.app.playback.Tr.tc(c, "Ketuk untuk membuka") })
             v.setImageViewResource(R.id.w_play, if (p.getBoolean("playing", false)) R.drawable.ic_w_pause else R.drawable.ic_w_play)
             v.setOnClickPendingIntent(R.id.w_play, key(c, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 1))
             v.setOnClickPendingIntent(R.id.w_next, key(c, KeyEvent.KEYCODE_MEDIA_NEXT, 2))

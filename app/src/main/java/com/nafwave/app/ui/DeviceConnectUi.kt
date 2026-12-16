@@ -56,7 +56,7 @@ fun DeviceConnectPage(on: Boolean) {
                             DeviceConnect.pair(ctx, d, typed) { ok ->
                                 busy = false
                                 if (ok) { entering = false; typed = "" }
-                                else Toast.makeText(ctx, "Kode salah atau perangkat tidak terjangkau", Toast.LENGTH_SHORT).show()
+                                else Toast.makeText(ctx, com.nafwave.app.playback.Tr.t("Kode salah atau perangkat tidak terjangkau"), Toast.LENGTH_SHORT).show()
                             }
                         }
                     }

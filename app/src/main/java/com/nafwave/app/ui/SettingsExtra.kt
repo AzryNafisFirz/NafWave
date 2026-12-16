@@ -192,7 +192,7 @@ private fun BackupPage() {
             o.put("playlists", pl)
             ctx.contentResolver.openOutputStream(uri)!!.use { it.write(o.toString().toByteArray()) }
         }.isSuccess
-        Toast.makeText(ctx, if (ok) "Cadangan tersimpan" else "Gagal menyimpan cadangan", Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, com.nafwave.app.playback.Tr.t(if (ok) "Cadangan tersimpan" else "Gagal menyimpan cadangan"), Toast.LENGTH_SHORT).show()
     }
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -201,7 +201,7 @@ private fun BackupPage() {
             Library.addFavorites(Library.decode(o.optJSONArray("favorites") ?: JSONArray()))
             o.optJSONObject("playlists")?.let { pl -> pl.keys().forEach { Library.setPlaylist(it, Library.decode(pl.getJSONArray(it))) } }
         }.isSuccess
-        Toast.makeText(ctx, if (ok) "Cadangan dipulihkan" else "Berkas cadangan tidak valid", Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, com.nafwave.app.playback.Tr.t(if (ok) "Cadangan dipulihkan" else "Berkas cadangan tidak valid"), Toast.LENGTH_SHORT).show()
     }
     SettingsCard(glow = Amber) {
         Text("Favorit: ${Library.favorites.size} · Playlist: ${Library.playlists.size}", color = Snow)
@@ -278,7 +278,7 @@ private fun ScrobbleLogin() {
                     val name = Scrobbler.login(ctx, token)
                     h.post {
                         busy = false
-                        if (name != null) { user = name; token = "" } else Toast.makeText(ctx, "Token tidak valid atau tidak ada koneksi", Toast.LENGTH_SHORT).show()
+                        if (name != null) { user = name; token = "" } else Toast.makeText(ctx, com.nafwave.app.playback.Tr.t("Token tidak valid atau tidak ada koneksi"), Toast.LENGTH_SHORT).show()
                     }
                 }.start()
             }

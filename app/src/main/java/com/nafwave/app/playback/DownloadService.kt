@@ -34,7 +34,7 @@ class DownloadService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (Build.VERSION.SDK_INT >= 26) {
             getSystemService(NotificationManager::class.java)
-                .createNotificationChannel(NotificationChannel(CHANNEL, "Unduhan offline", NotificationManager.IMPORTANCE_LOW))
+                .createNotificationChannel(NotificationChannel(CHANNEL, com.nafwave.app.playback.Tr.tc(this, "Unduhan offline"), NotificationManager.IMPORTANCE_LOW))
         }
         val first = build("Menyiapkan unduhan…", 0, 0)
         if (Build.VERSION.SDK_INT >= 29) startForeground(ID, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
@@ -68,7 +68,7 @@ class DownloadService : Service() {
         NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notif)
             .setContentTitle("NafWave")
-            .setContentText(text)
+            .setContentText(com.nafwave.app.playback.Tr.tc(this, text))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setProgress(max, now, max == 0)

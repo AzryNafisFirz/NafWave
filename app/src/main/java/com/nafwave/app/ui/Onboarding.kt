@@ -247,7 +247,7 @@ private fun Wallet(label: String, domain: String, color: Color, onClick: () -> U
 private fun copyNumber(context: Context) {
     (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
         .setPrimaryClip(ClipData.newPlainText("Nomor donasi", DONATION_NUMBER))
-    Toast.makeText(context, "Nomor disalin: $DONATION_NUMBER", Toast.LENGTH_LONG).show()
+    Toast.makeText(context, com.nafwave.app.playback.Tr.t("Nomor disalin: $DONATION_NUMBER"), Toast.LENGTH_LONG).show()
 }
 
 private fun open(context: Context, vararg packages: String) {

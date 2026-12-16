@@ -82,7 +82,7 @@ fun NafWaveApp() {
     /** Dengar Bersama bisa dimatikan di Pengaturan > Dengar Bersama. */
     val openTogether = {
         if (togetherEnabled(appCtx)) together = true
-        else android.widget.Toast.makeText(appCtx, "Dengar Bersama dimatikan di Pengaturan", android.widget.Toast.LENGTH_SHORT).show()
+        else android.widget.Toast.makeText(appCtx, com.nafwave.app.playback.Tr.t("Dengar Bersama dimatikan di Pengaturan"), android.widget.Toast.LENGTH_SHORT).show()
     }
     LaunchedEffect(Launch.target) {
         when (Launch.target) {

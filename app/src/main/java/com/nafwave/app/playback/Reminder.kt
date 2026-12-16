@@ -58,7 +58,7 @@ object Reminder {
     fun notify(c: Context) {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Pengingat dengar", NotificationManager.IMPORTANCE_DEFAULT))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, com.nafwave.app.playback.Tr.tc(c, "Pengingat dengar"), NotificationManager.IMPORTANCE_DEFAULT))
         }
         if (Build.VERSION.SDK_INT >= 33 &&
             c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
@@ -68,8 +68,8 @@ object Reminder {
         )
         val n = NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("Waktunya dengar musik")
-            .setContentText("Buka NafWave dan lanjutkan streak-mu hari ini.")
+            .setContentTitle(com.nafwave.app.playback.Tr.tc(c, "Waktunya dengar musik"))
+            .setContentText(com.nafwave.app.playback.Tr.tc(c, "Buka NafWave dan lanjutkan streak-mu hari ini."))
             .setContentIntent(open).setAutoCancel(true).build()
         runCatching { NotificationManagerCompat.from(c).notify(4203, n) }
     }

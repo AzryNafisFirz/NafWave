@@ -245,12 +245,12 @@ fun TogetherScreen(player: PlayerState, onClose: () -> Unit) {
 
 private fun copyText(context: Context, text: String) {
     (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Kode", text))
-    Toast.makeText(context, "Kode disalin", Toast.LENGTH_SHORT).show()
+    Toast.makeText(context, com.nafwave.app.playback.Tr.t("Kode disalin"), Toast.LENGTH_SHORT).show()
 }
 
 private fun shareText(context: Context, text: String) {
     val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-    runCatching { context.startActivity(Intent.createChooser(intent, "Bagikan kode").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    runCatching { context.startActivity(Intent.createChooser(intent, com.nafwave.app.playback.Tr.t("Bagikan kode")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 // ---------------------------------------------------------------- Grup

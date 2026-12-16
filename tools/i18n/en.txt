@@ -1,0 +1,300 @@
+Last 30 days
+50+ languages, English by default
+60 to 240 Hz, FPS meter
+AAC
+Shuffle
+Accept
+Enable equalizer
+Discord profile activity
+Profile activity and link buttons
+Account
+Acoustic
+Alarms & reminders
+Album
+Featured albums
+Android Auto
+Members
+Lyric animation
+Interface & display
+Api
+App & about
+Apple Music
+Arabic
+Artist
+Your favorite artists
+Your favorite artists?
+Top artists
+Unknown artist
+Set as default
+Audio only
+Audio not available
+Audio, equalizer, lyrics, downloads
+NafWave Aurora
+Authorization
+Swing
+AzryNafisFirz/NafWave
+BTS
+Badges
+Badges appear once connected to the server.
+Share
+Share crash log
+Share crash logs
+Share code
+Share profile
+Share all
+Good
+Very good
+Language & country
+Default language: English
+Reply
+Balloon
+New releases
+Recently played
+Bass
+Cancel
+Cancel
+Cancel remaining
+Bars
+No crashes recorded yet. If NafWave stops unexpectedly, the log appears here.
+No groups yet. Create one and invite your friends.
+No songs on this device yet.
+No favorite songs yet.
+No songs after this one. Autoplay will add similar songs when the list ends.
+No songs listened to in this period yet.
+No songs played yet
+No liked songs yet.
+No songs yet. Listen to YouTube Music songs first (30 seconds per song).
+No public playlists yet.
+No playlists yet.
+No history yet.
+Not signed in to YouTube Music.
+No friends yet. Add friends in the Friends tab first.
+Home
+Auto stop
+Rate 10 songs
+Notify me about new versions
+Next
+Invalid backup file
+Clean up
+17 years old · NafWave's only creator
+In order
+Normal
+Bio
+Highest bitrate
+Block failed
+Block truncated
+You can pick more than one
+Bruno Mars
+Remove from list
+Create
+Create an account or sign in to use friends, chat, ratings, and comments.
+Create group
+Create one, then save this song to it
+Create playlist
+Create new room
+Open
+Open Crash logs
+Open NafWave and continue your streak today.
+Open audio files and YouTube Music links with NafWave.
+Open system settings
+Open system settings, then enable 'Open supported links'.
+Open supported links
+Monthly
+Bad
+Very bad
+Image and temporary cache
+Backup restored
+A backup saves favorites, history, and playlists to one file. Importing adds them to your existing library.
+Backup saved
+Back up
+Back up and import
+Back up your library or import
+Mixed (shuffle)
+Cap
+Car lights
+Search
+Find another artist…
+Search for songs on YouTube Music.
+Search your friend's username above, then listen together and rate each other.
+Search country
+Search settings
+Find users
+Search, Library, Crash logs
+Record listening history
+App crash records
+Check your email to confirm, then sign in.
+Check for updates
+Checks, notifications, automatic updates
+Coldplay
+Content-Range
+Cookie
+Crash
+Crash logs
+DANA
+DELETE
+DEPRECATION
+DNA
+Sign up
+Please sign up or sign in first
+Dangdut
+Newest first
+Flat
+Deezer
+Default
+Default or data saver
+Listen to 50 different songs
+Listen Together
+Listen together
+Listen to music 30 days in a row
+Listen to music 7 days in a row
+Listen to your first song
+Heartbeat
+Device Connect
+Dewa 19
+On device
+Made automatically from songs you listen to.
+Used when downloading without asking. If a song lacks that exact resolution, the closest one not above it is chosen.
+Used as your username in comments, chat, and listen together.
+Used to install NafWave updates from an APK.
+Used for streaks, badges, recaps, and friend activity.
+Selected
+Played
+Discord
+Discord, scrobbling, Android Auto
+Liked
+Two-way
+Support NafWave?
+EDM
+Edit profile
+Liquid glass effect
+Elastic
+Email
+Equalizer
+The equalizer is not available on this device.
+Exception:
+FEmusic_liked_playlists
+Favorites
+YouTube Music account favorites
+All-time favorites
+Files are fetched over several connections at once. Off: one connection.
+Floating & split screen
+Study Focus
+Mist Focus
+Focus In
+Artist, album, and song photos
+Profile photo
+GET
+Join
+Failed
+Couldn't read the library. Check your internet.
+Couldn't load messages. Retrying...
+Couldn't load recap.
+Couldn't load. Check your internet.
+Couldn't load. Try again
+Download failed. Check your internet and try again.
+Couldn't save
+Couldn't save backup
+Failed. Check your internet.
+Blue
+Picture-in-picture
+Cover art
+Double
+Change photo
+Change look
+Lyric style
+Bubble
+Roll
+Wave
+Slide In
+Swipe the cards, tap to play
+Swipe to change song · double-tap to like
+Time shift: %+.1f s
+Vibrate
+Glitch
+GoPay
+Moving edge gradient
+Group
+New group
+Delete
+Remove from favorites
+Remove from playlist
+Remove rating
+Delete playlist
+Delete all
+Delete all downloads?
+Delete download
+Active days
+Top result
+Great
+Saver
+Data saver
+Data saver (about 50-70 kbps)
+Hindi
+Hindia
+Hip Hop
+The host closed this room.
+Appearing Letters
+ID
+Follow default (highest)
+Import
+Import from YouTube Music
+Import playlist
+Indie
+Indonesia
+App info
+English
+This is the last song in the list
+Install unknown apps
+Integrations & car
+Word Fill
+Download contents (song always included)
+Default download contents (song always included)
+Download contents completed
+Permissions & system
+Allow access to songs
+Set as default
+Make public
+At %02d:%02d  ·  tap to change
+Fall
+Jazz
+Pause
+Browse all
+Japan
+Germany
+Title or artist
+K-Pop
+If switched off, streaks and recaps stop counting.
+You don't have a playlist yet. Create your first one.
+Which country are you from?
+You're the host. YouTube songs you play are heard by everyone who joins.
+What genres do you like?
+Karaoke
+Password
+Small, 256 px
+Exit
+Sign out
+Sign out of account
+Leave group
+Back
+Fireworks
+Tap to install.
+Shine
+Send
+Send the status of the song now playing.
+Send Magic CarLight theme colors over Bluetooth.
+Classical
+Code
+Code copied
+Room code
+Room code (6 characters)
+Library
+Collector
+Comments and ratings
+Commenter
+Comet
+Korea
+Empty
+Creator
+Critic
+High audio quality
+The highest quality follows what YouTube Music provides for this song.

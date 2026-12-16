@@ -1,0 +1,324 @@
+301|Quality, Wi-Fi, autoplay
+302|Poor
+303|Song
+304|Song + similar
+305|Sleep songs
+306|Favorite song
+307|Just this song
+308|Untitled song
+309|Top songs
+310|Downloaded songs
+311|Songs can no longer be played offline. You can download them again later.
+312|Liked songs
+313|Continue
+314|Listening reports and status
+315|Report songs you listen to.
+316|Screen
+317|Driver-focused car screen [BETA]
+318|Complete downloaded lyrics and images
+319|Complete now
+320|Skip
+321|View and share crash logs.
+322|Link or song list
+323|Lyrics
+324|Lyrics failed to load. Try again
+325|Word-by-word lyrics
+326|Lyrics not found.
+327|Jumping Words
+328|Outstanding
+329|Decent
+471|Masterpiece
+474|Marathon
+475|Sign in
+476|Added to queue
+477|Sign in with Google
+478|Sign in to Google
+479|Sign in to NafWave
+480|Off
+481|Off: about 128 kbps, uses less data. Saver mode always uses 128 kbps.
+482|Turn off timer
+483|Which language do you want?
+484|Installing update…
+485|Reading playlist...
+486|Reading your account library...
+487|Helpful
+488|Checking quality…
+489|Checking for updates…
+490|Loading...
+491|Shows the options actually available for that song.
+492|More menu
+493|Waiting for the host to play a song…
+494|Waiting for a response
+495|Preparing download…
+496|Typewriter
+498|Mini player floats over other apps.
+499|Default mode
+500|Saver mode
+501|Saver mode on: screen limited to 60 Hz.
+502|Saver mode keeps it still.
+503|Performance mode
+504|Video mode
+505|Mode, screen, language, widgets, multi-window
+506|Start
+507|Appear on top
+508|Music is more fun with friends
+509|Music that feels alive. Answer 3 short questions to tailor your home.
+514|NafWave can open in a floating window and split screen.
+515|NafWave is up to date.
+516|NafWave never sees your password and only stores the session on this phone.
+520|Name
+521|Name (for sign up)
+522|Group name
+523|Username
+524|Discord username
+525|Playlist name
+526|Playlist name (optional)
+527|Same name for song and artist
+528|Server name
+529|Breathe
+531|Busy chat
+532|Donation number
+533|Notifications appear even when NafWave is closed.
+534|A daily notification at your chosen time so your streak doesn't break.
+536|Workout
+537|Ripple
+541|Automatic
+544|Most listened by NafWave users
+545|Most helpful
+546|Most frequent this month
+547|Most played
+548|Rainbow
+549|Installation failed.
+550|Updates
+551|NafWave update ready to install
+552|App updates
+553|Updates, links, permissions, about
+554|Player and audio
+555|Playlist player
+556|Playback & audio
+557|Search failed. Check your internet and try again.
+558|Recent searches
+559|New Listener
+560|Lyric fetching and translation
+561|User
+562|NafWave user
+563|Battery saver is on. Turn it off so the system doesn't lower the refresh rate.
+564|Reminders and app permissions
+565|Listening reminder
+566|Daily listening reminder
+567|On-time reminders for songs and listen-together events.
+568|Bass booster
+569|Sound booster
+570|Volume booster
+571|Full, lens distortion
+572|Storage
+573|Nearby devices and remote
+574|Nearby devices, pairing, and remote playback.
+575|Auto update
+576|Update public copy
+577|Update now
+578|Incoming requests
+579|Choose send/transfer, then paste the number.
+580|Pick by how you feel
+581|Choose which YouTube links open in NafWave.
+582|Choose friends
+583|Choose what to copy:
+584|Picks from YouTube Music
+585|Couldn't load resolution options. Download with the default resolution?
+586|App icon shortcuts
+587|The disc spins, open to review
+588|Frequency bands
+590|Deezer playlist not found or not public.
+591|Spotify playlist is empty or not public.
+592|New playlist
+593|Pinned driving playlists
+594|Your playlists and account are not deleted.
+595|Playlists in the car, quick add
+596|Playlists must contain YouTube Music songs.
+597|Imported playlist
+598|Empty playlist.
+599|Playlist is still empty.
+600|Public playlist
+602|Indonesian Pop
+603|Popular this month
+604|Popular this week
+605|Portuguese
+606|French
+608|Privacy
+609|Privacy, data & storage
+610|Profile
+611|Profile and sign-in
+612|My profile
+613|Have 5 friends
+614|Play
+615|Spinning Words
+616|Play artist
+617|Play or pause
+618|Play a few songs and a summary of your taste appears here.
+619|Play only on Wi-Fi
+620|Play only on Wi-Fi is on
+621|Play search results
+622|Play song
+623|Play a song first. If it stays empty, this device has no equalizer.
+624|Play the same song at the same time, then chat in the same room.
+625|Autoplay
+626|Play one song 10 times
+627|Play one song 50 times
+628|Play all
+629|Play in sync
+630|Plays
+633|Align left
+635|Ratings and reviews
+637|Recap appears once connected to the server.
+639|Refresh rate and FPS
+640|Default audio resolution
+641|Download audio resolution
+642|Highest resolution
+643|Download resolution
+644|Light, no blur
+645|Summary
+646|History
+647|History and data sent
+648|History, cache, backup, account
+650|Room not found or already closed
+651|Russian
+652|30-Day Routine
+653|7-Day Routine
+654|NOW PLAYING
+656|Copy
+657|Very Loyal
+658|Chill
+659|Chill Evening
+661|Some couldn't be fetched. Check your internet and try again.
+662|Previous
+663|Medium (about 128 kbps)
+664|Listening now
+665|Now playing
+666|Refresh
+667|About 128 kbps
+668|Welcome to NafWave
+669|Good night
+670|Good morning
+671|Good afternoon
+672|Good evening
+673|Up next
+674|Done
+675|Morning Energy
+676|Hide
+677|All NafWave permissions and usage in system settings.
+678|All songs are already downloaded or queued.
+679|Everything is downloaded
+680|All downloads are complete.
+681|Include link buttons in activity.
+682|Server is not set up in this build.
+683|Server and join requests
+684|YouTube Music session expired. Sign in again.
+685|As you chose
+686|Fit to window size
+688|Settings
+689|Loyal
+691|What's your name?
+692|Please sign in again
+693|Save
+694|Save to Library
+695|Remaining downloads cancelled
+696|Highlight word by word with the song. Off: one line lights up at a time.
+697|Socialite
+698|Spanish
+700|Spotify can't be read. Copy the song list and paste it.
+701|Now playing status
+702|Status: not signed in
+704|Listening streak
+705|Streaks, badges, and recap
+706|Audio streaming
+707|Streaming is held on mobile data. Downloaded songs still play.
+708|Mood
+709|Played
+710|Connected
+711|Surround (wider sound)
+712|Hold the NafWave icon on the home screen for Search, Library, and Crash logs. A home screen widget comes in a later stage.
+713|Yearly
+714|Add
+715|Add to favorites
+716|Add to playlist
+717|Add similar songs when the list ends
+718|Quick add to playlist
+719|Add friend
+720|Appearance
+721|Layout adapts to the window
+722|Layout adapts when used in floating apps or split screen.
+723|Show home sections and the full playback screen in Android Auto. Turn off to use the standard media browser. Reconnect your phone to apply.
+724|Show the song you're playing.
+725|Show FPS meter
+726|Untitled
+727|Ask
+728|Ask resolution on every download
+729|Ask on every download
+730|Layout follows the available window size so nothing gets cut off.
+731|YouTube links open in NafWave
+733|Theme and edge gradient
+734|Friends
+735|Bedtime Buddy
+736|About NafWave
+737|Last used
+738|Last played
+739|Newest
+740|Accept
+741|Accept join requests and song suggestions.
+742|Translation
+743|Lyric translation
+744|Translation appears small under each line. Lyric text is sent to a translation service (Google) when used.
+745|Translation: not needed/failed
+746|Translate to
+747|Oldest
+748|Saved
+749|Highest
+752|No albums found.
+753|No results.
+754|No matching songs on YouTube Music.
+755|No songs could be read.
+756|No songs. Check your internet.
+757|No matching settings.
+758|No users.
+759|Couldn't load. Check your internet.
+760|Not found
+761|No longer public.
+763|Sleep timer
+764|Dots
+765|Decline
+766|Link buttons
+767|500 plays total
+769|Write 10 comments
+770|Write a reply
+771|Write a message
+772|Write a review
+774|Turkey
+775|Close
+776|Close comments
+777|Close room
+781|Repeat
+782|Reviews
+783|Reviews are not enabled in this build.
+784|Reviews are only for online music.
+785|Download
+786|Quick download
+787|Download and install automatically on Wi-Fi. The first install still asks for confirmation.
+788|Download with default
+789|Download only on Wi-Fi
+790|Download all
+791|Download for offline
+792|Downloads
+793|Downloads and cache
+794|Offline downloads
+795|For you
+799|Version and creator
+800|Video stays small on screen when you leave NafWave.
+801|Video is not available for this song.
+802|Vocals
+804|Time to listen to music
+805|CarLight theme colors over Bluetooth
+806|Widgets & shortcuts
+814|best Indonesian albums
+815|or join with a code
+826|no connection
+829|★ Ratings and reviews

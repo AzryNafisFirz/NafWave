@@ -136,7 +136,7 @@ fun ProfileScreen(
             onClose = onClose, onPhoto = { pick.launch("image/*") }, onEdit = { editing = !editing },
             onShare = {
                 val text = "Cari aku di NafWave: $name"
-                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Bagikan profil"))
+                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), com.nafwave.app.playback.Tr.t("Bagikan profil")))
             },
             onPlay = if (playList.isNotEmpty()) ({ player.play(playList, 0) }) else null
         )

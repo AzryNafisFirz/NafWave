@@ -248,7 +248,7 @@ internal fun RecapSection() {
     val from = if (yearly) anchor.withDayOfYear(1) else anchor
     val to = if (yearly) from.plusYears(1).minusDays(1) else from.plusMonths(1).minusDays(1)
     val label = if (yearly) "${from.year}" else
-        from.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale("id", "ID")))
+        from.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", com.nafwave.app.playback.Tr.locale()))
 
     LaunchedEffect(from, to) {
         recap = null

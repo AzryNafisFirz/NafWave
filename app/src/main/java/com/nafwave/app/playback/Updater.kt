@@ -153,7 +153,7 @@ object Updater {
     private fun ensureChannel(c: Context) {
         if (Build.VERSION.SDK_INT >= 26)
             (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-                .createNotificationChannel(NotificationChannel(CHANNEL, "Pembaruan aplikasi", NotificationManager.IMPORTANCE_DEFAULT))
+                .createNotificationChannel(NotificationChannel(CHANNEL, com.nafwave.app.playback.Tr.tc(c, "Pembaruan aplikasi"), NotificationManager.IMPORTANCE_DEFAULT))
     }
 
     fun notify(c: Context, id: Int, title: String, text: String, tap: PendingIntent?) {
@@ -161,7 +161,7 @@ object Updater {
         if (Build.VERSION.SDK_INT >= 33 &&
             c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val n = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentTitle(com.nafwave.app.playback.Tr.tc(c, title)).setContentText(com.nafwave.app.playback.Tr.tc(c, text)).setStyle(NotificationCompat.BigTextStyle().bigText(com.nafwave.app.playback.Tr.tc(c, text)))
             .setContentIntent(tap).setAutoCancel(true).build()
         runCatching { NotificationManagerCompat.from(c).notify(id, n) }
     }
