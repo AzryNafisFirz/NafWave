@@ -9,11 +9,7 @@ import org.json.JSONObject
 /** Terjemahan tampilan dari assets/i18n/<kode>.json. Sepenuhnya offline; teks sumber berbahasa Indonesia. */
 object Tr {
     /** Urutan sama dengan daftar nama bahasa di pengaturan. */
-    private val codes = listOf(
-        "en", "id", "ms", "jw", "su", "es", "fr", "de", "it", "pt", "nl", "ru", "uk", "pl", "cs", "ro", "hu", "el", "tr", "ar",
-        "iw", "fa", "hi", "bn", "ta", "te", "th", "vi", "tl", "ko", "ja", "zh-CN", "zh-TW", "sv", "no", "da", "fi", "is", "bg", "hr",
-        "sr", "sk", "sl", "lt", "lv", "et", "kk", "uz", "ka", "hy", "az", "ur", "si", "my", "km", "lo", "sw", "af", "ca", "eu"
-    )
+    private val codes = listOf("en", "id")
 
     /** Naik tiap kali ada terjemahan baru, supaya teks yang membacanya digambar ulang. */
     var version by mutableIntStateOf(0)

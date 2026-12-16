@@ -213,25 +213,19 @@ private fun BackupPage() {
     }
 }
 
-internal val languageNames = listOf(
-    "English", "Bahasa Indonesia", "Melayu", "Jawa", "Sunda", "Español", "Français", "Deutsch", "Italiano", "Português",
-    "Nederlands", "Русский", "Українська", "Polski", "Čeština", "Română", "Magyar", "Ελληνικά", "Türkçe", "العربية",
-    "עברית", "فارسی", "हिन्दी", "বাংলা", "தமிழ்", "తెలుగు", "ไทย", "Tiếng Việt", "Filipino", "한국어",
-    "日本語", "简体中文", "繁體中文", "Svenska", "Norsk", "Dansk", "Suomi", "Íslenska", "Български", "Hrvatski",
-    "Srpski", "Slovenčina", "Slovenščina", "Lietuvių", "Latviešu", "Eesti", "Қазақша", "Oʻzbekcha", "ქართული", "Հայերեն",
-    "Azərbaycanca", "اردو", "සිංහල", "မြန်မာ", "ខ្មែរ", "ລາວ", "Kiswahili", "Afrikaans", "Català", "Euskara"
-)
+internal val languageNames = listOf("English", "Bahasa Indonesia")
 
 @Composable
 private fun LanguagePage() {
     val p = rememberTextPref("app_language", "English")
+    val current = p.value.takeIf { it in languageNames } ?: "English"
     SettingsCard(glow = Sky) {
-        Text("Bahasa aplikasi: ${p.value}", color = Snow, fontWeight = FontWeight.SemiBold)
-        Text("${languageNames.size} bahasa tersedia. Bahasa bawaan adalah English. Terjemahan tampilan diterapkan bertahap.", color = Muted, fontSize = 13.sp)
+        Text("Bahasa aplikasi: $current", color = Snow, fontWeight = FontWeight.SemiBold)
+        Text("Bahasa bawaan adalah English.", color = Muted, fontSize = 13.sp)
     }
     languageNames.chunked(3).forEach { row ->
         Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-            row.forEach { l -> NafTab(l, p.value == l, Green) { p.value = l; com.nafwave.app.playback.Tr.setLanguage(l, languageNames) } }
+            row.forEach { l -> NafTab(l, current == l, Green) { p.value = l; com.nafwave.app.playback.Tr.setLanguage(l, languageNames) } }
         }
     }
 }

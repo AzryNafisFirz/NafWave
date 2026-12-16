@@ -42,7 +42,7 @@ private val categories = listOf(
         SItem("mode", "Mode performa", "Default atau hemat", NafIcons.Bolt, Green, Blue),
         SItem("display", "Tampilan", "Tema, font, tampilan pemutar", NafIcons.Palette, Coral, Violet),
         SItem("refresh", "Refresh rate dan FPS", "60 sampai 240 Hz, meter FPS", NafIcons.Speed, Amber, Coral),
-        SItem("language", "Bahasa & negara", "50+ bahasa, default Inggris", NafIcons.AutoAwesome, Sky, Green),
+        SItem("language", "Bahasa & negara", "Inggris atau Indonesia", NafIcons.AutoAwesome, Sky, Green),
         SItem("content", "Konten", "Bahasa dan negara konten", NafIcons.AutoAwesome, Sky, Violet),
         SItem("feed", "Feed beranda", "Pilih rak yang tampil di Beranda", NafIcons.Star, Amber, Coral),
         SItem("explore", "Jelajah", "Kategori dan pencarian terakhir", NafIcons.Speed, Green, Sky),

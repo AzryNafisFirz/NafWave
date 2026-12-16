@@ -718,5 +718,8 @@
 "Versi {s} tersedia.": "Version {s} available.",
 "Mengunduh… {n}%": "Downloading… {n}%",
 "Nomor disalin: {s}": "Number copied: {s}",
-"Melengkapi unduhan {n}/{n}": "Completing downloads {n}/{n}"
+"Melengkapi unduhan {n}/{n}": "Completing downloads {n}/{n}",
+"Bahasa bawaan adalah English.": "The default language is English.",
+"Inggris atau Indonesia": "English or Indonesian",
+"Bahasa aplikasi: {s}": "App language: {s}"
 }
