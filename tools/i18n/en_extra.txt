@@ -97,3 +97,7 @@ Melengkapi unduhan {n}/{n}|||Completing downloads {n}/{n}
 Bahasa bawaan adalah English.|||The default language is English.
 Inggris atau Indonesia|||English or Indonesian
 Bahasa aplikasi: {s}|||App language: {s}
+Tautan|||Links
+Beranda NafWave|||NafWave home
+Kebijakan Privasi|||Privacy Policy
+Ketentuan Layanan|||Terms of Service

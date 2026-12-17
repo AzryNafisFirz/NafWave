@@ -247,6 +247,16 @@ private fun AboutPage() {
         Text("Berumur 17 tahun · satu-satunya pembuat NafWave", color = Muted, fontSize = 13.sp)
         Text("Made In Indonesia by Nafis 🇮🇩", color = Green, fontWeight = FontWeight.SemiBold)
     }
+    val ctx = LocalContext.current
+    val open = { url: String ->
+        try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+    }
+    SettingsCard {
+        Text(com.nafwave.app.playback.Tr.t("Tautan"), color = Muted, fontSize = 13.sp)
+        GlassButton(com.nafwave.app.playback.Tr.t("Beranda NafWave")) { open("https://azrynafisfirz.github.io/NafWave/") }
+        GlassButton(com.nafwave.app.playback.Tr.t("Kebijakan Privasi")) { open("https://azrynafisfirz.github.io/NafWave/privacy.html") }
+        GlassButton(com.nafwave.app.playback.Tr.t("Ketentuan Layanan")) { open("https://azrynafisfirz.github.io/NafWave/terms.html") }
+    }
 }
 
 /** Login ListenBrainz memakai token profil (listenbrainz.org/profile). */
