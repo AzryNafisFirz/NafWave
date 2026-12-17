@@ -78,6 +78,16 @@ object Social {
         store(JSONObject(call("POST", "auth/v1/token", mapOf("grant_type" to "password"), body.toString(), auth = false)))
     }
 
+    /** Menukar kode PKCE dari login Google/Discord/Facebook jadi sesi. Mengembalikan nama dari penyedia. */
+    suspend fun exchangePkce(code: String, verifier: String): String? {
+        val body = JSONObject().put("auth_code", code).put("code_verifier", verifier)
+        val session = JSONObject(call("POST", "auth/v1/token", mapOf("grant_type" to "pkce"), body.toString(), auth = false))
+        if (!store(session)) throw ApiException(400, "Login gagal diproses server")
+        val meta = session.getJSONObject("user").optJSONObject("user_metadata") ?: return null
+        return listOf("full_name", "name", "user_name", "preferred_username", "display_name")
+            .firstNotNullOfOrNull { meta.str(it) }
+    }
+
     /** Menyamakan nama profil di server dengan nama yang dipilih pengguna. */
     suspend fun updateName(name: String) {
         val id = userId ?: return

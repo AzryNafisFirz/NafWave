@@ -7,6 +7,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.nafwave.app.playback.Settings
 import com.nafwave.app.playback.Social
 import com.nafwave.app.playback.Taste
@@ -31,6 +33,7 @@ class MainActivity : ComponentActivity() {
                 .build()
         )
         if (savedInstanceState == null) com.nafwave.app.ui.Launch.from(intent)
+        handleOAuth(intent)
         Library.init(this)
         Downloads.init(this)
         com.nafwave.app.playback.HomeCache.init(this)
@@ -61,7 +64,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
             AmbientClockHost()
-            NafWaveTheme { if (Taste.done) NafWaveApp() else Onboarding() }
+            NafWaveTheme {
+                if (Taste.done) NafWaveApp() else Onboarding()
+                com.nafwave.app.ui.OAuthHost()
+            }
         }
     }
 
@@ -69,6 +75,15 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         com.nafwave.app.ui.Launch.from(intent)
+        handleOAuth(intent)
+    }
+
+    /** Kembali dari browser setelah login sosial: tukar kode jadi sesi. */
+    private fun handleOAuth(intent: android.content.Intent?) {
+        if (!com.nafwave.app.playback.OAuth.isCallback(intent)) return
+        val uri = intent?.data ?: return
+        intent.data = null
+        lifecycleScope.launch { com.nafwave.app.playback.OAuth.finish(applicationContext, uri) }
     }
 
     /** Mode video + sedang diputar: tombol Home otomatis mengubah jendela menjadi PiP. */

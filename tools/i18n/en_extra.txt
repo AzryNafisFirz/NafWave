@@ -101,3 +101,15 @@ Tautan|||Links
 Beranda NafWave|||NafWave home
 Kebijakan Privasi|||Privacy Policy
 Ketentuan Layanan|||Terms of Service
+Lanjutkan dengan Google|||Continue with Google
+Lanjutkan dengan Discord|||Continue with Discord
+Lanjutkan dengan Facebook|||Continue with Facebook
+Lanjutkan dengan YouTube Music|||Continue with YouTube Music
+Menunggu halaman masuk di browser…|||Waiting for the sign-in page in your browser…
+Kamu sudah masuk.|||You are signed in.
+Sambungkan YouTube Music agar pustaka dan rekomendasimu ikut.|||Connect YouTube Music so your library and recommendations come along.
+Sambungkan YouTube Music|||Connect YouTube Music
+Tidak ada browser untuk membuka halaman masuk.|||No browser is available to open the sign-in page.
+Kode masuk tidak diterima. Coba lagi.|||Sign-in code was not received. Try again.
+Sesi masuk kedaluwarsa. Coba lagi.|||Sign-in session expired. Try again.
+Gagal masuk. Cek internet.|||Sign-in failed. Check your internet.

@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun YtLoginDialog(onClose: () -> Unit) {
+internal fun YtLoginDialog(onClose: () -> Unit) {
     val context = LocalContext.current
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(Ink).statusBarsPadding()) {

@@ -50,6 +50,13 @@
                 <data android:host="www.youtube.com" />
                 <data android:host="m.youtube.com" />
             </intent-filter>
+            <!-- Kembali dari login Google/Discord/Facebook (Supabase PKCE). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="nafwave" android:host="auth" />
+            </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <!-- Ukuran jendela melayang / freeform; mengecil sampai 220dp tanpa terpotong. -->
             <layout android:defaultWidth="420dp" android:defaultHeight="680dp" android:minWidth="220dp" android:minHeight="220dp" />
