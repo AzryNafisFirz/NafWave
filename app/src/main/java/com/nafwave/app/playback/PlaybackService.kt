@@ -68,16 +68,10 @@ class PlaybackService : MediaLibraryService() {
                     Scrobbler.nowPlaying(applicationContext, item)
                 }
                 playedMs += 5_000
-                PlayLog.addTime(applicationContext, 5_000)
                 val dur = if (p.duration > 0) p.duration else 240_000L
-                val sp = applicationContext.getSharedPreferences("nafwave_ext", MODE_PRIVATE)
-                val pct = sp.getInt("scrobble_pct", 50).coerceIn(10, 100)
-                val minMs = sp.getInt("scrobble_min", 30).coerceIn(0, 120) * 1000L
-                val maxMs = sp.getInt("scrobble_max", 240).coerceIn(30, 600) * 1000L
-                val need = minOf(dur * pct / 100, maxMs)
-                if (!scrobbled && playedMs >= minMs && playedMs >= need) {
+                val need = minOf(dur / 2, 240_000L)
+                if (!scrobbled && playedMs >= 30_000 && playedMs >= need) {
                     scrobbled = true
-                    PlayLog.record(applicationContext, item, scrobbleStart * 1000)
                     Scrobbler.scrobble(applicationContext, item, scrobbleStart)
                 }
             }
@@ -88,17 +82,9 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    private val sbLoop = object : Runnable {
-        override fun run() {
-            session?.player?.let { SponsorBlock.check(applicationContext, it) }
-            tick.postDelayed(this, 700)
-        }
-    }
-
     override fun onCreate() {
         super.onCreate()
         tick.postDelayed(scrobbleLoop, 5_000)
-        tick.postDelayed(sbLoop, 700)
         val audio = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -106,22 +92,20 @@ class PlaybackService : MediaLibraryService() {
         // OkHttp bersama (HTTP/2, koneksi dipakai ulang) + cache disk; file lokal (file://) tidak lewat cache.
         val http = MediaNet.cached(this)
         // Dijalankan di thread loader, jadi aman mengambil URL audio di sini.
-        val source = ResolvingDataSource.Factory(SongCache.factory(this, DefaultDataSource.Factory(this, http))) { spec ->
+        val source = ResolvingDataSource.Factory(DefaultDataSource.Factory(this, http)) { spec ->
             if (spec.uri.host?.contains("youtube") == true) {
                 val watch = spec.uri.toString()
                 if (Settings.wifiStream && Downloads.file(watch) == null && !Downloads.onWifi())
                     throw java.io.IOException("Putar hanya lewat Wi-Fi aktif")
                 val video = if (Settings.videoQuality > 0) YouTube.videoUrl(watch, Settings.videoQuality) else null
                 val local = Downloads.file(watch)
-                val uri = when {
-                    video != null -> Uri.parse(video)
-                    local != null -> Uri.fromFile(local)
-                    else -> Uri.parse(YouTube.audioUrl(watch))
-                }
-                val id = Uri.parse(watch).getQueryParameter("v") ?: watch
-                val b = spec.buildUpon().setUri(uri)
-                if (local == null) b.setKey(if (video != null) "nw:$id:v${Settings.videoQuality}" else "nw:$id")
-                b.build()
+                spec.withUri(
+                    when {
+                        video != null -> Uri.parse(video)
+                        local != null -> Uri.fromFile(local)
+                        else -> Uri.parse(YouTube.audioUrl(watch))
+                    }
+                )
             } else spec
         }
         // Mulai bunyi dalam 0,4 detik, isi buffer sampai 90 detik, dan batasi memori 40 MB untuk HP RAM kecil.
@@ -132,7 +116,6 @@ class PlaybackService : MediaLibraryService() {
             .setBackBuffer(15_000, false)
             .build()
         val player = ExoPlayer.Builder(this)
-            .setRenderersFactory(AudioExtras.renderers(this))
             .setLoadControl(load)
             .setMediaSourceFactory(DefaultMediaSourceFactory(source))
             .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -143,9 +126,6 @@ class PlaybackService : MediaLibraryService() {
         Downloads.init(this)
         Settings.init(this)
         ContentPrefs.init(this)
-        Blocklist.init(this)
-        CarLights.init(this)
-        CarLights.autoConnect()
         val sessionId = (getSystemService(AUDIO_SERVICE) as AudioManager).generateAudioSessionId()
         player.audioSessionId = sessionId
         Settings.attachEqualizer(sessionId)
@@ -157,7 +137,6 @@ class PlaybackService : MediaLibraryService() {
             player.setAudioAttributes(audio, extPrefs.getBoolean("audio_focus", true))
         }
         applyExt()
-        AudioExtras.install(this, player, sessionId)
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> applyExt() }
         extListener = listener
         extPrefs.registerOnSharedPreferenceChangeListener(listener)
@@ -167,12 +146,7 @@ class PlaybackService : MediaLibraryService() {
             override fun onIsPlayingChanged(isPlaying: Boolean) = pushWidget(player)
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                if (mediaItem != null && Blocklist.isBlocked(mediaItem)) {
-                    if (player.hasNextMediaItem()) player.seekToNextMediaItem() else player.pause()
-                    return
-                }
                 pushWidget(player)
-                mediaItem?.let(CarLights::onTrack)
                 mediaItem?.let(Library::addHistory)
                 prefetchNext(player)
             }
@@ -221,43 +195,21 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun itemsOf(parent: String): List<MediaItem> = when {
-        parent == "fav" -> Blocklist.filter(Library.favorites)
-        parent == "hist" -> Blocklist.filter(Library.history)
-        parent == "dl" -> Blocklist.filter(Downloads.items)
-        parent.startsWith("pl:") -> Blocklist.filter(Library.playlists[parent.removePrefix("pl:")].orEmpty())
+        parent == "fav" -> Library.favorites
+        parent == "hist" -> Library.history
+        parent == "dl" -> Downloads.items
+        parent.startsWith("pl:") -> Library.playlists[parent.removePrefix("pl:")].orEmpty()
         else -> emptyList()
     }
 
     private fun pool(): List<MediaItem> =
-        Blocklist.filter((Library.favorites + Library.history + Library.playlists.values.flatten() + Downloads.items).distinctBy { it.mediaId })
+        (Library.favorites + Library.history + Library.playlists.values.flatten() + Downloads.items).distinctBy { it.mediaId }
 
     private fun matches(q: String): List<MediaItem> {
         val k = q.trim().lowercase()
         if (k.isEmpty()) return emptyList()
         return pool().filter { (it.mediaMetadata.title?.toString().orEmpty() + " " + it.mediaMetadata.artist).lowercase().contains(k) }
     }
-
-    /** Hasil pencarian layar mobil: lagu di pustaka dulu, lalu hasil YouTube Music. Disimpan sebentar agar ketukan berikutnya tidak mencari ulang. */
-    private val searchCache = object : LinkedHashMap<String, List<MediaItem>>(16, .75f, true) {
-        override fun removeEldestEntry(e: MutableMap.MutableEntry<String, List<MediaItem>>) = size > 20
-    }
-
-    /** Memakai jaringan: panggil dari thread latar saja. */
-    private fun searchAll(q: String): List<MediaItem> {
-        val k = q.trim().lowercase()
-        if (k.isEmpty()) return emptyList()
-        synchronized(searchCache) { searchCache[k]?.let { return it } }
-        val local = matches(q)
-        val web = runCatching { kotlinx.coroutines.runBlocking { YouTube.search(q.trim()) } }.getOrDefault(emptyList())
-            .filterNot { Blocklist.isBlocked(it) }
-        val all = (local + web).distinctBy { it.mediaId }.take(40)
-        synchronized(searchCache) { searchCache[k] = all }
-        return all
-    }
-
-    /** Hanya dari cache (tanpa jaringan); jatuh ke pustaka bila belum pernah dicari. */
-    private fun searchCached(q: String): List<MediaItem> =
-        synchronized(searchCache) { searchCache[q.trim().lowercase()] } ?: matches(q)
 
     private val quickAdd = SessionCommand("nafwave.quick_add", android.os.Bundle.EMPTY)
 
@@ -307,7 +259,7 @@ class PlaybackService : MediaLibraryService() {
             val items: List<MediaItem> = when (parentId) {
                 "root" -> {
                     // Playlist yang disematkan tampil lebih dulu, urutan pilihan dipertahankan.
-                    val pinned = if (getSharedPreferences("nafwave_ext", MODE_PRIVATE).getBoolean("auto_screens", true)) ext("auto_pinned", "").split("|").filter { it in Library.playlists } else emptyList()
+                    val pinned = ext("auto_pinned", "").split("|").filter { it in Library.playlists }
                     pinned.map { folder("pl:$it", it, "${Library.playlists[it]?.size ?: 0} lagu") } + listOf(
                         folder("fav", "Favorit", "${Library.favorites.size} lagu"),
                         folder("hist", "Terakhir diputar"),
@@ -328,32 +280,25 @@ class PlaybackService : MediaLibraryService() {
             )
 
         override fun onSearch(session: MediaLibrarySession, browser: MediaSession.ControllerInfo, query: String, params: LibraryParams?): ListenableFuture<LibraryResult<Void>> {
-            Thread { session.notifySearchResultChanged(browser, query, searchAll(query).size, params) }.start()
+            session.notifySearchResultChanged(browser, query, matches(query).size, params)
             return Futures.immediateFuture(LibraryResult.ofVoid())
         }
 
         override fun onGetSearchResult(
             session: MediaLibrarySession, browser: MediaSession.ControllerInfo, query: String,
             page: Int, pageSize: Int, params: LibraryParams?
-        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
-            val f = com.google.common.util.concurrent.SettableFuture.create<LibraryResult<ImmutableList<MediaItem>>>()
-            Thread {
-                val items = runCatching { searchAll(query) }.getOrDefault(matches(query))
-                f.set(LibraryResult.ofItemList(ImmutableList.copyOf(items.map { song(it, "search:$query") }), params))
-            }.start()
-            return f
-        }
+        ) = Futures.immediateFuture(
+            LibraryResult.ofItemList(ImmutableList.copyOf(matches(query).map { song(it, "search:$query") }), params)
+        )
 
         /** Perintah suara ("putar ...") datang sebagai item dengan searchQuery. */
         override fun onAddMediaItems(
             session: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: MutableList<MediaItem>
         ): ListenableFuture<MutableList<MediaItem>> {
-            val f = com.google.common.util.concurrent.SettableFuture.create<MutableList<MediaItem>>()
-            Thread {
             val out = mediaItems.flatMap { item ->
                 val q = item.requestMetadata.searchQuery
                 if (!q.isNullOrBlank()) {
-                    val hits = runCatching { searchAll(q) }.getOrDefault(matches(q))
+                    val hits = matches(q)
                     val bySong = hits.filter { it.mediaMetadata.title?.toString().orEmpty().contains(q, true) }
                     val byArtist = hits.filter { it.mediaMetadata.artist?.toString().orEmpty().contains(q, true) }
                     // Nama yang cocok untuk lagu sekaligus artis: ikuti pilihan di Pengaturan > Android Auto.
@@ -365,9 +310,7 @@ class PlaybackService : MediaLibraryService() {
                     }.map(::resolve)
                 } else listOf(resolve(item))
             }
-            f.set(out.toMutableList())
-            }.start()
-            return f
+            return Futures.immediateFuture(out.toMutableList())
         }
 
         /** Mengetuk satu lagu di daftar memutar seluruh daftar itu, berurutan atau acak sesuai pilihan. */
@@ -378,7 +321,7 @@ class PlaybackService : MediaLibraryService() {
             val one = mediaItems.singleOrNull()
             val parent = one?.mediaMetadata?.extras?.getString("parent")
             if (one != null && parent != null) {
-                val list = if (parent.startsWith("search:")) searchCached(parent.removePrefix("search:")) else itemsOf(parent)
+                val list = if (parent.startsWith("search:")) matches(parent.removePrefix("search:")) else itemsOf(parent)
                 val at = list.indexOfFirst { it.mediaId == one.mediaId }
                 if (at >= 0 && list.size > 1) {
                     val shuffle = parent.startsWith("pl:") && ext("auto_playlist", "order") == "shuffle"
@@ -402,13 +345,11 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         tick.removeCallbacks(scrobbleLoop)
-        tick.removeCallbacks(sbLoop)
         prefetchTask?.cancel(true)
         prefetcher.shutdownNow()
         Settings.sleep(0)
         Settings.pausePlayer = {}
         Settings.releaseEqualizer()
-        AudioExtras.release(this)
         session?.run { player.release(); release() }
         session = null
         super.onDestroy()

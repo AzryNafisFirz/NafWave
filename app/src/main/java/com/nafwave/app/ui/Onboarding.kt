@@ -82,29 +82,17 @@ fun Onboarding() {
     }
     BackHandler(step > 0) { step-- }
 
+    val progress by animateFloatAsState((step + 1f) / (LAST + 1), spring(stiffness = 120f), label = "progress")
     Column(
         Modifier.fillMaxSize().livingEdges().systemBarsPadding().imePadding().padding(20.dp)
     ) {
-        Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-            AnimatedVisibility(step > 0) {
-                Text("←", color = Snow, fontSize = 24.sp, modifier = Modifier.bounceClick { step-- }.padding(end = 14.dp))
-            }
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                repeat(LAST + 1) { i ->
-                    val fill by animateFloatAsState(if (i <= step) 1f else 0f, tween(450), label = "seg")
-                    Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(Color.White.copy(.14f))) {
-                        Box(Modifier.fillMaxHeight().fillMaxWidth(fill).background(Lime))
-                    }
-                }
-            }
-        }
+        LinearProgressIndicator(progress = { progress }, Modifier.fillMaxWidth().clip(CircleShape), color = Lime)
         AnimatedContent(
             step, Modifier.weight(1f),
             transitionSpec = {
                 val way = if (targetState > initialState) 1 else -1
-                (slideInHorizontally(tween(460, easing = FastOutSlowInEasing)) { it / 3 * way } +
-                    fadeIn(tween(360, delayMillis = 90)) + scaleIn(tween(460), initialScale = .94f)) togetherWith
-                    (slideOutHorizontally(tween(300)) { -it / 4 * way } + fadeOut(tween(180)) + scaleOut(tween(300), targetScale = .96f))
+                (slideInHorizontally(tween(380, easing = FastOutSlowInEasing)) { it * way } + fadeIn(tween(300))) togetherWith
+                    (slideOutHorizontally(tween(300)) { -it * way / 2 } + fadeOut(tween(200)))
             },
             label = "step"
         ) { current ->
@@ -125,134 +113,43 @@ fun Onboarding() {
                     }
                     6 -> {
                         Heading("Siapa namamu?")
-                        Text("Dipakai sebagai nama penggunamu di komentar, chat, dan dengar bersama.", color = Muted, modifier = Modifier.fillMaxWidth())
-                        NamePreview(name)
-                        GlassField(name, { name = it.take(30) }, "Nama pengguna", Modifier.padding(top = 16.dp))
+                        Text("Dipakai sebagai nama penggunamu di komentar, chat, dan dengar bersama.", color = Muted, textAlign = TextAlign.Center)
+                        GlassField(name, { name = it.take(30) }, "Nama pengguna", Modifier.padding(top = 24.dp))
                     }
                     else -> Donate()
                 }
             }
         }
         if (step in 4..5) GlassMini("Lewati", Modifier.align(Alignment.CenterHorizontally), accent = Muted) { step++ }
-        NextButton(
+        GlassButton(
             when (step) { 0 -> "Mulai"; LAST -> "Masuk ke NafWave"; else -> "Lanjut" },
-            enabled = step != 6 || name.isNotBlank()
+            Modifier.fillMaxWidth().height(58.dp), enabled = step != 6 || name.isNotBlank(), accent = Lime
         ) { if (step < LAST) step++ else Taste.save(name.trim(), genres, artists) }
-    }
-}
-
-/** Masuk bertahap: tiap elemen naik dan muncul bergiliran. */
-@Composable
-private fun Modifier.rise(order: Int): Modifier {
-    val a = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(order * 90L)
-        a.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
-    }
-    return graphicsLayer { alpha = a.value; translationY = (1f - a.value) * 28.dp.toPx() }
-}
-
-@Composable
-private fun NextButton(label: String, enabled: Boolean, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (enabled) Lime else Color.White.copy(.10f), label = "next")
-    Row(
-        Modifier.padding(top = 10.dp).fillMaxWidth().height(60.dp).bounceClick(enabled, onClick)
-            .clip(RoundedCornerShape(20.dp)).background(bg).padding(horizontal = 22.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(label, color = if (enabled) Ink else Muted, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("→", color = if (enabled) Ink else Muted, fontSize = 22.sp)
-    }
-}
-
-@Composable
-private fun NamePreview(name: String) {
-    Row(
-        Modifier.padding(top = 24.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
-            .background(Color.White.copy(.07f)).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.size(54.dp).clip(CircleShape).background(Lime), Alignment.Center) {
-            Text(name.trim().take(1).uppercase().ifEmpty { "?" }, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
-        }
-        Column(Modifier.padding(start = 14.dp)) {
-            Text(name.trim().ifEmpty { "Namamu" }, color = Snow, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text("Begini kamu terlihat oleh teman", color = Muted, fontSize = 12.sp)
-        }
-    }
-}
-
-@Composable
-private fun Vinyl(dim: androidx.compose.ui.unit.Dp) {
-    val spin by rememberInfiniteTransition(label = "vinyl").animateFloat(
-        0f, 360f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "spin"
-    )
-    Box(Modifier.size(dim), Alignment.Center) {
-        androidx.compose.foundation.Canvas(Modifier.fillMaxSize().graphicsLayer { rotationZ = spin }) {
-            val r = size.minDimension / 2
-            drawCircle(Color(0xFF0B0D12), r)
-            for (i in 0..9) drawCircle(Color.White.copy(.08f), r * (.42f + i * .058f),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
-            drawArc(Color.White.copy(.09f), -50f, 40f, true)
-            drawArc(Color.White.copy(.09f), 130f, 40f, true)
-        }
-        androidx.compose.foundation.Image(
-            androidx.compose.ui.res.painterResource(com.nafwave.app.R.drawable.logo), "NafWave",
-            Modifier.size(dim * .4f).graphicsLayer { rotationZ = spin }.clip(CircleShape),
-            contentScale = ContentScale.Crop
-        )
-    }
-}
-
-@Composable
-private fun Equalizer(modifier: Modifier) {
-    val phase by rememberInfiniteTransition(label = "eq").animateFloat(
-        0f, (2 * Math.PI).toFloat(), infiniteRepeatable(tween(1500, easing = LinearEasing)), label = "p"
-    )
-    androidx.compose.foundation.Canvas(modifier) {
-        val step = size.width / 28
-        for (i in 0 until 28) {
-            val h = size.height * (.25f + .75f * kotlin.math.abs(kotlin.math.sin(phase + i * .55f)))
-            drawRoundRect(Lime, androidx.compose.ui.geometry.Offset(i * step, size.height - h),
-                androidx.compose.ui.geometry.Size(step * .55f, h),
-                androidx.compose.ui.geometry.CornerRadius(step, step))
-        }
     }
 }
 
 @Composable
 private fun ColumnScope.Welcome() {
-    Spacer(Modifier.weight(.6f))
-    Equalizer(Modifier.fillMaxWidth().height(72.dp).rise(0))
-    Heading("Selamat datang\ndi NafWave")
-    Text("Jawab 3 pertanyaan singkat supaya beranda pas untukmu.", color = Muted, modifier = Modifier.fillMaxWidth().rise(1))
-    Spacer(Modifier.height(20.dp))
-    listOf(
-        "Dengar bareng" to "Putar lagu yang sama bersama teman",
-        "Lirik berjalan" to "Ikuti kata demi kata sambil mendengar",
-        "Teman & chat" to "Ngobrol soal lagu di satu tempat"
-    ).forEachIndexed { i, (title, desc) ->
-        Row(
-            Modifier.padding(bottom = 10.dp).fillMaxWidth().rise(i + 2).clip(RoundedCornerShape(20.dp))
-                .background(Color.White.copy(.07f)).padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(Modifier.width(5.dp).height(36.dp).clip(CircleShape).background(Lime))
-            Column(Modifier.padding(start = 14.dp)) {
-                Text(title, color = Snow, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(desc, color = Muted, fontSize = 13.sp)
-            }
-        }
-    }
+    val pulse by rememberInfiniteTransition(label = "welcome").animateFloat(
+        1f, 1.08f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pulse"
+    )
     Spacer(Modifier.weight(1f))
+    androidx.compose.foundation.Image(
+        androidx.compose.ui.res.painterResource(com.nafwave.app.R.drawable.logo), "NafWave",
+        Modifier.size(132.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }.clip(RoundedCornerShape(36.dp))
+    )
+    Heading("Selamat datang di NafWave")
+    Text("Musik yang terasa hidup. Jawab 3 pertanyaan singkat supaya beranda pas untukmu.",
+        color = Muted, textAlign = TextAlign.Center)
+    Spacer(Modifier.weight(1.3f))
 }
 
 private fun Set<String>.toggle(value: String) = if (value in this) this - value else this + value
 
 @Composable
 private fun Heading(text: String) {
-    Text(text, color = Snow, fontSize = 34.sp, lineHeight = 39.sp, fontWeight = FontWeight.Black,
-        modifier = Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 12.dp).rise(0))
+    Text(text, color = Snow, fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = 24.dp, bottom = 12.dp))
 }
 
 @Composable
@@ -262,7 +159,7 @@ private fun ColumnScope.Picker(
     onPick: (String) -> Unit
 ) {
     Heading(title)
-    Text(if (selected.isEmpty()) "Boleh pilih beberapa" else "${selected.size} dipilih", color = Muted, modifier = Modifier.fillMaxWidth())
+    Text(if (selected.isEmpty()) "Boleh pilih beberapa" else "${selected.size} dipilih", color = Muted)
     if (search != null) GlassField(search, onSearch, "Cari artis lain…", Modifier.padding(top = 10.dp))
     if (items == null) {
         Box(Modifier.weight(1f), Alignment.Center) { LoadingDots() }
@@ -386,14 +283,19 @@ private fun WavingFlag(modifier: Modifier = Modifier) {
 
 @Composable
 private fun ColumnScope.MadeInIndonesia() {
-    Spacer(Modifier.weight(.5f))
-    Box(Modifier.fillMaxWidth().rise(0), Alignment.Center) { Vinyl(220.dp) }
+    val pulse by rememberInfiniteTransition(label = "mii").animateFloat(
+        1f, 1.06f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "p"
+    )
     Spacer(Modifier.weight(1f))
-    WavingFlag(Modifier.align(Alignment.Start).size(width = 60.dp, height = 40.dp).rise(2))
-    Text("Dibuat di\nIndonesia.", color = Snow, fontSize = 46.sp, lineHeight = 50.sp, fontWeight = FontWeight.Black,
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).rise(3))
-    Text("Oleh satu orang: Nafis.", color = Lime, fontSize = 19.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 16.dp).rise(4))
+    androidx.compose.foundation.Image(
+        androidx.compose.ui.res.painterResource(com.nafwave.app.R.drawable.logo), "NafWave",
+        Modifier.size(120.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }.clip(RoundedCornerShape(32.dp))
+    )
+    Spacer(Modifier.height(28.dp))
+    WavingFlag(Modifier.size(width = 150.dp, height = 100.dp))
+    Heading("Made In Indonesia by Nafis")
+    Text("NafWave", color = Muted, textAlign = TextAlign.Center)
+    Spacer(Modifier.weight(1.3f))
 }
 
 @Composable
@@ -431,7 +333,7 @@ private fun ColumnScope.CountryStep(selected: String, onPick: (String) -> Unit) 
 @Composable
 private fun ColumnScope.LanguageStep(selected: String, onPick: (String) -> Unit) {
     Heading("Mau pakai bahasa apa?")
-    Text("Bahasa bawaan: English", color = Muted, modifier = Modifier.fillMaxWidth())
+    Text("Bahasa bawaan: English", color = Muted, textAlign = TextAlign.Center)
     LazyVerticalGrid(GridCells.Fixed(2), Modifier.weight(1f).padding(top = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(languageNames) { name ->

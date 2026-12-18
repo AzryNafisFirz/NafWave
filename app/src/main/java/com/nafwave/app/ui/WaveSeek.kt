@@ -86,10 +86,7 @@ fun WaveSeekBar(position: () -> Long, duration: Long, playing: Boolean, onSeek: 
             val t = phase.value
             val e = energy.value
             val empty = Color.White.copy(.18f)
-            when {
-                ThemePrefs.sliderStyle == "standard" -> flat(x, accent, empty, 6.dp.toPx())
-                ThemePrefs.sliderStyle == "thin" -> flat(x, accent, empty, 2.dp.toPx())
-                else -> when (style % waveNames.size) {
+            when (style % waveNames.size) {
                 1 -> bars(x, t, e, accent, empty)
                 2 -> {
                     rest(x, empty)
@@ -107,9 +104,8 @@ fun WaveSeekBar(position: () -> Long, duration: Long, playing: Boolean, onSeek: 
                     rest(x, empty)
                     wave(path, x, t * 1.6f, 6.dp.toPx() * e, 34.dp.toPx(), accent, 5.dp.toPx())
                 }
-                }
             }
-            val r = (if (ThemePrefs.sliderStyle == "thin") thumb.value * .6f else thumb.value).dp.toPx()
+            val r = thumb.value.dp.toPx()
             val beat = 1f + e * .25f * abs(sin(t * 4f))
             drawCircle(accent.copy(.22f), r * 1.8f * beat, Offset(x, center.y))
             drawCircle(Color.White, r, Offset(x, center.y))
@@ -117,7 +113,7 @@ fun WaveSeekBar(position: () -> Long, duration: Long, playing: Boolean, onSeek: 
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text(clock(shownSecond * 1000), color = Muted, fontSize = 13.sp)
-            if (ThemePrefs.sliderStyle == "wave") Text(
+            Text(
                 waveNames[style % waveNames.size], color = accent, fontSize = 11.sp,
                 modifier = Modifier.clip(CircleShape).background(accent.copy(.14f)).clickable {
                     style = (style + 1) % waveNames.size
@@ -147,12 +143,6 @@ fun MiniWave(position: () -> Long, duration: () -> Long, playing: Boolean, color
         rest(x, Color.White.copy(.16f))
         wave(path, x, phase.value * 1.6f, if (playing) 3.dp.toPx() else 0f, 22.dp.toPx(), color, 2.5.dp.toPx())
     }
-}
-
-/** Gaya Standar dan Tipis: jalur lurus tanpa animasi. */
-private fun DrawScope.flat(x: Float, accent: Color, empty: Color, width: Float) {
-    drawLine(empty, Offset(0f, center.y), Offset(size.width, center.y), width, StrokeCap.Round)
-    drawLine(accent, Offset(0f, center.y), Offset(x, center.y), width, StrokeCap.Round)
 }
 
 private fun DrawScope.rest(x: Float, color: Color) =

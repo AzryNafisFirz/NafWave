@@ -88,27 +88,15 @@ fun LyricsView(item: MediaItem, duration: Long, position: () -> Long, onSeek: (L
         trBusy = false
     }
 
-    val romanCtx = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(Unit) { com.nafwave.app.playback.LyricRoman.init(romanCtx) }
-    val roman by produceState<List<String>?>(null, item.mediaId, lines, com.nafwave.app.playback.LyricRoman.enabled) {
-        val l = lines
-        value = if (!com.nafwave.app.playback.LyricRoman.enabled || l.isNullOrEmpty()) null
-            else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { com.nafwave.app.playback.LyricRoman.romanize(item.mediaId, l) }
-    }
-
     val list = lines
     when {
         failed -> TextButton(onClick = { attempt++ }) { Text("Lirik gagal dimuat. Coba lagi") }
         list == null -> CircularProgressIndicator(color = LocalAccent.current)
         list.isEmpty() -> Text("Lirik tidak ditemukan.", color = Muted)
         else -> Box(Modifier.fillMaxSize()) {
-            SyncedLyrics(list, trans, roman, position, onSeek)
+            SyncedLyrics(list, trans, position, onSeek)
             Row(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (LyricTranslate.enabled && trBusy) CircularProgressIndicator(Modifier.size(16.dp).padding(end = 4.dp), strokeWidth = 2.dp, color = LocalAccent.current)
-                NafTab("Romanisasi", com.nafwave.app.playback.LyricRoman.enabled, LocalAccent.current) {
-                    com.nafwave.app.playback.LyricRoman.updateEnabled(!com.nafwave.app.playback.LyricRoman.enabled)
-                }
-                Spacer(Modifier.width(6.dp))
                 NafTab(
                     if (LyricTranslate.enabled && trNone && !trBusy) "Terjemahan: tidak perlu/gagal" else "Terjemahan",
                     LyricTranslate.enabled, LocalAccent.current
@@ -119,14 +107,13 @@ fun LyricsView(item: MediaItem, duration: Long, position: () -> Long, onSeek: (L
 }
 
 @Composable
-private fun SyncedLyrics(list: List<LyricLine>, trans: List<String>?, roman: List<String>?, position: () -> Long, onSeek: (Long) -> Unit) {
+private fun SyncedLyrics(list: List<LyricLine>, trans: List<String>?, position: () -> Long, onSeek: (Long) -> Unit) {
     val active by remember(list) {
         derivedStateOf { val now = position() + Settings.lyricOffset; list.indexOfLast { it.timeMs in 0..now } }
     }
-    val lp = rememberLyricPrefs()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val state = rememberLazyListState()
-        LaunchedEffect(active) { if (active >= 0 && lp.follow) state.animateScrollToItem(active) }
+        LaunchedEffect(active) { if (active >= 0) state.animateScrollToItem(active) }
         LazyColumn(
             Modifier.fillMaxSize()
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -152,10 +139,10 @@ private fun SyncedLyrics(list: List<LyricLine>, trans: List<String>?, roman: Lis
                 val scale by animateFloatAsState(
                     if (on || !synced) 1f else rest, spring(dampingRatio = .65f, stiffness = 260f), label = "scale"
                 )
-                val dim = if (!lp.dim) 1f else if (style == SPOTIFY) .45f else if (style == APPLE && kotlin.math.abs(i - active) > 1) .22f else .38f
+                val dim = if (style == SPOTIFY) .45f else if (style == APPLE && kotlin.math.abs(i - active) > 1) .22f else .38f
                 val alpha by animateFloatAsState(if (on || !synced) 1f else dim, label = "alpha")
                 // Apple Music dan Fokus Kabut mengaburkan baris yang jauh dari baris aktif (hanya efek GPU, ringan).
-                val blurTarget = if (!lp.blur || !synced || on || active < 0 || (style != APPLE && style != FOG && style != FILL && style != MIX)) 0f
+                val blurTarget = if (!synced || on || active < 0 || (style != APPLE && style != FOG && style != FILL && style != MIX)) 0f
                     else (kotlin.math.abs(i - active).coerceAtMost(4) * (if (style == FOG) 2.6f else 1.3f))
                 val blur by animateFloatAsState(blurTarget, spring(stiffness = 200f), label = "blur")
                 val end = list.getOrNull(i + 1)?.timeMs ?: (line.timeMs + 5000)
@@ -166,7 +153,7 @@ private fun SyncedLyrics(list: List<LyricLine>, trans: List<String>?, roman: Lis
                                 val px = blur.dp.toPx()
                                 renderEffect = androidx.compose.ui.graphics.BlurEffect(px, px, TileMode.Decal)
                             }
-                            transformOrigin = TransformOrigin(lp.origin, .5f)
+                            if (Settings.lyricLeft) transformOrigin = TransformOrigin(0f, .5f)
                         }
                         .clickable(remember { MutableInteractionSource() }, null, enabled = synced) { onSeek(line.timeMs) }
                         .padding(vertical = 16.dp)) {
@@ -181,23 +168,12 @@ private fun SyncedLyrics(list: List<LyricLine>, trans: List<String>?, roman: Lis
                     },
                     modifier = Modifier.fillMaxWidth()
                     )
-                    val ro = roman?.getOrNull(i).orEmpty()
-                    if (ro.isNotBlank()) Text(
-                        ro, Modifier.fillMaxWidth().padding(top = 4.dp), color = LocalAccent.current.copy(alpha = .85f),
-                        fontSize = (Settings.lyricSize * .58f).sp, lineHeight = (Settings.lyricSize * .75f).sp,
-                        textAlign = lp.align
-                    )
                     val tr = trans?.getOrNull(i).orEmpty()
                     if (tr.isNotBlank()) Text(
                         tr, Modifier.fillMaxWidth().padding(top = 4.dp), color = Muted,
                         fontSize = (Settings.lyricSize * .58f).sp, lineHeight = (Settings.lyricSize * .75f).sp,
-                        textAlign = lp.align
+                        textAlign = if (Settings.lyricLeft) TextAlign.Start else TextAlign.Center
                     )
-                    if (lp.dots && on && synced) {
-                        val sungEnd = line.timeMs + minOf(end - line.timeMs, line.text.length * 90L + 600L).coerceAtLeast(1L)
-                        val gap = end - sungEnd
-                        if (gap > 4000) PauseDots({ ((position() + Settings.lyricOffset - sungEnd).toFloat() / gap).coerceIn(-1f, 1f) })
-                    }
                 }
             }
         }
@@ -266,13 +242,12 @@ val lyricStyleNames = listOf(
 private fun LyricText(text: String, active: Boolean, index: Int, progress: () -> Float, modifier: Modifier) {
     var layout by remember(text) { mutableStateOf<TextLayoutResult?>(null) }
     val accent = LocalAccent.current
-    val lp = rememberLyricPrefs()
-    val left = lp.align == TextAlign.Start
+    val left = Settings.lyricLeft
     val kind = if (Settings.lyricStyle == MIX) MIX_POOL[index % MIX_POOL.size] else Settings.lyricStyle
     val size = Settings.lyricSize
     val style = MaterialTheme.typography.headlineSmall.copy(
         fontWeight = if (kind == APPLE) FontWeight.ExtraBold else FontWeight.Bold,
-        textAlign = lp.align,
+        textAlign = if (left) TextAlign.Start else TextAlign.Center,
         fontSize = size.sp, lineHeight = (size * 1.3f).sp
     )
     val words = remember(text) { text.split(" ") }
@@ -282,7 +257,7 @@ private fun LyricText(text: String, active: Boolean, index: Int, progress: () ->
 
             kind == POP || kind == WAVE -> FlowRow(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = when (lp.align) { TextAlign.Start -> Arrangement.Start; TextAlign.End -> Arrangement.End; else -> Arrangement.Center }
+                horizontalArrangement = if (left) Arrangement.Start else Arrangement.Center
             ) {
                 words.forEachIndexed { i, word ->
                     Text(
@@ -307,7 +282,7 @@ private fun LyricText(text: String, active: Boolean, index: Int, progress: () ->
 
             kind in WORD_KINDS -> FlowRow(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = when (lp.align) { TextAlign.Start -> Arrangement.Start; TextAlign.End -> Arrangement.End; else -> Arrangement.Center }
+                horizontalArrangement = if (left) Arrangement.Start else Arrangement.Center
             ) {
                 words.forEachIndexed { i, word ->
                     Text(
@@ -546,22 +521,5 @@ private fun ContentDrawScope.fill(layout: TextLayoutResult, progress: Float) {
             topLeft = area.topLeft, size = area.size, blendMode = BlendMode.DstIn
         )
         canvas.restore()
-    }
-}
-
-
-/** Tiga titik yang terisi selama jeda instrumen. [frac] < 0 berarti belum masuk jeda (tidak digambar). */
-@Composable
-private fun PauseDots(frac: () -> Float) {
-    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(18.dp)) {
-        val f = frac()
-        if (f < 0f) return@Canvas
-        val r = 5.dp.toPx()
-        val gap = 22.dp.toPx()
-        val cx = size.width / 2f
-        for (k in 0..2) {
-            val fill = (f * 3f - k).coerceIn(0f, 1f)
-            drawCircle(Color.White.copy(alpha = .25f + .75f * fill), r * (.8f + .35f * fill), androidx.compose.ui.geometry.Offset(cx + (k - 1) * gap, size.height / 2f))
-        }
     }
 }

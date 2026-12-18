@@ -1,7 +1,5 @@
 package com.nafwave.app.ui
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.animation.animateContentSize
@@ -27,7 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.nafwave.app.playback.Comment
 import com.nafwave.app.playback.Social
 
-internal val Gold = Color(0xFFF5C518)
+private val Gold = Color(0xFFF5C518)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,10 +63,6 @@ fun CommentsView(songId: String) {
         var replyTo by remember { mutableStateOf<Comment?>(null) }
         var sort by remember { mutableStateOf(Sort.New) }
         val open = remember { mutableStateListOf<Long>() }
-        var editing by remember { mutableStateOf<Comment?>(null) }
-        var onlyMine by remember { mutableStateOf(false) }
-        var find by remember { mutableStateOf("") }
-        val context = androidx.compose.ui.platform.LocalContext.current
 
         suspend fun reload() {
             board = Social.ratingBoard(songId)
@@ -97,15 +91,10 @@ fun CommentsView(songId: String) {
             }
             roots.forEach { visit(it, 0) }
         }
-        // Saat menyaring atau mencari, hasil tampil rata tanpa susunan balasan.
-        val visible = if (!onlyMine && find.isBlank()) ordered else comments
-            .filter { (!onlyMine || it.userId == Social.userId) && (find.isBlank() || it.body.contains(find, true) || it.name.contains(find, true)) }
-            .sortedByDescending { it.id }.map { it to 0 }
 
         Column(Modifier.fillMaxSize()) {
             LazyColumn(Modifier.weight(1f)) {
                 item { Scoreboard(board) }
-                item { AspectPanel(songId) }
                 item {
                     Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -125,18 +114,12 @@ fun CommentsView(songId: String) {
                         }
                     }
                 }
-                if (comments.isEmpty() && !task.busy) item {
-                    NafEmptyState("Belum ada ulasan. Jadi yang pertama!", icon = NafIcons.Star)
-                }
                 if (comments.size > 1) item {
-                    Text("${comments.size} ulasan", color = Snow, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
-                    GlassField(find, { find = it.take(40) }, "Cari di ulasan", Modifier.padding(vertical = 8.dp))
-                    Chip("Ulasanku", Modifier.padding(bottom = 6.dp), on = onlyMine) { onlyMine = !onlyMine }
                     Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Sort.entries.forEach { NafTab(it.label, sort == it, Blue) { sort = it } }
                     }
                 }
-                items(visible, key = { it.first.id }) { (c, depth) ->
+                items(ordered, key = { it.first.id }) { (c, depth) ->
                     val (likeCount, liked) = likes[c.id] ?: (0 to false)
                     val count = total(c)
                     Column(
@@ -148,10 +131,7 @@ fun CommentsView(songId: String) {
                             Box(Modifier.size(28.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Green, Blue))), Alignment.Center) {
                                 Text(c.name.take(1).uppercase(), color = Ink, fontWeight = FontWeight.Bold)
                             }
-                            Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                                Text(c.name, color = Snow, fontWeight = FontWeight.Bold)
-                                Text(timeAgo(c.at) + if (c.edited) " · diedit" else "", color = Muted, fontSize = 11.sp)
-                            }
+                            Text(c.name, Modifier.weight(1f).padding(start = 8.dp), color = Snow, fontWeight = FontWeight.Bold)
                             authors[c.userId]?.let { Text("★ $it/10", color = Gold, fontSize = 13.sp) }
                         }
                         Text(c.body, color = Snow, modifier = Modifier.padding(top = 6.dp))
@@ -172,19 +152,12 @@ fun CommentsView(songId: String) {
                                     Modifier.size(18.dp), tint = if (liked) Green else Muted)
                                 if (likeCount > 0) Text(" $likeCount", color = if (liked) Green else Muted, fontSize = 13.sp)
                             }
-                            NafMini("Balas") { editing = null; replyTo = c }
+                            NafMini("Balas") { replyTo = c }
                             if (count > 0) NafMini(if (c.id in open) "Sembunyikan" else "$count balasan", accent = Blue) {
                                 if (c.id in open) open.remove(c.id) else open.add(c.id)
                             }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Chip("Salin") {
-                                (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
-                                    .setPrimaryClip(android.content.ClipData.newPlainText("Ulasan", c.body))
-                            }
-                            if (c.userId == Social.userId) {
-                                Chip("Edit") { replyTo = null; editing = c; text = c.body }
-                                Chip("Hapus") { task.run { Social.deleteComment(c.id); reload() } }
+                            if (c.userId == Social.userId) NafMini("Hapus", accent = Coral) {
+                                task.run { Social.deleteComment(c.id); reload() }
                             }
                         }
                     }
@@ -192,21 +165,13 @@ fun CommentsView(songId: String) {
             }
             task.message?.let { Text(it, color = Green) }
             replyTo?.let { NafMini("Membalas ${it.name} · batal") { replyTo = null } }
-            editing?.let { NafMini("Mengedit ulasan · batal") { editing = null; text = "" } }
-            if (replyTo == null && editing == null && text.isEmpty()) Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                listOf("Lagunya enak banget 🔥", "Liriknya ngena 🥲", "Masuk playlist!", "Vokalnya juara ✨").forEach { q -> Chip(q) { text = q } }
-            }
             GlassField(
                 text, { text = it.take(500) }, if (replyTo != null) "Tulis balasan" else "Tulis ulasan", Modifier.padding(bottom = 8.dp),
                 singleLine = false, maxLines = 3,
                 trailing = {
                     IconButton(enabled = !task.busy && text.isNotBlank(), onClick = {
                         task.run {
-                            val edit = editing
-                            if (edit != null) Social.editComment(edit.id, text.trim()) else Social.comment(songId, text.trim(), replyTo?.id)
-                            editing = null
+                            Social.comment(songId, text.trim(), replyTo?.id)
                             replyTo?.id?.let { if (it !in open) open.add(it) }
                             text = ""
                             replyTo = null

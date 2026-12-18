@@ -45,8 +45,7 @@ object YouTube {
     suspend fun search(query: String): List<MediaItem> = withContext(Dispatchers.IO) {
         val extractor = service.getSearchExtractor(query, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), "")
         extractor.fetchPage()
-        extractor.initialPage.items.filterIsInstance<StreamInfoItem>().distinctBy { it.url }
-            .filterNot { ContentPrefs.hides(it.name, it.duration) }.map {
+        extractor.initialPage.items.filterIsInstance<StreamInfoItem>().distinctBy { it.url }.map {
             MediaItem.Builder()
                 .setMediaId(it.url)
                 .setUri(it.url)
@@ -69,15 +68,6 @@ object YouTube {
         }
     }
 
-    /** Podcast = daftar putar YouTube berisi episode; dicari dengan kata kunci "podcast". */
-    suspend fun podcasts(query: String): List<Album> = withContext(Dispatchers.IO) {
-        val extractor = service.getSearchExtractor("$query podcast", listOf(YoutubeSearchQueryHandlerFactory.PLAYLISTS), "")
-        extractor.fetchPage()
-        extractor.initialPage.items.filterIsInstance<PlaylistInfoItem>().distinctBy { it.url }.map {
-            Album(it.url, it.name, it.uploaderName.orEmpty(), it.thumbnails.best())
-        }
-    }
-
     suspend fun searchArtists(query: String): List<ArtistHit> = withContext(Dispatchers.IO) {
         val extractor = service.getSearchExtractor(query, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_ARTISTS), "")
         extractor.fetchPage()
@@ -92,32 +82,6 @@ object YouTube {
                 service.getStreamExtractor("https://www.youtube.com/watch?v=dQw4w9WgXcQ").also { it.fetchPage() }.audioStreams
             }
         }.apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
-    }
-
-    private val loudCache = ConcurrentHashMap<String, Double>()
-
-    /**
-     * Kerasan lagu menurut YouTube (playerConfig.audioConfig.loudnessDb, relatif ke acuan -14 LUFS; positif = lebih keras dari acuan).
-     * Blocking; null bila tidak tersedia (lagu lokal, jaringan gagal, atau YouTube tidak mengirimnya).
-     */
-    fun loudnessDb(watchUrl: String): Double? {
-        val id = Regex("(?:v=|youtu\\.be/)([A-Za-z0-9_-]{11})").find(watchUrl)?.groupValues?.get(1) ?: return null
-        loudCache[id]?.let { return it }
-        return runCatching {
-            val client = org.json.JSONObject().put("clientName", "ANDROID_VR").put("clientVersion", "1.60.19")
-                .put("deviceMake", "Oculus").put("deviceModel", "Quest 3").put("androidSdkVersion", 32)
-                .put("osName", "Android").put("osVersion", "12L").put("hl", ContentPrefs.hl).put("gl", ContentPrefs.gl)
-            val body = org.json.JSONObject().put("videoId", id).put("contentCheckOk", true).put("racyCheckOk", true)
-                .put("context", org.json.JSONObject().put("client", client))
-            val req = okhttp3.Request.Builder().url("https://www.youtube.com/youtubei/v1/player?prettyPrint=false")
-                .header("User-Agent", "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip")
-                .header("X-YouTube-Client-Name", "28").header("X-YouTube-Client-Version", "1.60.19")
-                .post(body.toString().toRequestBody("application/json".toMediaType())).build()
-            Net.client.newCall(req).execute().use { r ->
-                org.json.JSONObject(r.body?.string().orEmpty()).optJSONObject("playerConfig")?.optJSONObject("audioConfig")
-                    ?.takeIf { it.has("loudnessDb") }?.getDouble("loudnessDb")
-            }
-        }.getOrNull()?.also { loudCache[id] = it }
     }
 
     private val plays = ConcurrentHashMap<String, Long>()
@@ -192,8 +156,7 @@ object YouTube {
     suspend fun albumSongs(url: String): List<MediaItem> = withContext(Dispatchers.IO) {
         val extractor = service.getPlaylistExtractor(url)
         extractor.fetchPage()
-        extractor.initialPage.items.filterIsInstance<StreamInfoItem>().distinctBy { it.url }
-            .filterNot { ContentPrefs.hides(it.name, it.duration) }.map { it.toMedia() }
+        extractor.initialPage.items.filterIsInstance<StreamInfoItem>().distinctBy { it.url }.map { it.toMedia() }
     }
 
     private fun StreamInfoItem.toMedia() = MediaItem.Builder()
@@ -213,7 +176,7 @@ object YouTube {
      * bila null, mengikuti setelan streaming (hemat: sekitar 128 kbps).
      */
     fun audioUrl(watchUrl: String, cap: Int? = null): String {
-        val limit = cap ?: Settings.streamLimit
+        val limit = cap ?: if (Settings.streamHigh) 0 else 130
         val key = "$watchUrl#a$limit"
         cache[key]?.let { (url, at) -> if (System.currentTimeMillis() - at < 10_800_000) return url }
         try {

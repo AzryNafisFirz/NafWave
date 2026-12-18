@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -45,7 +44,6 @@ import androidx.media3.common.Player
 import coil.compose.AsyncImage
 import coil.imageLoader
 import coil.request.ImageRequest
-import com.nafwave.app.playback.Blocklist
 import com.nafwave.app.playback.Library
 import com.nafwave.app.playback.Downloads
 import com.nafwave.app.playback.PlayerState
@@ -71,7 +69,7 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
     var duration by remember { mutableLongStateOf(0L) }
     var adding by remember { mutableStateOf(false) }
     var askDownload by remember { mutableStateOf(false) }
-    var sheet by remember { mutableStateOf(0) } // 1 = equalizer, 2 = gaya lirik, 3 = antrean, 4 = poster
+    var sheet by remember { mutableStateOf(0) } // 1 = equalizer, 2 = gaya lirik, 3 = antrean
     var panel by remember { mutableStateOf(Panel.LYRICS) }
     var shuffle by remember { mutableStateOf(player.controller?.shuffleModeEnabled == true) }
     var repeat by remember { mutableIntStateOf(player.controller?.repeatMode ?: Player.REPEAT_MODE_OFF) }
@@ -142,20 +140,8 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                             items = listOf(
                                 NafMenuItem("Komentar dan rating", NafIcons.Forum) { panel = Panel.COMMENTS },
                                 NafMenuItem(if (liked) "Hapus dari favorit" else "Tambah ke favorit", NafIcons.Favorite, checked = liked) { Library.toggleFavorite(item) },
-                                NafMenuItem("Tambah ke playlist", NafIcons.PlaylistAdd) { adding = true },
-                                NafMenuItem("Putar berikutnya", NafIcons.QueueMusic) { player.playNext(item) },
-                                NafMenuItem("Tambah ke akhir antrean", NafIcons.QueueMusic) { player.addToQueue(item) },
-                                NafMenuItem("Mulai radio", NafIcons.PlayCircle) { player.startRadio(item) },
-                                NafMenuItem("Bagikan", NafIcons.OpenInFull) {
-                                    val text = (item.mediaMetadata.title?.toString().orEmpty() + " - " + item.mediaMetadata.artist?.toString().orEmpty()).trim(' ', '-') +
-                                        item.mediaId.takeIf { it.startsWith("http") }?.let { "\n" + com.nafwave.app.playback.ShareLinks.forSong(context, it) }.orEmpty()
-                                    context.startActivity(android.content.Intent.createChooser(
-                                        android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), null))
-                                },
-                                NafMenuItem("Blokir lagu ini", NafIcons.Lock, danger = true) { Blocklist.blockSong(item); player.next() }
-                            ) + (item.mediaMetadata.artist?.toString()?.takeIf { it.isNotBlank() }?.let { a ->
-                                listOf(NafMenuItem("Blokir artis ini", NafIcons.Lock, danger = true) { Blocklist.blockArtist(a); player.next() })
-                            } ?: emptyList()) + (if (Downloads.canDownload(item)) {
+                                NafMenuItem("Tambah ke playlist", NafIcons.PlaylistAdd) { adding = true }
+                            ) + (if (Downloads.canDownload(item)) {
                                 if (Downloads.isDownloaded(item)) listOf(
                                     NafMenuItem("Lengkapi lirik dan gambar unduhan", NafIcons.Download) { Downloads.complete(item) },
                                     NafMenuItem("Hapus unduhan", NafIcons.Delete, danger = true) { Downloads.remove(item) }
@@ -166,7 +152,6 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                         )
                     }
                 }
-                KeepScreenOn(panel == Panel.LYRICS)
                 AnimatedContent(
                     panel, Modifier.weight(1f).fillMaxWidth(),
                     transitionSpec = {
@@ -177,13 +162,7 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                     Box(Modifier.fillMaxSize(), Alignment.Center) {
                         when (shown) {
                             Panel.LYRICS -> LyricsView(item, duration, { position.longValue }) { player.controller?.seekTo(it) }
-                            Panel.COVER -> {
-                                val above = rememberBoolPref("lyrics_above_art", false)
-                                Box(Modifier.fillMaxSize(), Alignment.Center) {
-                                    VinylStage(item, player.playing, player::toggle, player::next, player::previous)
-                                    if (above.value) LyricAboveArt(item, duration, { position.longValue }, Modifier.align(Alignment.BottomCenter))
-                                }
-                            }
+                            Panel.COVER -> VinylStage(item, player.playing, player::toggle, player::next, player::previous)
                             Panel.COMMENTS -> CommentsView(item.mediaId)
                             Panel.VIDEO -> VideoPanel(item, player) { panel = Panel.COVER }
                         }
@@ -191,7 +170,7 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                 }
                 if (panel != Panel.COMMENTS) {
                     Text(item.mediaMetadata.title?.toString() ?: "Tanpa judul", color = Snow, fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold, maxLines = if (ThemePrefs.multilineTitle) 3 else 1, overflow = TextOverflow.Ellipsis,
+                        fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 10.dp).swipeSongs(player::next, player::previous))
                     Text(item.mediaMetadata.artist?.toString() ?: "Artis tidak diketahui", color = Muted,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -242,12 +221,8 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                             above = true,
                             items = listOf(
                                 NafMenuItem("Mode video", NafIcons.PlayCircle, checked = panel == Panel.VIDEO) { if (item.mediaId.startsWith("http")) panel = Panel.VIDEO },
-                                NafMenuItem("Atur suara", NafIcons.Speed) { sheet = 5 },
                                 NafMenuItem("Equalizer", NafIcons.Equalizer) { sheet = 1 },
                                 NafMenuItem("Gaya lirik", NafIcons.Chat) { sheet = 2; panel = Panel.LYRICS },
-                                NafMenuItem("Mode ambient", NafIcons.PlayCircle, checked = ThemePrefs.ambient) { ThemePrefs.setAmbient(context, !ThemePrefs.ambient) },
-                                NafMenuItem("Layar kunci", NafIcons.Lock) { LockScreenState.open = true },
-                                NafMenuItem("Buat poster lagu", NafIcons.OpenInFull) { sheet = 4 },
                                 NafMenuItem("Tambah ke playlist", NafIcons.PlaylistAdd) { adding = true }
                             )
                         )
@@ -256,11 +231,9 @@ fun PlayerScreen(item: MediaItem, player: PlayerState, onArtist: (String) -> Uni
                 }
             }
         }
-        if (sheet == 5) SoundSheet({ sheet = 0 }) { sheet = 1 }
         if (sheet == 1) EqualizerSheet { sheet = 0 }
         if (sheet == 2) LyricStyleSheet { sheet = 0 }
         if (sheet == 3) QueueSheet(player) { sheet = 0 }
-        if (sheet == 4) PosterSheet(item, accent, player.queue) { sheet = 0 }
         if (adding) AddToPlaylistDialog(item) { adding = false }
         if (askDownload) DownloadQualityDialog(item) { askDownload = false }
     }
@@ -300,28 +273,17 @@ private suspend fun artAccent(context: Context, art: Any?): Color? = withContext
 @Composable
 private fun Backdrop(item: MediaItem, accent: Color) {
     val context = LocalContext.current
-    // Mode ambient: sampul membesar dan bergeser pelan; hanya berjalan saat mode menyala.
-    val drift = if (ThemePrefs.ambient) {
-        val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "ambient")
-        t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(16000, easing = androidx.compose.animation.core.LinearEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "drift").value
-    } else 0f
     Box(Modifier.fillMaxSize().background(Ink)) {
         AsyncImage(
             remember(item.mediaId) {
                 ImageRequest.Builder(context).data(item.mediaMetadata.artworkUri).size(24).crossfade(500).build()
             },
-            null, Modifier.fillMaxSize().graphicsLayer {
-                val amb = ThemePrefs.ambient
-                val sc = if (amb) 1.35f + .25f * drift else 1.2f
-                scaleX = sc; scaleY = sc
-                if (amb) { translationX = (drift - .5f) * 90f; translationY = (.5f - drift) * 60f }
-                alpha = if (amb) .95f else if (ThemePrefs.playerBackdrop) .6f else 0f
-            },
+            null, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.2f; scaleY = 1.2f; alpha = if (ThemePrefs.playerBackdrop) .6f else 0f },
             contentScale = ContentScale.Crop, filterQuality = FilterQuality.High
         )
         Box(Modifier.fillMaxSize().livingEdges(background = Color.Transparent, strength = .16f, tint = accent).then(if (ThemePrefs.playerDots) Modifier.driftingDots(accent) else Modifier))
         Box(Modifier.fillMaxSize().background(
-            Brush.verticalGradient(if (ThemePrefs.ambient) listOf(Ink.copy(.05f), Ink.copy(.2f), Ink.copy(.78f)) else listOf(Ink.copy(.2f), Ink.copy(.35f), Ink.copy(.85f)))
+            Brush.verticalGradient(listOf(Ink.copy(.2f), Ink.copy(.35f), Ink.copy(.85f)))
         ))
     }
 }
@@ -344,13 +306,12 @@ private fun Key(
 ) {
     val accent = LocalAccent.current
     val source = remember { MutableInteractionSource() }
-    val solid = ThemePrefs.keyStyle == "solid"
-    val rest = if (dark) tone(accent, .58f, .10f) else if (solid) Color.White.copy(alpha = .06f) else Glass
+    val rest = if (dark) tone(accent, .58f, .10f) else Glass
     val fill by animateColorAsState(if (active) accent else rest, label = "fill")
     val tint by animateColorAsState(if (active) Ink else Snow, label = "tint")
     Box(
         modifier.press(source).clip(shape).background(fill)
-            .border(1.dp, Color.White.copy(if (solid) 0f else .14f), shape)
+            .border(1.dp, Color.White.copy(.14f), shape)
             .clickable(source, null, onClick = onClick),
         Alignment.Center
     ) { Icon(icon, label, Modifier.size(24.dp), tint = tint) }

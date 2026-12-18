@@ -30,25 +30,16 @@ class MainActivity : ComponentActivity() {
                 .okHttpClient(com.nafwave.app.playback.Net.client)
                 .respectCacheHeaders(false)
                 .memoryCache { coil.memory.MemoryCache.Builder(this).maxSizePercent(0.2).build() }
-                .diskCache {
-                    val mb = getSharedPreferences("nafwave_ext", MODE_PRIVATE).getString("img_cache_mb", "512")?.toLongOrNull() ?: 512L
-                    coil.disk.DiskCache.Builder().directory(cacheDir.resolve("image_cache")).maxSizeBytes(mb * 1024 * 1024).build()
-                }
                 .build()
         )
         if (savedInstanceState == null) com.nafwave.app.ui.Launch.from(intent)
         handleOAuth(intent)
         Library.init(this)
-        com.nafwave.app.playback.HomeHidden.init(this)
-        com.nafwave.app.playback.Blocklist.init(this)
-        com.nafwave.app.playback.CarLights.init(this)
         Downloads.init(this)
         com.nafwave.app.playback.HomeCache.init(this)
         Settings.init(this)
         com.nafwave.app.playback.ContentPrefs.init(this)
         com.nafwave.app.ui.ThemePrefs.init(this)
-        com.nafwave.app.ui.IslandPrefs.init(this)
-        com.nafwave.app.ui.LockPrefs.init(this)
         Social.init(this)
         Taste.init(this)
         com.nafwave.app.playback.LyricTranslate.init(this)

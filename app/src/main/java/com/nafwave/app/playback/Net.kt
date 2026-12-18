@@ -14,33 +14,12 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
-import okhttp3.Credentials
 import okhttp3.OkHttpClient
-import java.net.InetSocketAddress
-import java.net.Proxy
 
 /** Satu klien HTTP untuk seluruh aplikasi: koneksi (TLS, HTTP/2) dipakai ulang, bukan dibuat baru tiap permintaan. */
 object Net {
-    /** Proxy (Pengaturan > Konten > Proxy). Dibaca sekali saat aplikasi mulai; berlaku setelah NafWave dibuka ulang. */
-    @Volatile private var proxy: Proxy? = null
-    @Volatile private var proxyAuth: String? = null
-
-    fun loadProxy(p: android.content.SharedPreferences) {
-        val host = p.getString("proxy_host", "").orEmpty().trim()
-        val port = p.getString("proxy_port", "").orEmpty().trim().toIntOrNull()
-        if (!p.getBoolean("proxy_on", false) || host.isEmpty() || port == null || port !in 1..65535) { proxy = null; proxyAuth = null; return }
-        val type = if (p.getString("proxy_type", "http") == "socks") Proxy.Type.SOCKS else Proxy.Type.HTTP
-        proxy = Proxy(type, InetSocketAddress.createUnresolved(host, port))
-        val user = p.getString("proxy_user", "").orEmpty()
-        proxyAuth = if (user.isNotEmpty() && type == Proxy.Type.HTTP) Credentials.basic(user, p.getString("proxy_pass", "").orEmpty()) else null
-    }
-
     val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .apply {
-                proxy?.let { proxy(it) }
-                proxyAuth?.let { a -> proxyAuthenticator { _, r -> r.request.newBuilder().header("Proxy-Authorization", a).build() } }
-            }
             .connectionPool(ConnectionPool(24, 5, TimeUnit.MINUTES))
             .dispatcher(Dispatcher().apply { maxRequests = 64; maxRequestsPerHost = 16 })
             .connectTimeout(10, TimeUnit.SECONDS)

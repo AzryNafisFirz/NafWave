@@ -26,7 +26,7 @@ fun ArtImage(
     hd: Boolean = false
 ) {
     val context = LocalContext.current
-    val saver = Settings.saver || Settings.lowImages
+    val saver = Settings.saver
     val request = remember(model, saver, hd) {
         val data: Any? = if (model is String || model is Uri) Art.url(model.toString(), saver, hd) else model
         ImageRequest.Builder(context).data(data)

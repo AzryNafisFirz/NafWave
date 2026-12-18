@@ -18,16 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import kotlin.math.abs
 import kotlin.math.sin
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.platform.LocalContext
-import com.nafwave.app.playback.Downloads
-import com.nafwave.app.playback.HomeHidden
-import com.nafwave.app.playback.PlayLog
-import com.nafwave.app.playback.Tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -81,17 +72,6 @@ private val fresh = HashSet<String>()
 /** Kartu yang sudah pernah muncul tidak dianimasikan ulang saat digulir kembali (lebih ringan, tidak "loncat"). */
 private val shown = HashSet<String>()
 
-/** Rak tanpa lagu yang disembunyikan pengguna dari Beranda. */
-private fun visibleShelf(key: String): Shelf? = cache[key]?.let { s ->
-    val kept = s.songs.filter { !HomeHidden.isHidden(it.mediaId) && !com.nafwave.app.playback.Blocklist.isBlocked(it) }
-    if (kept.isEmpty()) s else Shelf(kept, s.fromUsers)
-}
-
-private val moodChips = listOf(
-    "Tidur" to "lagu pengantar tidur tenang", "Senang" to "lagu bahagia ceria", "Mengisi energi" to "lagu semangat energik",
-    "Bersantai" to "lagu santai chill", "Fokus" to "musik fokus belajar", "Romantis" to "lagu romantis", "Galau" to "lagu galau sedih"
-)
-
 private suspend fun safeSearch(query: String) = runCatching { YouTube.search(query) }.getOrDefault(emptyList())
 
 private suspend fun forYou(): Shelf = coroutineScope {
@@ -116,18 +96,6 @@ fun HomeScreen(player: PlayerState) {
     val showMonth = rememberBoolPref("feed_month", true).value
     val showAlbums = rememberBoolPref("feed_albums", true).value
     val showHistory = rememberBoolPref("feed_history", true).value
-    val showSpeed = rememberBoolPref("feed_speed", true).value
-    val showMix = rememberBoolPref("feed_mix", true).value
-    val showChips = rememberBoolPref("feed_chips", true).value
-    val showStreak = rememberBoolPref("feed_streak", true).value
-    val streakAnim = rememberBoolPref("streak_anim", true).value
-    val showTaste = rememberBoolPref("feed_taste", true).value
-    val showWrapped = rememberBoolPref("feed_wrapped", true).value
-    var wrapped by remember { mutableStateOf(false) }
-    val ctx = LocalContext.current
-    var stats by remember { mutableStateOf(false) }
-    var plays by remember { mutableStateOf<List<PlayLog.Entry>>(emptyList()) }
-    var hideTarget by remember { mutableStateOf<MediaItem?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
     var open by remember { mutableStateOf<Mix?>(null) }
     suspend fun fill(key: String, load: suspend () -> Shelf) {
@@ -169,22 +137,6 @@ fun HomeScreen(player: PlayerState) {
                 Mix("Fokus Belajar", "musik fokus belajar"), Mix("Teman Tidur", "lagu pengantar tidur tenang"))).distinctBy { it.name }
     }
 
-    LaunchedEffect(attempt) { plays = withContext(Dispatchers.IO) { PlayLog.load(ctx) } }
-    val speed = remember(plays, Library.history, Library.favorites, HomeHidden.items, com.nafwave.app.playback.Blocklist.songs, com.nafwave.app.playback.Blocklist.artists) {
-        val top = PlayLog.top(plays, System.currentTimeMillis() - 30 * 86_400_000L, 12).map { it.first.toItem() }
-        (top + Library.history + Library.favorites).distinctBy { it.mediaId }.filter { !HomeHidden.isHidden(it.mediaId) && !com.nafwave.app.playback.Blocklist.isBlocked(it) }.take(7)
-    }
-    val streak = remember(plays) { PlayLog.streak(plays) }
-    val familiar = remember(plays, Library.history, Library.favorites, HomeHidden.items, com.nafwave.app.playback.Blocklist.songs, com.nafwave.app.playback.Blocklist.artists) {
-        val top = PlayLog.top(plays, 0L, 30).map { it.first.toItem() }
-        (top + Library.history + Library.favorites).distinctBy { it.mediaId }.filter { !HomeHidden.isHidden(it.mediaId) && !com.nafwave.app.playback.Blocklist.isBlocked(it) }.take(30)
-    }
-    val mixSongs = remember(plays, attempt, HomeHidden.items, com.nafwave.app.playback.Blocklist.songs, com.nafwave.app.playback.Blocklist.artists) {
-        val top = PlayLog.top(plays, System.currentTimeMillis() - 30 * 86_400_000L, 30).map { it.first.toItem() }
-        (top + Library.favorites).distinctBy { it.mediaId }.filter { !HomeHidden.isHidden(it.mediaId) && !com.nafwave.app.playback.Blocklist.isBlocked(it) }
-            .shuffled(java.util.Random(attempt.toLong())).take(20)
-    }
-
     var albums by remember { mutableStateOf<List<Album>>(emptyList()) }
     var album by remember { mutableStateOf<Album?>(null) }
     LaunchedEffect(attempt) {
@@ -194,62 +146,33 @@ fun HomeScreen(player: PlayerState) {
     LazyColumn(contentPadding = PaddingValues(bottom = 200.dp)) {
         item {
             Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                visibleShelf("you")?.let { you ->
+                cache["you"]?.let { you ->
                     Pill("Putar semua", NafIcons.PlayArrow, true, Modifier.weight(1.35f)) { player.play(you.songs, 0) }
                     Pill("Acak", NafIcons.Shuffle, false, Modifier.weight(.9f)) { player.play(you.songs.shuffled(), 0) }
                 }
                 Pill("Segarkan", NafIcons.Refresh, false, Modifier.weight(1.1f), refresh)
             }
         }
-        if (showStreak) item { HomeStreakCard(streak, streakAnim, PlayLog.longestStreak(plays), PlayLog.musicDays(plays)) { stats = true } }
-        if (showWrapped && java.time.LocalDate.now().monthValue == 12) item {
-            WrappedBanner(java.time.LocalDate.now().year) { wrapped = true }
-        }
-        if (showChips) item {
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                NafTab("Statistik", false, Green, NafIcons.GraphicEq) { stats = true }
-                moodChips.forEach { (label, query) -> NafTab(label, false) { open = Mix(label, query) } }
-            }
-        }
-        if (showSpeed) {
-            item { SectionTitle("Speed dial", "Ketuk untuk memutar, tahan untuk menyembunyikan") }
-            item { SpeedDial(speed, player, onHide = { hideTarget = it }) }
-            if (showMix && mixSongs.size >= 4) {
-                item { SectionTitle("Mix lagu", "Dari lagu yang sering kamu putar") }
-                item { SongRail("mix", Shelf(mixSongs), false, player) {} }
-            }
-        }
-        if (showTaste) {
-            val known = familiar.map { it.mediaId }.toSet()
-            val fresh = visibleShelf("you")?.songs.orEmpty().filter { it.mediaId !in known }.take(30)
-            if (familiar.isNotEmpty() || fresh.isNotEmpty()) {
-                item { SectionTitle("Selera kamu", "Dari lagu yang kamu putar") }
-                item { TasteMix(familiar, fresh, player) }
-            }
-        }
         val quick = (Library.history + Library.favorites).distinctBy { it.mediaId }.take(6)
-        if (showQuick && !showSpeed && quick.size >= 2) item { QuickPicks(quick, player) }
+        if (showQuick && quick.size >= 2) item { QuickPicks(quick, player) }
         item { SectionTitle("Untukmu", "Geser kartunya, ketuk untuk memutar") }
         item {
-            val you = visibleShelf("you")
+            val you = cache["you"]
             if (you == null) SongRail("you", null, loading, player, refresh) else HeroCarousel(you.songs, player)
         }
         if (showMood) item { SectionTitle("Suasana hati", "Pilih sesuai perasaanmu") }
         if (showMood) item { MoodGrid(mixes) { open = it } }
-        if (showWeek) item { SectionTitle("Populer minggu ini", origin(visibleShelf("week"))) }
+        if (showWeek) item { SectionTitle("Populer minggu ini", origin(cache["week"])) }
         if (showWeek) item {
-            val week = visibleShelf("week")
+            val week = cache["week"]
             if (week == null) SongRail("week", null, loading, player, refresh) else Chart(week.songs, player)
         }
         if (showArtists && Taste.artists.isNotEmpty()) {
             item { SectionTitle("Artis favoritmu", null) }
             item { ArtistBubbles(Taste.artists.toList()) { open = Mix("Mix $it", "$it lagu terbaik") } }
         }
-        if (showMonth) item { SectionTitle("Populer bulan ini", origin(visibleShelf("month"))) }
-        if (showMonth) item { SongRail("month", visibleShelf("month"), loading, player, refresh) }
+        if (showMonth) item { SectionTitle("Populer bulan ini", origin(cache["month"])) }
+        if (showMonth) item { SongRail("month", cache["month"], loading, player, refresh) }
         if (showAlbums && albums.isNotEmpty()) {
             item { SectionTitle("Album pilihan", "Piringannya berputar, buka untuk mengulas") }
             item {
@@ -267,17 +190,6 @@ fun HomeScreen(player: PlayerState) {
     }
     open?.let { mix ->
         CollectionSheet(mix.name, "mix:${mix.name}", player, { safeSearch(mix.query) }) { open = null }
-    }
-    if (stats) StatsScreen(player) { stats = false }
-    if (wrapped) WrappedScreen { wrapped = false }
-    hideTarget?.let { t ->
-        AlertDialog(
-            onDismissRequest = { hideTarget = null },
-            title = { Text(Tr.t("Sembunyikan dari Beranda?")) },
-            text = { Text(t.mediaMetadata.title?.toString().orEmpty()) },
-            confirmButton = { TextButton(onClick = { HomeHidden.hide(t); hideTarget = null }) { Text(Tr.t("Sembunyikan")) } },
-            dismissButton = { TextButton(onClick = { hideTarget = null }) { Text(Tr.t("Batal")) } }
-        )
     }
     album?.let { a ->
         CollectionSheet(a.name, "album:${a.url}", player, {
@@ -584,64 +496,6 @@ internal fun CollectionSheet(
 }
 
 /** Pintasan dua kolom ala Spotify: lagu yang paling sering kamu buka, satu ketukan untuk memutar. */
-/** Petak 3x3: Diunduh, tujuh lagu favoritmu, dan tombol acak. Tahan lagu untuk menyembunyikannya dari Beranda. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun SpeedDial(songs: List<MediaItem>, player: PlayerState, onHide: (MediaItem) -> Unit) {
-    val ctx = LocalContext.current
-    val brand = Brush.linearGradient(listOf(Green, Blue))
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (r in 0 until 3) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (c in 0 until 3) {
-                val idx = r * 3 + c
-                val shape = RoundedCornerShape(18.dp)
-                Box(Modifier.weight(1f).aspectRatio(1f)) {
-                    when {
-                        idx == 0 -> Box(
-                            Modifier.fillMaxSize().clip(shape).background(brand).clickable {
-                                if (Downloads.items.isNotEmpty()) player.play(Downloads.items, 0)
-                                else android.widget.Toast.makeText(ctx, Tr.t("Belum ada unduhan."), android.widget.Toast.LENGTH_SHORT).show()
-                            },
-                            Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(NafIcons.Download, null, tint = Ink, modifier = Modifier.size(30.dp))
-                                Text(Tr.t("Diunduh"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                        idx == 8 -> Box(
-                            Modifier.fillMaxSize().clip(shape).background(Color.White.copy(.10f)).clickable {
-                                if (songs.isNotEmpty()) player.play(songs.shuffled(), 0)
-                            },
-                            Alignment.Center
-                        ) { Icon(NafIcons.Shuffle, Tr.t("Acak"), tint = Snow, modifier = Modifier.size(30.dp)) }
-                        else -> songs.getOrNull(idx - 1)?.let { song ->
-                            Box(
-                                Modifier.fillMaxSize().clip(shape).background(brand)
-                                    .combinedClickable(onClick = { player.play(songs, idx - 1) }, onLongClick = { onHide(song) })
-                            ) {
-                                ArtImage(song.mediaMetadata.artworkUri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                Box(
-                                    Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(.72f))))
-                                        .padding(horizontal = 8.dp, vertical = 6.dp)
-                                ) {
-                                    Text(song.mediaMetadata.title?.toString().orEmpty(), color = Color.White, fontSize = 11.sp,
-                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                                Box(
-                                    Modifier.align(Alignment.Center).size(30.dp).clip(CircleShape).background(Color.Black.copy(.45f)),
-                                    Alignment.Center
-                                ) { Icon(NafIcons.PlayArrow, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun QuickPicks(songs: List<MediaItem>, player: PlayerState) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

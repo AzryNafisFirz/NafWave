@@ -52,9 +52,6 @@ object Discord {
     private var beat: Runnable? = null
     private var lastTry = 0L
     private var pending: JSONObject? = null   // aktivitas terakhir yang ingin ditampilkan (null = kosong)
-    /** online, idle, dnd, atau invisible; diambil dari Pengaturan > Discord. */
-    private var status = "online"
-    private fun readStatus(c: Context) { status = prefs(c).getString("discord_status", "online") ?: "online" }
 
     fun enabled(c: Context) = loggedIn(c) && prefs(c).getBoolean("discord_on", true)
     private fun appId(c: Context) = prefs(c).getString("discord_appid", "").orEmpty().trim()
@@ -103,7 +100,7 @@ object Discord {
         val props = JSONObject().put("os", "Android").put("browser", "Discord Android").put("device", "Android")
         val d = JSONObject().put("token", token(c)).put("capabilities", 65).put("properties", props)
             .put("compress", false)
-            .put("presence", JSONObject().put("status", status).put("since", 0).put("activities", JSONArray()).put("afk", true))
+            .put("presence", JSONObject().put("status", "online").put("since", 0).put("activities", JSONArray()).put("afk", true))
         send(JSONObject().put("op", 2).put("d", d))
     }
 
@@ -118,7 +115,7 @@ object Discord {
         val act = pending
         val d = JSONObject().put("since", JSONObject.NULL)
             .put("activities", if (act == null) JSONArray() else JSONArray().put(act))
-            .put("status", status).put("afk", false)
+            .put("status", "online").put("afk", false)
         send(JSONObject().put("op", 3).put("d", d))
     }
 
@@ -142,23 +139,18 @@ object Discord {
     /** Tampilkan lagu yang sedang diputar. positionMs/durationMs untuk bilah waktu (durasi <= 0: tanpa bilah). */
     fun update(c: Context, item: MediaItem, positionMs: Long, durationMs: Long) {
         if (!enabled(c)) { clear(c); return }
-        readStatus(c)
         val title = item.mediaMetadata.title?.toString()?.trim().orEmpty()
         val artist = item.mediaMetadata.artist?.toString()?.removeSuffix(" - Topic")?.trim().orEmpty()
         if (title.isEmpty()) return
         val art = item.mediaMetadata.artworkUri?.toString().orEmpty()
         Thread {
-            val img = if (prefs(c).getBoolean("discord_art", true)) externalImage(c, art) else null
+            val img = externalImage(c, art)
             val start = System.currentTimeMillis() - positionMs
-            val actName = prefs(c).getString("discord_name", "NafWave").orEmpty().trim().ifBlank { "NafWave" }.take(60)
-            val actType = (prefs(c).getString("discord_type", "2") ?: "2").toIntOrNull() ?: 2
-            val a = JSONObject().put("type", actType).put("name", actName)
+            val a = JSONObject().put("type", 2).put("name", "NafWave")
                 .put("details", title.take(128))
                 .put("state", artist.ifBlank { "NafWave" }.take(128))
-            if (prefs(c).getBoolean("discord_time", true)) {
-                if (durationMs > 0) a.put("timestamps", JSONObject().put("start", start).put("end", start + durationMs))
-                else a.put("timestamps", JSONObject().put("start", start))
-            }
+            if (durationMs > 0) a.put("timestamps", JSONObject().put("start", start).put("end", start + durationMs))
+            else a.put("timestamps", JSONObject().put("start", start))
             if (img != null) a.put("assets", JSONObject().put("large_image", img).put("large_text", title.take(128)))
             val app = appId(c); if (app.isNotBlank()) a.put("application_id", app)
             // Tombol tautan: hanya untuk lagu YouTube (mediaId berupa tautan tontonan).

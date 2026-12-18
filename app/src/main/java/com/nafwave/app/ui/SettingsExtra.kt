@@ -9,7 +9,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -70,22 +69,6 @@ private fun PrefToggle(key: String, label: String, hint: String?, default: Boole
     Row(toggleRow()) { ToggleBody(label, hint, p.value) { p.value = it } }
 }
 
-/** Slider bilangan bulat yang tersimpan langsung; label menampilkan nilai dan satuannya. */
-@Composable
-private fun PrefIntSlider(key: String, title: String, hint: String, default: Int, range: ClosedFloatingPointRange<Float>, unit: String) {
-    val ctx = LocalContext.current
-    var value by remember(key) { mutableStateOf(ctx.getSharedPreferences(EXT, Context.MODE_PRIVATE).getInt(key, default)) }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = Snow, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        Text("$value$unit", color = Green, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-    }
-    GlassSlider(
-        value = value.toFloat(), onChange = { value = it.toInt(); ctx.getSharedPreferences(EXT, Context.MODE_PRIVATE).edit().putInt(key, value).apply() },
-        range = range, enabled = true, accent = Green
-    )
-    Text(hint, color = Muted, fontSize = 13.sp)
-}
-
 @Composable
 private fun PrefChoice(key: String, title: String, options: List<Pair<String, String>>, default: String) {
     val p = rememberTextPref(key, default)
@@ -118,26 +101,11 @@ fun ExtraSettingsPage(id: String) {
         "discord" -> {
             PrefToggle("discord_on", "Aktivitas profil Discord", "Tampilkan lagu yang sedang kamu putar.", true)
             PrefToggle("discord_button", "Tombol tautan", "Sertakan tombol tautan di aktivitas.", true)
-            PrefToggle("discord_art", "Gambar sampul", "Tampilkan sampul lagu di aktivitas.", true)
-            PrefToggle("discord_time", "Bilah waktu", "Tampilkan sisa waktu lagu di aktivitas.", true)
-            PrefChoice("discord_status", "Status akun saat memutar", listOf("online" to "Online", "idle" to "Tidak aktif", "dnd" to "Jangan ganggu", "invisible" to "Tak terlihat"), "online")
-            PrefChoice("discord_type", "Jenis aktivitas", listOf("2" to "Mendengarkan", "0" to "Bermain", "3" to "Menonton"), "2")
-            val actName = rememberTextPref("discord_name", "NafWave")
-            SettingsCard {
-                Text("Nama aktivitas", color = Snow, fontWeight = FontWeight.SemiBold)
-                GlassField(actName.value, { actName.value = it.take(60) }, "NafWave")
-                Text("Tampil sebagai nama aplikasi di profil Discord. Berlaku di lagu berikutnya.", color = Muted, fontSize = 13.sp)
-            }
             DiscordAccountCard()
         }
         "scrobble" -> {
             PrefToggle("scrobble_on", "Scrobbling", "Laporkan lagu yang kamu dengar.", true)
             PrefToggle("scrobble_now", "Status sedang diputar", "Kirim status lagu yang sedang diputar.", true)
-            SettingsCard {
-                PrefIntSlider("scrobble_pct", "Jeda scrobble", "Laporan dikirim setelah lagu diputar sekian persen.", 50, 10f..100f, "%")
-                PrefIntSlider("scrobble_min", "Durasi lagu minimum", "Lagu diputar sekurangnya sekian detik sebelum dilaporkan.", 30, 0f..120f, " detik")
-                PrefIntSlider("scrobble_max", "Jeda maksimal", "Lagu panjang tetap dilaporkan setelah sekian detik.", 240, 30f..600f, " detik")
-            }
             ScrobbleLogin()
         }
         "device" -> {
@@ -154,7 +122,7 @@ fun ExtraSettingsPage(id: String) {
                 GlassButton("Buka Dengar Bersama", enabled = togetherEnabled(ctx)) { Launch.target = "together" }
             }
         }
-        "carlights" -> CarLightsPage()
+        "carlights" -> PrefToggle("car_lights", "Car lights", "Kirim warna tema Magic CarLight lewat Bluetooth.", false)
         "auto" -> {
             PrefToggle("auto_screens", "Layar mobil fokus pengemudi [BETA]", "Tampilkan bagian beranda dan layar pemutaran penuh di Android Auto. Matikan untuk memakai penjelajah media standar. Sambungkan ulang ponsel agar berlaku.", true)
             PrefChoice("auto_quickadd", "Tambah playlist cepat", listOf("fav" to "Favorit", "last" to "Terakhir dipakai", "ask" to "Tanya"), "fav")
@@ -173,11 +141,6 @@ fun ExtraSettingsPage(id: String) {
             Text("Pilih tautan YouTube yang dibuka di NafWave.", color = Snow)
             Text("Buka pengaturan sistem lalu aktifkan 'Buka tautan yang mendukung'.", color = Muted, fontSize = 13.sp)
             GlassButton("Buka pengaturan sistem") { openLinkSettings(ctx) }
-            Text("Alamat web yang didukung", color = Snow, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-            listOf("music.youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be").forEach { h ->
-                Text("• $h", color = Muted, fontSize = 13.sp)
-            }
-            Text("Tautan lagu dan video dari alamat ini bisa langsung diputar di NafWave.", color = Muted, fontSize = 12.sp)
         }
         "crash" -> SettingsCard(glow = Coral) {
             Text("Lihat dan bagikan catatan kerusakan.", color = Snow)
@@ -222,10 +185,9 @@ private fun BackupPage() {
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val ok = runCatching {
-            val o = JSONObject().put("app", "NafWave").put("version", 2)
+            val o = JSONObject().put("app", "NafWave").put("version", 1)
                 .put("favorites", Library.encode(Library.favorites))
                 .put("history", Library.encode(Library.history))
-                .put("prefs", com.nafwave.app.playback.Backup.exportPrefs(ctx))
             val pl = JSONObject(); Library.playlists.forEach { (n, s) -> pl.put(n, Library.encode(s)) }
             o.put("playlists", pl)
             ctx.contentResolver.openOutputStream(uri)!!.use { it.write(o.toString().toByteArray()) }
@@ -237,15 +199,13 @@ private fun BackupPage() {
         val ok = runCatching {
             val o = JSONObject(ctx.contentResolver.openInputStream(uri)!!.use { String(it.readBytes()) })
             Library.addFavorites(Library.decode(o.optJSONArray("favorites") ?: JSONArray()))
-            Library.restoreHistory(Library.decode(o.optJSONArray("history") ?: JSONArray()))
-            o.optJSONObject("prefs")?.let { com.nafwave.app.playback.Backup.importPrefs(ctx, it) }
             o.optJSONObject("playlists")?.let { pl -> pl.keys().forEach { Library.setPlaylist(it, Library.decode(pl.getJSONArray(it))) } }
         }.isSuccess
-        Toast.makeText(ctx, com.nafwave.app.playback.Tr.t(if (ok) "Cadangan dipulihkan. Tutup dan buka ulang NafWave agar semua setelan berlaku" else "Berkas cadangan tidak valid"), Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, com.nafwave.app.playback.Tr.t(if (ok) "Cadangan dipulihkan" else "Berkas cadangan tidak valid"), Toast.LENGTH_SHORT).show()
     }
     SettingsCard(glow = Amber) {
         Text("Favorit: ${Library.favorites.size} · Playlist: ${Library.playlists.size}", color = Snow)
-        Text("Cadangan menyimpan favorit, riwayat, playlist, dan setelan (daftar blokir, podcast, tampilan, dll) ke satu berkas. Token dan kata sandi akun (ListenBrainz, Last.fm, proxy, login) tidak ikut disimpan. Impor menambahkan ke koleksi yang ada.", color = Muted, fontSize = 13.sp)
+        Text("Cadangan menyimpan favorit, riwayat, dan playlist ke satu berkas. Impor menambahkan ke koleksi yang ada.", color = Muted, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GlassButton("Cadangkan") { export.launch("nafwave-cadangan.json") }
             GlassButton("Impor", accent = Blue) { import.launch(arrayOf("application/json", "*/*")) }
@@ -291,31 +251,11 @@ private fun AboutPage() {
     val open = { url: String ->
         try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
     }
-    var showLicenses by remember { mutableStateOf(false) }
-    SettingsCard(glow = Violet) {
-        Text("Lisensi sumber terbuka", color = Snow, fontWeight = FontWeight.SemiBold)
-        Text("NafWave memakai pustaka sumber terbuka berikut. NewPipeExtractor berlisensi GPL-3.0, sisanya Apache-2.0.", color = Muted, fontSize = 13.sp)
-        NafTab(if (showLicenses) "Sembunyikan daftar" else "Lihat daftar", showLicenses, Violet) { showLicenses = !showLicenses }
-        if (showLicenses) {
-            listOf(
-                Triple("NewPipeExtractor", "GPL-3.0", "https://github.com/TeamNewPipe/NewPipeExtractor"),
-                Triple("OkHttp", "Apache-2.0", "https://github.com/square/okhttp"),
-                Triple("Coil", "Apache-2.0", "https://github.com/coil-kt/coil"),
-                Triple("Haze", "Apache-2.0", "https://github.com/chrisbanes/haze"),
-                Triple("AndroidX Media3", "Apache-2.0", "https://github.com/androidx/media"),
-                Triple("Jetpack Compose dan Material 3", "Apache-2.0", "https://developer.android.com/jetpack/androidx"),
-                Triple("AndroidX WorkManager, Activity, Lifecycle, Browser", "Apache-2.0", "https://developer.android.com/jetpack/androidx"),
-                Triple("Kotlin dan kotlinx.coroutines", "Apache-2.0", "https://github.com/Kotlin/kotlinx.coroutines")
-            ).forEach { (name, lic, url) ->
-                Row(Modifier.fillMaxWidth().clickable { open(url) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(name, color = Snow, fontSize = 14.sp)
-                        Text(url.removePrefix("https://"), color = Muted, fontSize = 11.sp)
-                    }
-                    Text(lic, color = Violet, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                }
-            }
-        }
+    SettingsCard {
+        Text(com.nafwave.app.playback.Tr.t("Tautan"), color = Muted, fontSize = 13.sp)
+        GlassButton(com.nafwave.app.playback.Tr.t("Beranda NafWave")) { open("https://azrynafisfirz.github.io/NafWave/") }
+        GlassButton(com.nafwave.app.playback.Tr.t("Kebijakan Privasi")) { open("https://azrynafisfirz.github.io/NafWave/privacy.html") }
+        GlassButton(com.nafwave.app.playback.Tr.t("Ketentuan Layanan")) { open("https://azrynafisfirz.github.io/NafWave/terms.html") }
     }
 }
 
@@ -323,29 +263,18 @@ private fun AboutPage() {
 @Composable
 private fun ScrobbleLogin() {
     val ctx = LocalContext.current
-    var svc by remember { mutableStateOf(Scrobbler.service(ctx)) }
-    fun pick(id: String) { svc = id; ctx.getSharedPreferences("nafwave_ext", android.content.Context.MODE_PRIVATE).edit().putString("scrobble_service", id).apply() }
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NafTab("ListenBrainz", svc == "lb", Green) { pick("lb") }
-        NafTab("Last.fm", svc == "lastfm", Green) { pick("lastfm") }
-        NafTab("Sonosphere", svc == "sonosphere", Green) { pick("sonosphere") }
-        NafTab("teal.fm", svc == "teal", Green) { pick("teal") }
-    }
-    if (svc == "lastfm") { LastFmLogin(); return }
-    if (svc == "teal") { TealLogin(); return }
-    val svcName = if (svc == "sonosphere") "Sonosphere" else "ListenBrainz"
-    var user by remember(svc) { mutableStateOf(Scrobbler.user(ctx)) }
-    var token by remember(svc) { mutableStateOf("") }
+    var user by remember { mutableStateOf(Scrobbler.user(ctx)) }
+    var token by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     SettingsCard {
         if (user.isNotBlank()) {
-            Text("Masuk sebagai $user ($svcName)", color = Snow, fontWeight = FontWeight.SemiBold)
-            Text("Lagu yang kamu dengar dilaporkan sesuai aturan jeda scrobble di halaman ini.", color = Muted, fontSize = 13.sp)
+            Text("Masuk sebagai $user (ListenBrainz)", color = Snow, fontWeight = FontWeight.SemiBold)
+            Text("Lagu yang kamu dengar dilaporkan setelah diputar separuh, atau 4 menit.", color = Muted, fontSize = 13.sp)
             GlassButton("Keluar", accent = Coral) { Scrobbler.logout(ctx); user = "" }
         } else {
             Text("Status: belum login", color = Muted)
-            Text(if (svc == "sonosphere") "Buat token di sonosphere.fm (Settings > Applications) lalu tempel di bawah." else "Salin token dari listenbrainz.org/profile lalu tempel di bawah.", color = Muted, fontSize = 13.sp)
-            GlassField(token, { token = it.trim().take(64) }, "Token $svcName")
+            Text("Salin token dari listenbrainz.org/profile lalu tempel di bawah.", color = Muted, fontSize = 13.sp)
+            GlassField(token, { token = it.trim().take(64) }, "Token ListenBrainz")
             GlassButton(if (busy) "Memeriksa..." else "Masuk", enabled = token.length > 8 && !busy) {
                 busy = true
                 val h = android.os.Handler(android.os.Looper.getMainLooper())
@@ -354,79 +283,6 @@ private fun ScrobbleLogin() {
                     h.post {
                         busy = false
                         if (name != null) { user = name; token = "" } else Toast.makeText(ctx, com.nafwave.app.playback.Tr.t("Token tidak valid atau tidak ada koneksi"), Toast.LENGTH_SHORT).show()
-                    }
-                }.start()
-            }
-        }
-    }
-}
-
-/** Login Last.fm: API key dan secret milik sendiri (last.fm/api/account/create), lalu nama pengguna dan kata sandi. */
-@Composable
-private fun LastFmLogin() {
-    val ctx = LocalContext.current
-    var user by remember { mutableStateOf(com.nafwave.app.playback.LastFm.user(ctx)) }
-    var key by remember { mutableStateOf(com.nafwave.app.playback.LastFm.key(ctx)) }
-    var secret by remember { mutableStateOf(com.nafwave.app.playback.LastFm.secret(ctx)) }
-    var name by remember { mutableStateOf("") }
-    var pass by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    SettingsCard {
-        if (user.isNotBlank()) {
-            Text("Masuk sebagai $user (Last.fm)", color = Snow, fontWeight = FontWeight.SemiBold)
-            Text("Lagu yang kamu dengar dilaporkan ke Last.fm sesuai aturan jeda scrobble di halaman ini.", color = Muted, fontSize = 13.sp)
-            GlassButton("Keluar", accent = Coral) { com.nafwave.app.playback.LastFm.logout(ctx); user = "" }
-        } else {
-            Text("Status: belum login", color = Muted)
-            Text("Buat API key gratis di last.fm/api/account/create, isi key dan secret, lalu masuk dengan akun Last.fm. Kata sandi tidak disimpan.", color = Muted, fontSize = 13.sp)
-            GlassField(key, { key = it.trim() }, "API key", lite = true)
-            GlassField(secret, { secret = it.trim() }, "Shared secret", password = true, lite = true)
-            GlassField(name, { name = it }, "Nama pengguna Last.fm", lite = true)
-            GlassField(pass, { pass = it }, "Kata sandi", password = true, lite = true)
-            GlassButton(if (busy) "Memeriksa..." else "Masuk", enabled = key.length > 8 && secret.length > 8 && name.isNotBlank() && pass.isNotBlank() && !busy) {
-                busy = true
-                com.nafwave.app.playback.LastFm.saveKeys(ctx, key, secret)
-                val h = android.os.Handler(android.os.Looper.getMainLooper())
-                Thread {
-                    val n = com.nafwave.app.playback.LastFm.login(ctx, name, pass)
-                    h.post {
-                        busy = false
-                        if (n != null) { user = n; pass = "" } else Toast.makeText(ctx, com.nafwave.app.playback.Tr.t("Login gagal: periksa key, secret, akun, dan koneksi"), Toast.LENGTH_SHORT).show()
-                    }
-                }.start()
-            }
-        }
-    }
-}
-
-/** Login teal.fm: handle dan app password atproto (buat di Bluesky: Settings > Privacy and security > App passwords). */
-@Composable
-private fun TealLogin() {
-    val ctx = LocalContext.current
-    var user by remember { mutableStateOf(com.nafwave.app.playback.TealFm.user(ctx).takeIf { com.nafwave.app.playback.TealFm.loggedIn(ctx) }.orEmpty()) }
-    var handle by remember { mutableStateOf("") }
-    var pass by remember { mutableStateOf("") }
-    var pds by remember { mutableStateOf("bsky.social") }
-    var busy by remember { mutableStateOf(false) }
-    SettingsCard {
-        if (user.isNotBlank()) {
-            Text("Masuk sebagai $user (teal.fm)", color = Snow, fontWeight = FontWeight.SemiBold)
-            Text("Setiap lagu yang kamu dengar ditulis ke akun atproto-mu sebagai catatan teal.fm, sesuai aturan jeda scrobble di halaman ini. Status sedang diputar belum didukung untuk teal.fm.", color = Muted, fontSize = 13.sp)
-            GlassButton("Keluar", accent = Coral) { com.nafwave.app.playback.TealFm.logout(ctx); user = "" }
-        } else {
-            Text("Status: belum login", color = Muted)
-            Text("Masuk dengan handle dan app password (bukan kata sandi utama). Buat app password di pengaturan akun Bluesky/atproto-mu. Kata sandi tidak disimpan.", color = Muted, fontSize = 13.sp)
-            GlassField(handle, { handle = it.trim() }, "Handle (mis. nama.bsky.social)", lite = true)
-            GlassField(pass, { pass = it.trim() }, "App password", password = true, lite = true)
-            GlassField(pds, { pds = it.trim() }, "Server data (PDS), bawaan bsky.social", lite = true)
-            GlassButton(if (busy) "Memeriksa..." else "Masuk", enabled = handle.length > 2 && pass.length > 8 && !busy) {
-                busy = true
-                val h = android.os.Handler(android.os.Looper.getMainLooper())
-                Thread {
-                    val n = com.nafwave.app.playback.TealFm.login(ctx, handle, pass, pds)
-                    h.post {
-                        busy = false
-                        if (n != null) { user = n; pass = "" } else Toast.makeText(ctx, com.nafwave.app.playback.Tr.t("Login gagal: periksa handle, app password, server, dan koneksi"), Toast.LENGTH_SHORT).show()
                     }
                 }.start()
             }

@@ -97,14 +97,15 @@ Melengkapi unduhan {n}/{n}|||Completing downloads {n}/{n}
 Bahasa bawaan adalah English.|||The default language is English.
 Inggris atau Indonesia|||English or Indonesian
 Bahasa aplikasi: {s}|||App language: {s}
+Tautan|||Links
+Beranda NafWave|||NafWave home
+Kebijakan Privasi|||Privacy Policy
+Ketentuan Layanan|||Terms of Service
 Lanjutkan dengan Google|||Continue with Google
 Lanjutkan dengan Discord|||Continue with Discord
 Lanjutkan dengan Facebook|||Continue with Facebook
-Lanjutkan dengan Spotify|||Continue with Spotify
 Lanjutkan dengan YouTube Music|||Continue with YouTube Music
-atau pakai email|||or use email
 Menunggu halaman masuk di browser…|||Waiting for the sign-in page in your browser…
-Batal|||Cancel
 Kamu sudah masuk.|||You are signed in.
 Sambungkan YouTube Music agar pustaka dan rekomendasimu ikut.|||Connect YouTube Music so your library and recommendations come along.
 Sambungkan YouTube Music|||Connect YouTube Music
@@ -112,133 +113,3 @@ Tidak ada browser untuk membuka halaman masuk.|||No browser is available to open
 Kode masuk tidak diterima. Coba lagi.|||Sign-in code was not received. Try again.
 Sesi masuk kedaluwarsa. Coba lagi.|||Sign-in session expired. Try again.
 Gagal masuk. Cek internet.|||Sign-in failed. Check your internet.
-Atau pilih berkas: data pribadi Spotify (.zip, Playlist1.json, YourLibrary.json) atau CSV Exportify. Tanpa login, tanpa batas pengguna.|||Or pick a file: your Spotify personal data (.zip, Playlist1.json, YourLibrary.json) or an Exportify CSV. No login, no user limit.
-Pilih berkas|||Choose file
-Berkas dipilih. Ganti / hapus|||File selected. Change / remove
-Tidak ada lagu yang terbaca di berkas ini.|||No songs could be read from this file.
-Berkas kosong atau terlalu besar (maks 32 MB).|||File is empty or too large (max 32 MB).
-Berkas tidak bisa dibaca.|||The file could not be read.
-Sebagian playlist dibatasi pada lagu pertama.|||Some playlists were limited to their first songs.
-Tautan|||Links
-Beranda NafWave|||NafWave home
-Kebijakan Privasi|||Privacy Policy
-Ketentuan Layanan|||Terms of Service
-Statistik|||Statistics
-Selamanya|||All time
-1 minggu|||1 week
-1 bulan|||1 month
-3 bulan|||3 months
-Speed dial|||Speed dial
-Mix lagu|||Song mix
-Ketuk untuk memutar, tahan untuk menyembunyikan|||Tap to play, hold to hide
-Dari lagu yang sering kamu putar|||From songs you play often
-Diunduh|||Downloaded
-Belum ada unduhan.|||No downloads yet.
-Sembunyikan dari Beranda?|||Hide from Home?
-Tampilkan|||Show
-Disembunyikan dari Beranda|||Hidden from Home
-Tidak ada yang disembunyikan. Tahan sebuah lagu di Speed dial untuk menyembunyikannya dari Beranda.|||Nothing is hidden. Hold a song in Speed dial to hide it from Home.
-Belum ada data untuk rentang ini. Putar beberapa lagu dulu, statistik terisi otomatis.|||No data for this range yet. Play some songs and your statistics fill in automatically.
-Tidur|||Sleep
-Senang|||Happy
-Mengisi energi|||Energize
-Bersantai|||Relax
-Fokus|||Focus
-Romantis|||Romantic
-Jumlah lagu|||Song count
-Petak|||Grid
-Cari playlist|||Search playlists
-Belum ada artis. Tambahkan lagu ke favorit atau putar beberapa lagu dulu.|||No artists yet. Add songs to favorites or play a few first.
-Belum ada lagu dari artis ini.|||No songs from this artist yet.
-Pintasan Statistik dan suasana|||Statistics and mood shortcuts
-Baris tombol di bawah Putar semua.|||Row of buttons under Play all.
-Petak 3x3 lagu yang paling sering kamu putar. Tahan lagu untuk menyembunyikannya.|||3x3 grid of the songs you play most. Hold a song to hide it.
-Campuran lagu yang sering kamu putar dan favoritmu (butuh Speed dial aktif).|||A mix of songs you play often and your favorites (needs Speed dial on).
-Lagu dari riwayat dan favorit di bagian atas (dipakai bila Speed dial mati).|||Songs from history and favorites at the top (used when Speed dial is off).
-hari beruntun|||day streak
-Dengarkan satu lagu untuk menyalakan api pertamamu.|||Listen to one song to light your first flame.
-hari lagi menuju|||more days until
-Api terbesar sudah menyala. Pertahankan!|||The biggest flame is lit. Keep it going!
-Pekan ini|||This week
-Belum ada musik pekan ini.|||No music this week yet.
-Akrab|||Familiar
-Campur|||Mixed
-Baru|||New
-Belum ada|||None yet
-Lagu yang sudah akrab|||Songs you know
-Akrab dan baru, bergantian|||Familiar and new, alternating
-Lagu baru untukmu|||New songs for you
-sudah tiba|||is here
-Lihat tahun musikmu dan bagikan.|||See your year in music and share it.
-Belum ada data tahun ini. Putar beberapa lagu dulu, lalu buka lagi.|||No data this year yet. Play some songs first, then open this again.
-Tahun musikmu di NafWave|||Your year in music on NafWave
-Geser untuk mulai|||Swipe to start
-Kamu mendengarkan selama|||You listened for
-menit|||minutes
-Berdasarkan pemutaran yang tercatat di perangkat ini.|||Based on plays recorded on this device.
-Jam puncakmu|||Your peak hour
-pemutaran|||plays
-Campuran artismu|||Your artist mix
-artis|||artists
-Lagu teratasmu|||Your top songs
-Artis teratasmu|||Your top artists
-Tahun musikmu|||Your year in music
-Bagikan ringkasanmu|||Share your summary
-lagu|||songs
-Selera kamu|||Your taste
-Dari lagu yang kamu putar|||From songs you play
-Streak di Beranda|||Streak on Home
-Kartu api hari beruntun di bagian atas.|||Day-streak flame card at the top.
-Animasi streak|||Streak animation
-Api berdenyut. Matikan untuk menghemat baterai.|||The flame pulses. Turn off to save battery.
-Banner Wrapped|||Wrapped banner
-Tampil di bulan Desember.|||Shown in December.
-Tab Akrab, Campur, dan Baru dari lagu yang kamu putar.|||Familiar, Mixed and New tabs built from songs you play.
-Daftar blokir|||Block list
-Lagu dan artis yang diblokir|||Blocked songs and artists
-Blokir artis|||Block artist
-Nama artis|||Artist name
-Blokir|||Block
-Buka blokir|||Unblock
-Artis yang diblokir|||Blocked artists
-Lagu yang diblokir|||Blocked songs
-Blokir lagu ini|||Block this song
-Blokir artis ini|||Block this artist
-Belum ada artis yang diblokir. Pakai menu titik tiga di pemutar atau ketik nama di atas.|||No blocked artists yet. Use the three-dot menu in the player or type a name above.
-Belum ada lagu yang diblokir. Pakai menu titik tiga di pemutar.|||No blocked songs yet. Use the three-dot menu in the player.
-Lagu dan artis yang diblokir tidak muncul di Beranda, pencarian, antrean, dan putar otomatis. Lagu yang sedang diputar dilewati otomatis.|||Blocked songs and artists do not appear on Home, in search, in the queue, or in autoplay. A blocked song that is playing is skipped automatically.
-Belum terhubung|||Not connected
-Mencari lampu...|||Searching for lights...
-Pilih lampu di bawah|||Choose a light below
-Menghubungkan...|||Connecting...
-Terhubung|||Connected
-Terputus|||Disconnected
-Tidak ada lampu ditemukan|||No lights found
-Nyalakan Bluetooth dulu|||Turn on Bluetooth first
-Bluetooth tidak tersedia|||Bluetooth is not available
-Pemindai Bluetooth tidak tersedia|||Bluetooth scanner is not available
-Pencarian gagal|||Search failed
-Alamat lampu tidak valid|||Invalid light address
-Lampu ini memakai protokol lain (tidak didukung)|||This light uses a different protocol (not supported)
-Status|||Status
-Warna terakhir|||Last color
-Cari lampu|||Find lights
-Mencari...|||Searching...
-Tes warna|||Test color
-Putuskan|||Disconnect
-Hubungkan|||Connect
-Kemungkinan lampu LED|||Likely an LED light
-Kirim warna dominan sampul lagu ke lampu LED Bluetooth saat lagu berganti.|||Send the dominant album-art color to a Bluetooth LED light when the song changes.
-Eksperimental: protokol cocok dengan lampu keluarga ELK-BLEDOM (termasuk banyak lampu Magic CarLight). Model lain mungkin tidak merespons.|||Experimental: the protocol matches ELK-BLEDOM family lights (including many Magic CarLight units). Other models may not respond.
-Hari ini|||Today
-Kemarin|||Yesterday
-Pesan disalin|||Message copied
-Buka tautan|||Open link
-Membalas|||Replying
-Coba lagi|||Try again
-↓ Terbaru|||↓ Latest
-Profil disimpan|||Profile saved
-Masuk akun NafWave untuk melihat statistik, teman, dan badge. Angka di atas dari data di HP ini.|||Sign in to NafWave to see stats, friends and badges. The numbers above come from this phone.
-Belum ada playlist. Buat playlist di Koleksi, lalu muncul di sini.|||No playlists yet. Create one in Library and it shows up here.
-Belum ada lagu yang disukai. Ketuk hati di pemutar untuk menyimpannya.|||No liked songs yet. Tap the heart in the player to save one.
-Playlist|||Playlists

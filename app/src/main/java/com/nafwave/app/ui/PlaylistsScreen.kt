@@ -114,8 +114,7 @@ fun PublicPlaylistScreen(info: PlaylistInfo, player: PlayerState, onClose: () ->
 private val autoKinds = listOf(
     Triple("top_month", "Paling sering bulan ini", "30 hari terakhir"),
     Triple("recent", "Baru diputar", "Dari yang terbaru"),
-    Triple("top_all", "Favorit sepanjang masa", "Paling sering diputar"),
-    Triple("cached", "Tercache", "Lagu yang tersimpan di cache perangkat")
+    Triple("top_all", "Favorit sepanjang masa", "Paling sering diputar")
 )
 
 @Composable
@@ -123,7 +122,6 @@ fun AutoPlaylistsScreen(player: PlayerState) {
     if (!Social.configured) return Text("Server belum diatur di build ini.", color = Muted, modifier = Modifier.padding(16.dp))
     if (Social.userId == null) return Column(Modifier.padding(16.dp)) { LoginPrompt() }
 
-    val cacheCtx = androidx.compose.ui.platform.LocalContext.current
     var kind by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var songs by remember { mutableStateOf<List<MediaItem>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -135,16 +133,7 @@ fun AutoPlaylistsScreen(player: PlayerState) {
         songs = null
         error = null
         try {
-            songs = if (k == "cached") {
-                // Tahap 5: "Tercache" (setara Metrolist), dihitung lokal dari cache lagu dan riwayat putar.
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    val keys = com.nafwave.app.playback.SongCache.entries(cacheCtx).map { it.first }.toSet()
-                    (Library.history + Library.favorites).distinctBy { it.mediaId }.filter { item ->
-                        val id = android.net.Uri.parse(item.mediaId).getQueryParameter("v") ?: item.mediaId
-                        keys.any { it == "nw:$id" || it.startsWith("nw:$id:") }
-                    }
-                }
-            } else Social.autoPlaylist(k)
+            songs = Social.autoPlaylist(k)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -193,7 +182,7 @@ fun AutoPlaylistsScreen(player: PlayerState) {
                 DownloadAllButton(list, Modifier.padding(top = 4.dp))
                 error?.let { Text(it, color = Green) }
             }
-            songList(songs.orEmpty(), player, if (songs == null && error == null) "Memuat..." else if (kind == "cached") "Belum ada lagu di cache. Putar lagu lewat streaming dulu." else "Belum ada lagu. Dengarkan lagu YouTube Music dulu (30 detik per lagu).")
+            songList(songs.orEmpty(), player, if (songs == null && error == null) "Memuat..." else "Belum ada lagu. Dengarkan lagu YouTube Music dulu (30 detik per lagu).")
         }
     }
 }

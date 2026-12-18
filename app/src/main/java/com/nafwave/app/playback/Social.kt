@@ -40,8 +40,6 @@ data class Room(
 
 private fun JSONObject.str(key: String): String? = if (isNull(key)) null else optString(key).ifBlank { null }
 
-data class RoomSuggestion(val id: Long, val from: String, val songId: String, val title: String?, val artist: String?, val art: String?)
-
 class ApiException(val code: Int, message: String) : IOException(message)
 
 /** Klien kecil untuk Supabase Auth dan REST. */
@@ -271,64 +269,6 @@ object Social {
             val o = rows.getJSONObject(it)
             GroupMsg(o.getLong("id"), o.getString("sender") == userId, o.optString("name", "Pengguna"), o.getString("body"))
         }
-    }
-
-    // ---------- Saran lagu di Dengar bersama (butuh supabase/tahap51_saran_lagu.sql) ----------
-
-    suspend fun roomSetAuto(code: String, auto: Boolean) {
-        call("POST", "rest/v1/rpc/room_set_auto", body = JSONObject().put("p_code", code).put("p_auto", auto).toString())
-    }
-
-    /** Mengembalikan "approved" (langsung masuk antrean host) atau "pending" (menunggu host). */
-    suspend fun roomSuggest(code: String, item: androidx.media3.common.MediaItem): String {
-        val m = item.mediaMetadata
-        val body = JSONObject().put("p_code", code).put("p_song_id", item.mediaId)
-            .put("p_title", m.title?.toString() ?: "").put("p_artist", m.artist?.toString() ?: "")
-            .put("p_art", m.artworkUri?.toString() ?: "")
-        return call("POST", "rest/v1/rpc/room_suggest", body = body.toString()).trim().trim('"')
-    }
-
-    suspend fun roomSuggestionsPending(code: String): List<RoomSuggestion> {
-        val rows = JSONArray(call("POST", "rest/v1/rpc/room_suggestions_pending", body = JSONObject().put("p_code", code).toString()))
-        return (0 until rows.length()).map {
-            val o = rows.getJSONObject(it)
-            RoomSuggestion(o.getLong("id"), o.optString("name", "Pengguna"), o.getString("song_id"),
-                o.str("title"), o.str("artist"), o.str("art"))
-        }
-    }
-
-    suspend fun roomDecide(id: Long, approve: Boolean) {
-        call("POST", "rest/v1/rpc/room_suggestion_decide", body = JSONObject().put("p_id", id).put("p_approve", approve).toString())
-    }
-
-    suspend fun roomTakeApproved(code: String): List<RoomSuggestion> {
-        val rows = JSONArray(call("POST", "rest/v1/rpc/room_take_approved", body = JSONObject().put("p_code", code).toString()))
-        return (0 until rows.length()).map {
-            val o = rows.getJSONObject(it)
-            RoomSuggestion(0, "", o.getString("song_id"), o.str("title"), o.str("artist"), o.str("art"))
-        }
-    }
-
-    // ---------- Izin masuk ruang (butuh supabase/tahap52_izin_masuk.sql) ----------
-
-    /** Minta masuk ruang. Mengembalikan "approved", "pending" (menunggu host), atau "rejected". */
-    suspend fun roomJoin(code: String): String =
-        call("POST", "rest/v1/rpc/room_join", body = JSONObject().put("p_code", code).toString()).trim().trim('"')
-
-    suspend fun roomJoinStatus(code: String): String =
-        call("POST", "rest/v1/rpc/room_join_status", body = JSONObject().put("p_code", code).toString()).trim().trim('"')
-
-    suspend fun roomSetAutoJoin(code: String, auto: Boolean) {
-        call("POST", "rest/v1/rpc/room_set_auto_join", body = JSONObject().put("p_code", code).put("p_auto", auto).toString())
-    }
-
-    suspend fun roomJoinPending(code: String): List<Pair<Long, String>> {
-        val rows = JSONArray(call("POST", "rest/v1/rpc/room_join_pending", body = JSONObject().put("p_code", code).toString()))
-        return (0 until rows.length()).map { rows.getJSONObject(it).let { o -> o.getLong("id") to o.optString("name", "Pengguna") } }
-    }
-
-    suspend fun roomJoinDecide(id: Long, approve: Boolean) {
-        call("POST", "rest/v1/rpc/room_join_decide", body = JSONObject().put("p_id", id).put("p_approve", approve).toString())
     }
 
     /** Hapus nilai milik sendiri (lagu/album/mix, atau playlist dengan awalan "pl:"). */
