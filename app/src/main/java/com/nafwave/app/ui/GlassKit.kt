@@ -347,12 +347,13 @@ fun Modifier.glass(
  * Letakkan SEBELUM [glass] di rantai modifier supaya kacanya ikut menggepeng.
  */
 @Composable
-fun Modifier.jelly(corner: Dp = 20.dp, enabled: Boolean = true, onClick: () -> Unit): Modifier {
+fun Modifier.jelly(corner: Dp = 20.dp, enabled: Boolean = true, onLongClick: (() -> Unit)? = null, onClick: () -> Unit): Modifier {
     var down by remember { mutableStateOf(false) }
     var touch by remember { mutableStateOf(Offset.Zero) }
     val press by animateFloatAsState(if (down) 1f else 0f, spring(.36f, 520f), label = "jelly")
     val light by animateFloatAsState(if (down) 1f else 0f, tween(if (down) 90 else 460), label = "jellyLight")
     val cb by rememberUpdatedState(onClick)
+    val lcb by rememberUpdatedState(onLongClick)
     return this
         .graphicsLayer { scaleX = 1f - .045f * press; scaleY = 1f - .08f * press }
         .drawWithContent {
@@ -369,7 +370,8 @@ fun Modifier.jelly(corner: Dp = 20.dp, enabled: Boolean = true, onClick: () -> U
         .pointerInput(enabled) {
             if (enabled) detectTapGestures(
                 onPress = { o -> touch = o; down = true; tryAwaitRelease(); down = false },
-                onTap = { cb() }
+                onTap = { cb() },
+                onLongPress = if (lcb != null) ({ _: Offset -> lcb?.invoke() }) else null
             )
         }
         .semantics(mergeDescendants = true) { role = Role.Button; this.onClick { cb(); true } }

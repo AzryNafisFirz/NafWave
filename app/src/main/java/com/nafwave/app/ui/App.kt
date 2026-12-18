@@ -54,7 +54,16 @@ private enum class Tab(val title: String, val icon: ImageVector) {
 
 @Composable
 fun NafWaveApp() {
-    var tab by rememberSaveable { mutableStateOf(Tab.Home) }
+    val tabCtx = androidx.compose.ui.platform.LocalContext.current
+    var tab by rememberSaveable {
+        val start = if (ThemePrefs.startTab == "Last")
+            tabCtx.getSharedPreferences("nafwave_ext", android.content.Context.MODE_PRIVATE).getString("last_tab", "Home") ?: "Home"
+        else ThemePrefs.startTab
+        mutableStateOf(when (start) { "Search" -> Tab.Search; "Library" -> Tab.Library; "Friends" -> Tab.Friends; else -> Tab.Home })
+    }
+    LaunchedEffect(tab) {
+        tabCtx.getSharedPreferences("nafwave_ext", android.content.Context.MODE_PRIVATE).edit().putString("last_tab", tab.name).apply()
+    }
     var artist by remember { mutableStateOf<String?>(null) }
     val haze = remember { HazeState() }
     val player = rememberPlayerState()
@@ -91,6 +100,13 @@ fun NafWaveApp() {
             "settings" -> tab = Tab.Settings
             "crashlogs" -> crashLogs = true
             "together" -> openTogether()
+            "morning" -> {
+                // Pemutar butuh sesaat untuk tersambung setelah aplikasi dibuka dari notifikasi.
+                var tries = 0
+                while (player.controller == null && tries++ < 40) kotlinx.coroutines.delay(150)
+                if (player.controller != null && !com.nafwave.app.playback.MorningMusic.start(appCtx, player))
+                    android.widget.Toast.makeText(appCtx, com.nafwave.app.playback.Tr.t("Playlist Musik pagi kosong atau sudah dihapus"), android.widget.Toast.LENGTH_LONG).show()
+            }
         }
         Launch.target = null
     }
@@ -118,7 +134,7 @@ fun NafWaveApp() {
     val compact = adaptOn && cfg.screenWidthDp < 360
     val short = adaptOn && cfg.screenHeightDp < 480
     val glassEnv = rememberGlassEnv()
-    CompositionLocalProvider(LocalGlass provides glassEnv) {
+    CompositionLocalProvider(LocalGlass provides glassEnv, LocalPlayerState provides player) {
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().hazeSource(haze).captureTo(glassEnv.scene)) {
         Box(Modifier.fillMaxSize().captureTo(glassEnv.backdrop).livingEdges().driftingDots())
@@ -161,7 +177,7 @@ fun NafWaveApp() {
                 visible = mini != null,
                 enter = slideInVertically(spring(.7f, 300f)) { it } + fadeIn(),
                 exit = slideOutVertically { it } + fadeOut()
-            ) { if (mini != null) MiniPlayer(mini, player, haze, compact) { expanded = true } }
+            ) { if (mini != null) MiniPlayer(mini, player, haze, compact, showVideo = !expanded && Settings.miniVideo && Settings.videoQuality > 0) { expanded = true } }
             NavBar(tab, haze, compact, short) { tab = it }
         }
         if (Settings.fpsMeter) FpsMeter(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp))
@@ -171,9 +187,12 @@ fun NafWaveApp() {
             enter = slideInVertically(tween(380, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(250)),
             exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200))
         ) { if (cur != null) PlayerScreen(cur, player, onArtist = { artist = it }) { expanded = false } }
+        DynamicIsland(player, hidden = expanded, onOpenPlayer = { expanded = true }, modifier = Modifier.align(Alignment.TopCenter))
         artist?.let { ArtistScreen(it, player) { artist = null } }
         profile?.let { ProfileScreen(it, player, onPlaylist = { profile = null; publicPlaylist = it }) { profile = null } }
         chat?.let { ChatScreen(it) { chat = null } }
+        UpdatePrompt()
+        if (LockScreenState.open) LockScreenPlayer(player) { LockScreenState.open = false }
         if (crashLogs) CrashLogsScreen { crashLogs = false }
         AnimatedVisibility(together, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
             TogetherScreen(player) { together = false }
@@ -261,8 +280,13 @@ private fun Titles(item: MediaItem, modifier: Modifier) {
 
 @Composable
 internal fun SongRow(song: MediaItem, onClick: () -> Unit) {
+    val ps = LocalPlayerState.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var menu by remember { mutableStateOf(false) }
+    Box {
+    NafMenu(menu, { menu = false }, if (ps == null) emptyList() else songMenuItems(song, ps, ctx))
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).jelly(20.dp, onClick = onClick)
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).jelly(20.dp, onLongClick = if (ps != null) ({ menu = true }) else null, onClick = onClick)
             .nafPanel(20.dp, Blue, .45f).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -273,16 +297,42 @@ internal fun SongRow(song: MediaItem, onClick: () -> Unit) {
             Box(Modifier.padding(start = 12.dp)) { RowListeners(song.mediaId) }
         }
     }
+    }
+}
+
+/** Menu tekan-lama di baris lagu mana pun (Tahap 2). */
+internal val LocalPlayerState = androidx.compose.runtime.staticCompositionLocalOf<PlayerState?> { null }
+
+internal fun songMenuItems(song: MediaItem, ps: PlayerState, ctx: android.content.Context): List<NafMenuItem> = buildList {
+    add(NafMenuItem("Putar berikutnya", NafIcons.QueueMusic) { ps.playNext(song) })
+    add(NafMenuItem("Tambah ke akhir antrean", NafIcons.QueueMusic) { ps.addToQueue(song) })
+    add(NafMenuItem("Mulai radio", NafIcons.PlayCircle) { ps.startRadio(song) })
+    add(NafMenuItem(if (Library.isFavorite(song)) "Hapus dari favorit" else "Tambah ke favorit", NafIcons.Favorite) { Library.toggleFavorite(song) })
+    add(NafMenuItem("Bagikan", NafIcons.OpenInFull) {
+        val text = (song.mediaMetadata.title?.toString().orEmpty() + " - " + song.mediaMetadata.artist?.toString().orEmpty()).trim(' ', '-') +
+            song.mediaId.takeIf { it.startsWith("http") }?.let { "\n$it" }.orEmpty()
+        ctx.startActivity(android.content.Intent.createChooser(
+            android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), null))
+    })
 }
 
 @Composable
-private fun MiniPlayer(item: MediaItem, player: PlayerState, haze: HazeState, compact: Boolean, onOpen: () -> Unit) {
+private fun MiniPlayer(item: MediaItem, player: PlayerState, haze: HazeState, compact: Boolean, showVideo: Boolean, onOpen: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().swipeSongs(player::next, player::previous).jelly(28.dp, onClick = onOpen)
             .glass(28.dp, floating = true, haze = haze, glow = Green).background(Ink.copy(alpha = .68f)).padding(10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Cover(item)
+            if (showVideo) {
+                Box(Modifier.size(width = 92.dp, height = 52.dp).clip(RoundedCornerShape(14.dp)).background(androidx.compose.ui.graphics.Color.Black)) {
+                    androidx.compose.ui.viewinterop.AndroidView(
+                        factory = { c -> android.view.SurfaceView(c).also { player.attachVideo(it) } },
+                        onRelease = { player.detachVideo(it) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+            } else Cover(item)
             Titles(item, Modifier.weight(1f))
             Box(
                 Modifier.padding(horizontal = 4.dp).size(42.dp).bounceClick(onClick = player::toggle)

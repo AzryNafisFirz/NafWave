@@ -32,7 +32,6 @@ Audio, equalizer, lirik, unduhan
 Aurora NafWave
 Authorization
 Ayun
-AzryNafisFirz/NafWave
 BTS
 Badge
 Badge muncul setelah terhubung ke server.

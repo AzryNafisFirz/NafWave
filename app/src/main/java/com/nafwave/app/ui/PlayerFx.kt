@@ -38,7 +38,7 @@ fun Modifier.swipeSongs(onNext: () -> Unit, onPrevious: () -> Unit): Modifier = 
     val previous by rememberUpdatedState(onPrevious)
     this
         .pointerInput(Unit) {
-            val limit = 72.dp.toPx()
+            val limit = 72.dp.toPx() * 100f / ThemePrefs.swipeSens.coerceIn(40, 160)
             fun back() { scope.launch { x.animateTo(0f, spring(.55f, 350f)) } }
             detectHorizontalDragGestures(
                 onDragEnd = {

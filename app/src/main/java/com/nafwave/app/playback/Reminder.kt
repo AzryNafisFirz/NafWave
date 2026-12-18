@@ -87,5 +87,6 @@ class ReminderReceiver : BroadcastReceiver() {
 class ReminderBootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         if (Reminder.enabled(c)) Reminder.schedule(c)
+        if (MorningMusic.enabled(c)) MorningMusic.schedule(c)
     }
 }

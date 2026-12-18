@@ -30,6 +30,11 @@ object Settings {
 
     fun updateVideoQuality(value: Int) { videoQuality = value }
 
+    /** Tahap 3: video lagu ikut tampil di pemutar mini (bila kualitas video sedang dipilih). */
+    var miniVideo by mutableStateOf(false)
+        private set
+    fun updateMiniVideo(value: Boolean) { miniVideo = value; prefs?.edit()?.putBoolean("miniVideo", value)?.apply() }
+
     /** Sorot lirik kata demi kata (bila mati, seluruh baris aktif menyala sekaligus). */
     var wordLyrics by mutableStateOf(true)
         private set
@@ -54,6 +59,25 @@ object Settings {
         private set
     /** Streaming memakai bitrate tertinggi hanya bila setelan audio tinggi menyala dan mode hemat mati. */
     val streamHigh: Boolean get() = highQuality && !saver
+
+    /** 0 Hemat, 1 Seimbang, 2 Jernih, 3 Hi-Fi (tertinggi yang tersedia). */
+    var streamLevel by mutableIntStateOf(3)
+        private set
+    /** Batas kbps streaming; 0 = tertinggi. Mode hemat tidak pernah melewati 130. */
+    val streamLimit: Int get() {
+        val cap = when (streamLevel) { 0 -> 64; 1 -> 130; 2 -> 160; else -> 0 }
+        return if (saver) (if (cap in 1..130) cap else 130) else cap
+    }
+    fun updateStreamLevel(value: Int) {
+        streamLevel = value.coerceIn(0, 3)
+        updateHighQuality(streamLevel >= 2)
+        prefs?.edit()?.putInt("streamLevel", streamLevel)?.apply()
+    }
+
+    /** Gambar kecil saja (tanpa mengaktifkan seluruh mode hemat). */
+    var lowImages by mutableStateOf(false)
+        private set
+    fun updateLowImages(value: Boolean) { lowImages = value; prefs?.edit()?.putBoolean("lowImages", value)?.apply() }
 
     fun updateSaver(value: Boolean) { saver = value; prefs?.edit()?.putBoolean("saver", value)?.apply() }
     fun updateDownloadQuality(kbps: Int) { downloadKbps = kbps; prefs?.edit()?.putInt("dlKbps", kbps)?.apply() }
@@ -170,7 +194,9 @@ object Settings {
         wordLyrics = p.getBoolean("wordLyrics", true)
         wifiStream = p.getBoolean("wifiStream", false)
         highQuality = p.getBoolean("highQuality", true)
+        streamLevel = p.getInt("streamLevel", if (highQuality) 3 else 1)
         saver = p.getBoolean("saver", false)
+        lowImages = p.getBoolean("lowImages", false)
         downloadKbps = p.getInt("dlKbps", 0)
         askDownloadQuality = p.getBoolean("dlAsk", true)
         eqEnabled = p.getBoolean("eq", false)
@@ -181,6 +207,7 @@ object Settings {
         lyricSize = p.getInt("lyricSize", 30)
         lyricLeft = p.getBoolean("lyricLeft", false)
         lyricOffset = p.getInt("lyricOffset", 0)
+        miniVideo = p.getBoolean("miniVideo", false)
     }
 
     fun updateRefreshRate(value: Int) {

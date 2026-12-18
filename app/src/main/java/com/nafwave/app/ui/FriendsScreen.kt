@@ -161,9 +161,6 @@ fun ChatScreen(friend: Person, onClose: () -> Unit) {
     val task = remember { Task(scope) }
     var messages by remember { mutableStateOf<List<Message>>(emptyList()) }
     var loadFailed by remember { mutableStateOf(false) }
-    var text by remember { mutableStateOf("") }
-    val state = rememberLazyListState()
-
     val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
     LaunchedEffect(friend.id) {
         // Polling hanya saat aplikasi tampil (STARTED), jadi tidak menguras baterai dan data di latar belakang.
@@ -181,37 +178,17 @@ fun ChatScreen(friend: Person, onClose: () -> Unit) {
             }
         }
     }
-    LaunchedEffect(messages.lastOrNull()?.id) {
-        if (messages.isNotEmpty()) state.scrollToItem(messages.lastIndex)
-    }
 
     Column(
-        Modifier.fillMaxSize().livingEdges().driftingDots().pointerInput(Unit) { detectTapGestures {} }
+        Modifier.fillMaxSize().livingEdges().pointerInput(Unit) { detectTapGestures {} }
             .statusBarsPadding().navigationBarsPadding().imePadding()
     ) {
         GlassTopBar(friend.name, onClose)
-        if (loadFailed) Text("Gagal memuat pesan. Mencoba lagi...", color = Muted, fontSize = 13.sp,
-            modifier = Modifier.padding(horizontal = 16.dp))
-        LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp), state = state, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(messages, key = { it.id }) { m ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start) {
-                    Bubble(m.body, m.mine)
-                }
-            }
-        }
-        task.message?.let { Text(it, color = Green, modifier = Modifier.padding(horizontal = 16.dp)) }
-        GlassField(
-            text, { text = it.take(1000) }, "Tulis pesan", Modifier.padding(8.dp), singleLine = false, maxLines = 3,
-            trailing = {
-                NafButton("Kirim", Modifier.padding(end = 6.dp), enabled = !task.busy && text.isNotBlank()) {
-                    val body = text.trim()
-                    task.run {
-                        Social.send(friend.id, body)
-                        text = ""
-                        messages = Social.messages(friend.id)
-                    }
-                }
-            }
+        ChatThread(
+            Modifier.weight(1f), messages.sortedBy { it.id }.map { ChatItem(it.id, it.mine, null, it.body, it.at) },
+            loadFailed, task.message, task.busy, 1000,
+            onSend = { body, done -> task.run { Social.send(friend.id, body); done(); messages = Social.messages(friend.id) } },
+            onDelete = { id -> task.run { Social.deleteMessage(id, false); messages = messages.filterNot { it.id == id } } }
         )
     }
 }
@@ -275,7 +252,7 @@ internal fun RecapSection() {
     error?.let { Text(it, color = Green) }
     val r = recap
     if (r == null) {
-        if (error == null) Text("Memuat...", color = Muted)
+        if (error == null) NafSkeletonRows(3)
     } else if (r.plays == 0) {
         NafHint("Belum ada lagu yang didengar di periode ini.")
     } else {

@@ -82,7 +82,7 @@ object Updater {
             .header("Accept", "application/vnd.github+json").build()
         http.newCall(req).execute().use { r ->
             if (r.code == 404) return@withContext null
-            if (!r.isSuccessful) error("GitHub membalas ${r.code}")
+            if (!r.isSuccessful) error("Server pembaruan membalas ${r.code}")
             val j = JSONObject(r.body!!.string())
             val tag = j.getString("tag_name").removePrefix("v")
             val assets = j.getJSONArray("assets")
@@ -93,6 +93,21 @@ object Updater {
             }
             if (url == null || !newer(tag, BuildConfig.VERSION_NAME)) null
             else Info(tag, url, size, j.optString("body"))
+        }
+    }
+
+    data class Release(val version: String, val date: String, val notes: String)
+
+    /** Daftar rilis sebelumnya (terbaru dulu) dari GitHub, untuk layar Riwayat pembaruan. */
+    suspend fun history(): List<Release> = withContext(Dispatchers.IO) {
+        val req = Request.Builder().url("https://api.github.com/repos/$REPO/releases?per_page=30")
+            .header("Accept", "application/vnd.github+json").build()
+        http.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) error("Server pembaruan membalas ${r.code}")
+            val arr = org.json.JSONArray(r.body!!.string())
+            (0 until arr.length()).map { arr.getJSONObject(it) }.filter { !it.optBoolean("draft") }.map {
+                Release(it.getString("tag_name").removePrefix("v"), it.optString("published_at").take(10), it.optString("body"))
+            }
         }
     }
 
@@ -185,6 +200,30 @@ object Updater {
 
     fun isMetered(c: Context) = (c.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).isActiveNetworkMetered
     fun markNotified(c: Context, v: String) = prefs(c).edit().putString("notified", v).apply()
+    fun wasPrompted(c: Context, v: String) = prefs(c).getString("prompted", null) == v
+    fun markPrompted(c: Context, v: String) = prefs(c).edit().putString("prompted", v).apply()
+
+    /** Buka pengaturan notifikasi Android untuk saluran pembaruan NafWave. */
+    fun openNotificationSettings(c: Context) {
+        ensureChannel(c)
+        val i = Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, c.packageName)
+            .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, CHANNEL)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { c.startActivity(i) }.onFailure {
+            runCatching {
+                c.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, c.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+    }
+
+    /** Catatan rilis GitHub (markdown) dibersihkan jadi teks biasa dengan butir "•". */
+    fun cleanNotes(md: String): String = md.lines().map { l ->
+        l.trim().replace(Regex("^#{1,6}\\s*"), "").replace(Regex("^[*-]\\s+"), "• ")
+            .replace("**", "").replace("`", "").replace(Regex("\\[([^\\]]+)]\\([^)]*\\)"), "$1")
+    }.joinToString("\n").replace(Regex("\n{3,}"), "\n\n").trim()
+
     fun wasNotified(c: Context, v: String) = prefs(c).getString("notified", null) == v
 }
 
