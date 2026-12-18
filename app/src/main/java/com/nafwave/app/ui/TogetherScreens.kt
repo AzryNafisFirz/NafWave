@@ -1,5 +1,6 @@
 package com.nafwave.app.ui
 
+import com.nafwave.app.playback.PublicGroup
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -38,6 +39,8 @@ import com.nafwave.app.playback.GroupMsg
 import com.nafwave.app.playback.Person
 import com.nafwave.app.playback.PlayerState
 import com.nafwave.app.playback.Room
+import com.nafwave.app.playback.RoomSuggestion
+import com.nafwave.app.playback.YouTube
 import com.nafwave.app.playback.Social
 import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
@@ -63,13 +66,11 @@ private fun TopBar(title: String, onBack: () -> Unit, trailing: @Composable RowS
  * dan data; gagal jaringan memperlambat polling jadi 6 detik.
  */
 @Composable
-internal fun ChatPanel(modifier: Modifier, load: suspend (Long) -> List<GroupMsg>, send: suspend (String) -> Unit) {
+internal fun ChatPanel(modifier: Modifier, load: suspend (Long) -> List<GroupMsg>, send: suspend (String) -> Unit, delete: (suspend (Long) -> Unit)? = null) {
     val scope = rememberCoroutineScope()
     val task = remember { Task(scope) }
     var msgs by remember { mutableStateOf<List<GroupMsg>>(emptyList()) }
     var failed by remember { mutableStateOf(false) }
-    var text by remember { mutableStateOf("") }
-    val state = rememberLazyListState()
     val owner = LocalLifecycleOwner.current
     val latestLoad by rememberUpdatedState(load)
     LaunchedEffect(Unit) {
@@ -88,34 +89,12 @@ internal fun ChatPanel(modifier: Modifier, load: suspend (Long) -> List<GroupMsg
             }
         }
     }
-    LaunchedEffect(msgs.lastOrNull()?.id) { if (msgs.isNotEmpty()) state.scrollToItem(msgs.lastIndex) }
 
-    Column(modifier) {
-        if (failed) Text("Gagal memuat pesan. Mencoba lagi...", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
-        LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp), state = state, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(msgs, key = { it.id }) { m ->
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = if (m.mine) Alignment.End else Alignment.Start) {
-                    if (!m.mine) Text(m.sender, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
-                    Bubble(m.body, m.mine)
-                }
-            }
-        }
-        task.message?.let { Text(it, color = Green, modifier = Modifier.padding(horizontal = 16.dp)) }
-        GlassField(
-            text, { text = it.take(500) }, "Tulis pesan", Modifier.padding(8.dp), singleLine = false, maxLines = 3,
-            trailing = {
-                IconButton(enabled = !task.busy && text.isNotBlank(), onClick = {
-                    val body = text.trim()
-                    task.run {
-                        send(body)
-                        text = ""
-                        val fresh = load(msgs.lastOrNull()?.id ?: 0L)
-                        if (fresh.isNotEmpty()) msgs = (msgs + fresh).distinctBy { it.id }
-                    }
-                }) { Icon(NafIcons.Send, "Kirim", tint = Lime) }
-            }
-        )
-    }
+    ChatThread(
+        modifier, msgs.map { ChatItem(it.id, it.mine, it.sender, it.body, it.at) }, failed, task.message, task.busy, 500,
+        onSend = { body, done -> task.run { send(body); done() } },
+        onDelete = delete?.let { d -> { id: Long -> task.run { d(id); msgs = msgs.filterNot { it.id == id } } } }
+    )
 }
 
 // ---------------------------------------------------------------- Dengar bersama
@@ -130,8 +109,17 @@ fun TogetherScreen(player: PlayerState, onClose: () -> Unit) {
     var entry by rememberSaveable { mutableStateOf("") }
     var room by remember { mutableStateOf<Room?>(null) }
     var gone by remember { mutableStateOf(false) }
+    var auto by rememberSaveable { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<List<RoomSuggestion>>(emptyList()) }
+    var suggestOpen by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<String?>(null) }
+    var autoJoin by rememberSaveable { mutableStateOf(true) }
+    var joinStatus by rememberSaveable { mutableStateOf("approved") }
+    var joinPending by remember { mutableStateOf<List<Pair<Long, String>>>(emptyList()) }
 
     fun leave() {
+        auto = false; pending = emptyList(); suggestOpen = false; note = null
+        autoJoin = true; joinStatus = "approved"; joinPending = emptyList()
         val c = code
         // Fire-and-forget: tetap jalan walau layar sudah ditutup.
         if (c != null && host) CoroutineScope(Dispatchers.IO).launch { runCatching { Social.roomClose(c) } }
@@ -167,10 +155,35 @@ fun TogetherScreen(player: PlayerState, onClose: () -> Unit) {
         }
     }
 
-    // Tamu: ikuti host. Posisi target = posisi host + umur data + setengah RTT; seek hanya bila meleset > 2 detik.
+    // Host: masukkan saran yang sudah disetujui ke antrean dan perbarui daftar saran yang menunggu.
     LaunchedEffect(code, host) {
         val c = code ?: return@LaunchedEffect
-        if (host) return@LaunchedEffect
+        if (!host) return@LaunchedEffect
+        while (true) {
+            runCatching { Social.roomTakeApproved(c) }.getOrNull()?.forEach { sg ->
+                player.addToQueue(sg.toMediaItem())
+            }
+            runCatching { Social.roomSuggestionsPending(c) }.getOrNull()?.let { pending = it }
+            runCatching { Social.roomJoinPending(c) }.getOrNull()?.let { joinPending = it }
+            delay(3000)
+        }
+    }
+
+    // Tamu: tunggu keputusan host bila persetujuan otomatis mati.
+    LaunchedEffect(code, host, joinStatus) {
+        val c = code ?: return@LaunchedEffect
+        if (host || joinStatus != "pending") return@LaunchedEffect
+        while (true) {
+            val st = runCatching { Social.roomJoinStatus(c) }.getOrNull()
+            if (st == "approved" || st == "rejected") { joinStatus = st; break }
+            delay(2000)
+        }
+    }
+
+    // Tamu: ikuti host. Posisi target = posisi host + umur data + setengah RTT; seek hanya bila meleset > 2 detik.
+    LaunchedEffect(code, host, joinStatus) {
+        val c = code ?: return@LaunchedEffect
+        if (host || joinStatus != "approved") return@LaunchedEffect
         while (true) {
             val t0 = SystemClock.elapsedRealtime()
             val result = runCatching { Social.roomState(c) }
@@ -213,8 +226,9 @@ fun TogetherScreen(player: PlayerState, onClose: () -> Unit) {
                 GlassField(entry, { entry = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(6) }, "Kode ruang (6 karakter)")
                 GlassButton("Gabung", Modifier.fillMaxWidth().height(52.dp), enabled = !task.busy && entry.length == 6, accent = Blue) {
                     task.run {
-                        if (Social.roomState(entry) == null) throw IllegalStateException("Ruang tidak ditemukan atau sudah ditutup")
-                        code = entry; host = false
+                        val st = Social.roomJoin(entry)
+                        if (st == "rejected") throw IllegalStateException("Host menolak permintaan masuk kamu ke ruang ini")
+                        joinStatus = st; code = entry; host = false
                     }
                 }
                 task.message?.let { Text(it, color = Green) }
@@ -230,6 +244,8 @@ fun TogetherScreen(player: PlayerState, onClose: () -> Unit) {
                 val r = room
                 Text(
                     when {
+                        !host && joinStatus == "pending" -> "Permintaan masuk terkirim. Menunggu host menyetujui…"
+                        !host && joinStatus == "rejected" -> "Host menolak permintaan masuk kamu."
                         host -> "Kamu host. Lagu YouTube yang kamu putar ikut terdengar oleh semua yang bergabung."
                         gone -> "Host menutup ruang ini."
                         r?.title != null -> "Mendengarkan ${r.title} — ${r.artist.orEmpty()} (host: ${r.host})"
@@ -238,7 +254,68 @@ fun TogetherScreen(player: PlayerState, onClose: () -> Unit) {
                     color = Snow, fontSize = 13.sp
                 )
             }
-            ChatPanel(Modifier.weight(1f).padding(top = 8.dp), { Social.roomChat(c, it) }, { Social.roomSend(c, it) })
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (host) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Setujui otomatis permintaan bergabung", color = Snow, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text("Mati: orang baru menunggu Terima darimu. Yang kamu tolak diblokir dari ruang ini.", color = Muted, fontSize = 12.sp)
+                        }
+                        GlassSwitch(autoJoin) { on ->
+                            autoJoin = on
+                            scope.launch { runCatching { Social.roomSetAutoJoin(c, on) }.onFailure { autoJoin = !on; note = "Gagal mengubah. Cek internet." } }
+                        }
+                    }
+                    joinPending.forEach { (id, name) ->
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x14FFFFFF)).padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("$name ingin bergabung", color = Snow, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            NafMini("Terima") {
+                                joinPending = joinPending.filter { it.first != id }
+                                scope.launch { runCatching { Social.roomJoinDecide(id, true) } }
+                            }
+                            NafMini("Tolak", accent = Coral) {
+                                joinPending = joinPending.filter { it.first != id }
+                                scope.launch { runCatching { Social.roomJoinDecide(id, false) } }
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Setujui otomatis saran lagu", color = Snow, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text("Saran dari pendengar langsung masuk antrean tanpa menunggu kamu.", color = Muted, fontSize = 12.sp)
+                        }
+                        GlassSwitch(auto) { on ->
+                            auto = on
+                            scope.launch { runCatching { Social.roomSetAuto(c, on) }.onFailure { auto = !on; note = "Gagal mengubah. Cek internet." } }
+                        }
+                    }
+                    pending.forEach { sg ->
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x14FFFFFF)).padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(sg.title ?: "Lagu", color = Snow, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp)
+                                Text("${sg.artist.orEmpty()} · disarankan ${sg.from}", color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)
+                            }
+                            NafMini("Terima") {
+                                pending = pending.filter { it.id != sg.id }
+                                scope.launch { runCatching { Social.roomDecide(sg.id, true) } }
+                            }
+                            NafMini("Tolak", accent = Coral) {
+                                pending = pending.filter { it.id != sg.id }
+                                scope.launch { runCatching { Social.roomDecide(sg.id, false) } }
+                            }
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (host || joinStatus == "approved") NafMini("Sarankan lagu") { suggestOpen = true }
+                    note?.let { Text(it, color = Green, fontSize = 12.sp, modifier = Modifier.weight(1f)) }
+                }
+            }
+            if (suggestOpen) SuggestDialog(c, onDismiss = { suggestOpen = false }) { note = it; suggestOpen = false }
+            if (host || joinStatus == "approved") ChatPanel(Modifier.weight(1f).padding(top = 8.dp), { Social.roomChat(c, it) }, { Social.roomSend(c, it) })
+            else Spacer(Modifier.weight(1f))
         }
     }
 }
@@ -265,6 +342,7 @@ fun GroupsScreen(onClose: () -> Unit) {
     val task = remember { Task(scope) }
     var groups by remember { mutableStateOf<List<Group>?>(null) }
     var creating by remember { mutableStateOf(false) }
+    var explore by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(refresh) { task.run { groups = Social.groups() } }
     BackHandler { if (openId != null) { openId = null; refresh++ } else onClose() }
 
@@ -276,10 +354,15 @@ fun GroupsScreen(onClose: () -> Unit) {
     Column(screenModifier) {
         TopBar("Grup", onClose) { NafMini("Buat grup") { creating = true } }
         task.message?.let { Text(it, color = Green, modifier = Modifier.padding(horizontal = 16.dp)) }
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("Grup saya", on = !explore) { explore = false; refresh++ }
+            Chip("Jelajahi publik", on = explore) { explore = true }
+        }
         val list = groups
         when {
+            explore -> ExploreGroups { openId = it.id; openName = it.name; openMine = false; explore = false; refresh++ }
             list == null -> Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { LoadingDots() }
-            list.isEmpty() -> Text("Belum ada grup. Buat grup dan ajak temanmu.", color = Muted, modifier = Modifier.padding(20.dp))
+            list.isEmpty() -> NafEmptyState("Belum ada grup. Buat grup dan ajak temanmu.", icon = NafIcons.People)
             else -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(list, key = { it.id }) { g ->
                     Row(
@@ -289,7 +372,10 @@ fun GroupsScreen(onClose: () -> Unit) {
                     ) {
                         Avatar(g.name, 44.dp)
                         Spacer(Modifier.width(12.dp))
-                        Text(g.name, Modifier.weight(1f), color = Snow, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Column(Modifier.weight(1f)) {
+                            Text(g.name, color = Snow, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(if (g.isPublic) "🌐 Publik" else "🔒 Pribadi", color = Muted, fontSize = 12.sp)
+                        }
                         Text("${g.count} anggota", color = Muted, fontSize = 13.sp)
                     }
                 }
@@ -300,12 +386,53 @@ fun GroupsScreen(onClose: () -> Unit) {
 }
 
 @Composable
+private fun ExploreGroups(onOpen: (PublicGroup) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val task = remember { Task(scope) }
+    var q by remember { mutableStateOf("") }
+    var found by remember { mutableStateOf<List<PublicGroup>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(q) {
+        delay(350)
+        try { found = Social.publicGroups(q.trim()); failed = false }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { failed = true }
+    }
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        GlassField(q, { q = it.take(40) }, "Cari grup publik")
+        if (failed) Text("Gagal memuat. Cek internet atau masuk dulu.", color = Muted)
+        task.message?.let { Text(it, color = Green) }
+        val list = found
+        if (list == null && !failed) LoadingDots()
+        else if (list?.isEmpty() == true) NafEmptyState("Belum ada grup publik. Buat yang pertama.", icon = NafIcons.Forum)
+        LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(list.orEmpty(), key = { it.id }) { g ->
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0x14FFFFFF)).padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(g.name, 44.dp)
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(g.name, color = Snow, fontWeight = FontWeight.Bold, maxLines = 1)
+                        if (g.desc.isNotBlank()) Text(g.desc, color = Muted, fontSize = 12.sp, maxLines = 2)
+                        Text("${g.members} anggota", color = Muted, fontSize = 12.sp)
+                    }
+                    Chip(if (g.joined) "Buka" else "Gabung", on = !g.joined) {
+                        task.run { if (!g.joined) Social.joinGroup(g.id); onOpen(g) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun CreateGroupDialog(onDismiss: () -> Unit, onCreated: () -> Unit) {
     val scope = rememberCoroutineScope()
     val task = remember { Task(scope) }
     var name by remember { mutableStateOf("") }
     var friends by remember { mutableStateOf<List<Person>?>(null) }
     var picked by remember { mutableStateOf(emptySet<String>()) }
+    var public by remember { mutableStateOf(false) }
+    var desc by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { task.run { friends = Social.friendships().filter { it.accepted }.map { it.person } } }
     NafAlert(
         onDismiss = onDismiss,
@@ -313,6 +440,12 @@ private fun CreateGroupDialog(onDismiss: () -> Unit, onCreated: () -> Unit) {
         text = {
             Column {
                 GlassField(name, { name = it.take(40) }, "Nama grup", lite = true)
+                Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip("🔒 Pribadi", on = !public) { public = false }
+                    Chip("🌐 Publik", on = public) { public = true }
+                }
+                Text(if (public) "Siapa saja bisa menemukan dan bergabung." else "Hanya teman yang kamu tambahkan.", color = Muted, fontSize = 12.sp)
+                if (public) GlassField(desc, { desc = it.take(160) }, "Deskripsi singkat", lite = true)
                 Text("Pilih teman", color = Muted, modifier = Modifier.padding(top = 12.dp))
                 val list = friends
                 when {
@@ -333,7 +466,7 @@ private fun CreateGroupDialog(onDismiss: () -> Unit, onCreated: () -> Unit) {
         },
         confirm = {
             NafMini("Buat", enabled = !task.busy && name.isNotBlank()) {
-                task.run { Social.createGroup(name.trim(), picked); onCreated() }
+                task.run { Social.createGroup(name.trim(), picked, public, desc.trim()); onCreated() }
             }
         },
         dismiss = { NafMini("Batal", accent = Muted) { onDismiss() } }
@@ -345,7 +478,7 @@ private fun GroupChat(group: Group, onBack: () -> Unit) {
     var showMembers by remember { mutableStateOf(false) }
     Column(screenModifier) {
         TopBar(group.name, onBack) { NafMini("Anggota") { showMembers = true } }
-        ChatPanel(Modifier.weight(1f), { Social.groupMessages(group.id, it) }, { Social.sendGroup(group.id, it) })
+        ChatPanel(Modifier.weight(1f), { Social.groupMessages(group.id, it) }, { Social.sendGroup(group.id, it) }, { Social.deleteMessage(it, true) })
     }
     if (showMembers) MembersDialog(group, onDismiss = { showMembers = false }, onLeft = onBack)
 }
@@ -387,5 +520,51 @@ private fun MembersDialog(group: Group, onDismiss: () -> Unit, onLeft: () -> Uni
         dismiss = {
             NafMini("Keluar grup", enabled = !task.busy) { task.run { Social.leaveGroup(group.id); onLeft() } }
         }
+    )
+}
+
+private fun RoomSuggestion.toMediaItem(): MediaItem = MediaItem.Builder().setMediaId(songId).setUri(songId).setMediaMetadata(
+    MediaMetadata.Builder().setTitle(title).setArtist(artist).setArtworkUri(art?.let(Uri::parse)).build()
+).build()
+
+/** Cari lagu YouTube lalu sarankan ke ruang. Host menerima/menolak, atau langsung masuk bila persetujuan otomatis menyala. */
+@Composable
+private fun SuggestDialog(code: String, onDismiss: () -> Unit, onSent: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val task = remember { Task(scope) }
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<MediaItem>?>(null) }
+    NafAlert(
+        onDismiss = onDismiss,
+        title = "Sarankan lagu",
+        text = {
+            Column {
+                GlassField(query, { query = it.take(80) }, "Cari judul atau artis", lite = true)
+                NafMini("Cari", enabled = !task.busy && query.isNotBlank()) {
+                    task.run { results = YouTube.search(query.trim()).take(8) }
+                }
+                task.message?.let { Text(it, color = Green, fontSize = 12.sp) }
+                val list = results
+                when {
+                    task.busy && list == null -> LoadingDots()
+                    list != null && list.isEmpty() -> Text("Tidak ada hasil.", color = Muted)
+                    list != null -> LazyColumn(Modifier.heightIn(max = 260.dp).padding(top = 8.dp)) {
+                        items(list, key = { it.mediaId }) { item ->
+                            Column(Modifier.fillMaxWidth().bounceClick {
+                                task.run {
+                                    val st = Social.roomSuggest(code, item)
+                                    onSent(if (st == "approved") "Lagu masuk antrean host." else "Saran terkirim, menunggu host.")
+                                }
+                            }.padding(vertical = 8.dp)) {
+                                Text(item.mediaMetadata.title?.toString().orEmpty(), color = Snow, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp)
+                                Text(item.mediaMetadata.artist?.toString().orEmpty(), color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirm = {},
+        dismiss = { NafMini("Tutup", accent = Muted) { onDismiss() } }
     )
 }

@@ -1,5 +1,6 @@
 package com.nafwave.app.ui
 
+import androidx.compose.foundation.clickable
 import android.content.Context
 import android.os.PowerManager
 import androidx.compose.animation.AnimatedContent
@@ -41,13 +42,18 @@ private val categories = listOf(
     SCat("ui", "Antarmuka & tampilan", "Mode, layar, bahasa, widget, multi-jendela", NafIcons.Palette, Coral, Violet, listOf(
         SItem("mode", "Mode performa", "Default atau hemat", NafIcons.Bolt, Green, Blue),
         SItem("display", "Tampilan", "Tema, font, tampilan pemutar", NafIcons.Palette, Coral, Violet),
+        SItem("perf", "Performa & tes ponsel", "Tes HP, gambar kecil, blur lirik", NafIcons.Bolt, Amber, Green),
         SItem("refresh", "Refresh rate dan FPS", "60 sampai 240 Hz, meter FPS", NafIcons.Speed, Amber, Coral),
         SItem("language", "Bahasa & negara", "Inggris atau Indonesia", NafIcons.AutoAwesome, Sky, Green),
         SItem("content", "Konten", "Bahasa dan negara konten", NafIcons.AutoAwesome, Sky, Violet),
+        SItem("proxy", "Proxy", "HTTP atau SOCKS untuk semua koneksi", NafIcons.Lock, Blue, Sky),
         SItem("feed", "Feed beranda", "Pilih rak yang tampil di Beranda", NafIcons.Star, Amber, Coral),
         SItem("explore", "Jelajah", "Kategori dan pencarian terakhir", NafIcons.Speed, Green, Sky),
         SItem("window", "Floating & layar terbelah", "Tampilan menyesuaikan jendela", NafIcons.OpenInFull, Violet, Blue),
-        SItem("widget", "Widget & pintasan", "Cari, Koleksi, Crash logs", NafIcons.Add, Green, Sky)
+        SItem("lockscreen", "Layar kunci pemutar", "Jam besar, kartu lagu, lirik berjalan", NafIcons.Lock, Violet, Sky),
+        SItem("island", "Dynamic Island", "Kapsul pemutar: warna, kartu, letak, sentuhan", NafIcons.PlayCircle, Coral, Violet),
+        SItem("widget", "Widget & pintasan", "Cari, Koleksi, Crash logs", NafIcons.Add, Green, Sky),
+        SItem("nav", "Navigasi & gestur", "Halaman awal, geser, kepadatan, lanskap", NafIcons.OpenInFull, Blue, Violet)
     )),
     SCat("play", "Pemutaran & audio", "Audio, equalizer, lirik, unduhan", NafIcons.PlayCircle, Green, Blue, listOf(
         SItem("playback", "Pemutar dan audio", "Kualitas, Wi-Fi, autoplay", NafIcons.PlayCircle, Green, Blue),
@@ -55,13 +61,18 @@ private val categories = listOf(
         SItem("sleep", "Timer tidur", "Berhenti otomatis", NafIcons.Bedtime, Violet, Blue),
         SItem("lyrics", "Lirik", "Pengambilan dan penerjemahan lirik", NafIcons.Mic, Green, Sky),
         SItem("download", "Unduhan", "Resolusi audio unduhan", NafIcons.Download, Violet, Coral),
+        SItem("playback2", "Pemutaran lanjutan", "Kecepatan, nada, fade, DAC USB, Bluetooth", NafIcons.Speed, Green, Sky),
+        SItem("lyrics2", "Tampilan lirik", "Perataan, jeda, samar, blur", NafIcons.Mic, Sky, Violet),
         SItem("transition", "Transisi & antrean", "Lewati hening, autoplay, fokus audio", NafIcons.Refresh, Sky, Blue)
     )),
     SCat("data", "Privasi, data & penyimpanan", "Riwayat, cache, cadangan, akun", NafIcons.Lock, Violet, Blue, listOf(
         SItem("privacy", "Privasi", "Riwayat dan data yang dikirim", NafIcons.Lock, Violet, Blue),
+        SItem("blocklist", "Daftar blokir", "Lagu dan artis yang diblokir", NafIcons.Lock, Coral, Violet),
         SItem("history", "Riwayat", "Catat riwayat dengar", NafIcons.History, Amber, Coral),
         SItem("screenshot", "Batas tangkapan layar", "Blokir foto dan rekam layar", NafIcons.Lock, Coral, Violet),
         SItem("storage", "Penyimpanan", "Unduhan dan cache", NafIcons.Storage, Sky, Green),
+        SItem("cache", "Cache lagu & gambar", "Batas ukuran, lihat lagu tersimpan", NafIcons.Storage, Sky, Blue),
+        SItem("libvis", "Item koleksi tersembunyi", "Sembunyikan bagian dan playlist", NafIcons.Lock, Violet, Coral),
         SItem("backup", "Cadangkan dan impor", "Cadangkan koleksi atau impor", NafIcons.History, Amber, Coral),
         SItem("account", "Akun", "Profil dan masuk", NafIcons.Person, Green, Blue)
     )),
@@ -84,45 +95,97 @@ private val categories = listOf(
 
 @Composable
 fun SettingsScreen() {
-    var cat by rememberSaveable { mutableStateOf<String?>(null) }
     var page by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
-    androidx.activity.compose.BackHandler(page != null || cat != null) { if (page != null) page = null else cat = null }
-    val allItems = categories.flatMap { c -> c.items.map { c to it } }
-    val open: (SCat, SItem) -> Unit = { c, i -> cat = c.id; page = i.id; query = "" }
+    var filter by rememberSaveable { mutableStateOf<String?>(null) }
+    androidx.activity.compose.BackHandler(page != null) { page = null }
+    val item = categories.flatMap { it.items }.firstOrNull { it.id == page }
+    val listScroll = rememberScrollState()
+    val pageScroll = key(page) { rememberScrollState() }
 
     Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 220.dp),
+        Modifier.verticalScroll(if (item == null) listScroll else pageScroll).padding(start = 20.dp, end = 20.dp, bottom = 220.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        val current = categories.firstOrNull { it.id == cat }
-        val item = current?.items?.firstOrNull { it.id == page }
-        when {
-            item != null -> {
-                GlassTopBar(item.title, { page = null })
-                SettingsPage(item.id)
+        if (item != null) {
+            Text("← Pengaturan", color = Lime, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.bounceClick { page = null }.padding(top = 16.dp, bottom = 4.dp))
+            Text(item.title, color = Snow, fontSize = 30.sp, lineHeight = 35.sp, fontWeight = FontWeight.Black)
+            Text(item.sub, color = Muted, fontSize = 13.sp)
+            SettingsPage(item.id)
+        } else {
+        Text("Pengaturan", color = Snow, fontSize = 36.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 20.dp))
+        val name = com.nafwave.app.playback.Taste.name.ifBlank { "Pengguna" }
+        Row(
+            Modifier.fillMaxWidth().bounceClick { page = "account" }.clip(RoundedCornerShape(22.dp))
+                .background(Color.White.copy(.08f)).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(52.dp).clip(CircleShape).background(Lime), Alignment.Center) {
+                Text(name.take(1).uppercase(), color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Black)
             }
-            current != null -> {
-                GlassTopBar(current.title, { cat = null })
-                current.items.forEachIndexed { n, it ->
-                    Box(Modifier.stagger(n)) { NafListRow(it.title, it.sub, it.a, it.icon, onClick = { page = it.id }) { Icon(NafIcons.ChevronRight, null, tint = Muted) } }
-                }
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text(name, color = Snow, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(if (com.nafwave.app.playback.Social.userId != null) "Akun tersambung" else "Ketuk untuk masuk", color = Muted, fontSize = 13.sp)
             }
-            else -> {
-                GlassField(query, { query = it.take(40) }, "Cari pengaturan")
-                if (query.isBlank()) {
-                    Box(Modifier.stagger(0)) { ModeHero() }
-                    categories.forEachIndexed { n, c ->
-                        Box(Modifier.stagger(n + 1)) {
-                            NafListRow(c.title, c.sub + " · ${c.items.size} menu", c.a, c.icon, onClick = { cat = c.id }) { Icon(NafIcons.ChevronRight, null, tint = Muted) }
+            Icon(NafIcons.ChevronRight, null, tint = Muted)
+        }
+        GlassField(query, { query = it.take(40) }, "Cari pengaturan")
+        if (query.isBlank()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("Semua", on = filter == null) { filter = null }
+            categories.forEach { c -> Chip(c.title, on = filter == c.id) { filter = c.id } }
+        }
+        val q = query.trim()
+        val sections = categories.filter { q.isNotEmpty() || filter == null || it.id == filter }.map { c ->
+            c to c.items.filter { q.isEmpty() || (it.title + " " + it.sub + " " + c.title).contains(q, ignoreCase = true) }
+        }.filter { it.second.isNotEmpty() }
+        // Pencarian dalam: tiap pengaturan di dalam halaman, bukan hanya judul halaman.
+        val allItems = categories.flatMap { it.items }
+        val hits = if (q.isEmpty()) emptyList() else settingsIndex.filter {
+            (it.label + " " + it.words).contains(q, ignoreCase = true) && allItems.any { r -> r.id == it.page }
+        }.filterNot { h -> sections.any { s -> s.second.any { it.id == h.page && it.title.equals(h.label, true) } } }
+        if (sections.isEmpty() && hits.isEmpty()) Text("Tidak ada pengaturan yang cocok.", color = Muted)
+        if (hits.isNotEmpty()) {
+            Text("Di dalam halaman", color = Lime, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, top = 10.dp))
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White.copy(.07f))) {
+                hits.forEachIndexed { n, h ->
+                    val host = allItems.first { it.id == h.page }
+                    if (n > 0) Box(Modifier.padding(start = 54.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(.08f)))
+                    Row(
+                        Modifier.fillMaxWidth().clickable { page = h.page; query = "" }.padding(horizontal = 16.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(host.icon, null, Modifier.size(22.dp), tint = Snow)
+                        Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
+                            Text(h.label, color = Snow, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text(host.title, color = Muted, fontSize = 12.sp)
                         }
+                        Icon(NafIcons.ChevronRight, null, Modifier.size(18.dp), tint = Muted)
                     }
-                } else {
-                    val hits = allItems.filter { (c, i) -> (i.title + " " + i.sub + " " + c.title).contains(query.trim(), ignoreCase = true) }
-                    if (hits.isEmpty()) Text("Tidak ada pengaturan yang cocok.", color = Muted)
-                    hits.forEach { (c, i) -> NafListRow(i.title, c.title, i.a, i.icon, onClick = { open(c, i) }) { Icon(NafIcons.ChevronRight, null, tint = Muted) } }
                 }
             }
+        }
+        sections.forEach { (c, items) ->
+            Text(c.title, color = Lime, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, top = 10.dp))
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White.copy(.07f))) {
+                items.forEachIndexed { n, row ->
+                    if (n > 0) Box(Modifier.padding(start = 54.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(.08f)))
+                    Row(
+                        Modifier.fillMaxWidth().clickable { page = row.id; query = "" }.padding(horizontal = 16.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(row.icon, null, Modifier.size(22.dp), tint = Snow)
+                        Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
+                            Text(row.title, color = Snow, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text(row.sub, color = Muted, fontSize = 12.sp)
+                        }
+                        Icon(NafIcons.ChevronRight, null, Modifier.size(18.dp), tint = Muted)
+                    }
+                }
+            }
+        }
+        Text("NafWave ${com.nafwave.app.BuildConfig.VERSION_NAME} · dibuat oleh Nafis", color = Muted, fontSize = 12.sp,
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 18.dp))
         }
     }
 }
@@ -133,12 +196,16 @@ private fun SettingsPage(id: String) {
         when (id) {
             "mode" -> ModeHero()
             "display" -> DisplayPage()
+            "nav" -> NavSettingsPage()
+            "island" -> IslandPage()
+            "lockscreen" -> LockScreenPage()
             "refresh" -> RefreshPage()
             "playback" -> PlaybackPage()
             "eq" -> EqPage()
             "sleep" -> SettingsCard(glow = Violet) { Choices(listOf(0 to "Mati", 15 to "15 mnt", 30 to "30 mnt", 60 to "60 mnt"), Settings.sleepMinutes, Settings::sleep) }
             "lyrics" -> LyricsPage()
             "download" -> DownloadQualityCard()
+            "blocklist" -> BlocklistPage()
             "privacy" -> SettingsCard(glow = Violet) { PrivacySection() }
             "storage" -> SettingsCard(glow = Sky) { StorageSection() }
             "account" -> SettingsCard(glow = Green) { AccountSection() }
@@ -180,6 +247,19 @@ private fun RefreshPage() {
 
 @Composable
 private fun PlaybackPage() {
+    SettingsCard(glow = Green) {
+        Text("Kualitas audio streaming", color = Snow, fontWeight = FontWeight.SemiBold)
+        Choices(listOf(0 to "Hemat", 1 to "Seimbang", 2 to "Jernih", 3 to "Hi-Fi"), Settings.streamLevel, Settings::updateStreamLevel)
+        Text(
+            when (Settings.streamLevel) {
+                0 -> "Sekitar 64 kbps atau yang terdekat. Paling hemat kuota."
+                1 -> "Sekitar 128 kbps. Seimbang untuk data seluler."
+                2 -> "Sampai 160 kbps. Tinggi di Wi-Fi atau data yang lega."
+                else -> "Bitrate tertinggi yang tersedia untuk tiap lagu."
+            } + " Mode hemat tetap membatasi di 128 kbps. Berlaku untuk lagu berikutnya.",
+            color = Muted, fontSize = 13.sp
+        )
+    }
     Row(toggleRow()) {
         ToggleBody("Kualitas audio tinggi", "Mati: sekitar 128 kbps, lebih hemat kuota. Mode hemat selalu memakai 128 kbps.", Settings.highQuality, Settings::updateHighQuality)
     }
@@ -188,6 +268,12 @@ private fun PlaybackPage() {
 
 @Composable
 private fun LyricsPage() {
+    val romanCtx = LocalContext.current
+    LaunchedEffect(Unit) { com.nafwave.app.playback.LyricRoman.init(romanCtx) }
+    Row(toggleRow()) {
+        ToggleBody("Romanisasi lirik", "Lirik berhuruf non-Latin (Jepang, Korea, Mandarin, Rusia, Arab, dll) ditampilkan dalam huruf Latin di bawah barisnya. Tanpa internet. Kanji dibaca sebagai pinyin.",
+            com.nafwave.app.playback.LyricRoman.enabled, com.nafwave.app.playback.LyricRoman::updateEnabled)
+    }
     Row(toggleRow()) { ToggleBody("Lirik per kata", "Sorot kata demi kata mengikuti lagu. Mati: satu baris menyala sekaligus.", Settings.wordLyrics, Settings::updateWordLyrics) }
     Row(toggleRow()) {
         ToggleBody("Terjemahan lirik", "Terjemahan tampil kecil di bawah tiap baris. Teks lirik dikirim ke layanan terjemahan (Google) saat dipakai.",
@@ -294,20 +380,13 @@ internal fun DownloadQualityCard() {
 
 @Composable
 internal fun Title(text: String, icon: ImageVector, a: Color = Green, b: Color = Blue) {
-    Row(Modifier.padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-        NafBadge(icon, a, b, 38.dp)
-        Text(text, color = Snow, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 12.dp))
-        Box(
-            Modifier.weight(1f).padding(start = 12.dp).height(1.dp)
-                .background(Brush.horizontalGradient(listOf(a.copy(.5f), Color.Transparent)))
-        )
-    }
+    Text(text, color = Lime, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, top = 18.dp))
 }
 
 @Composable
 internal fun SettingsCard(glow: Color = Color.Black, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().nafPanel(26.dp, if (glow == Color.Black) Blue else glow, .8f).padding(18.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.White.copy(.07f)).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp), content = content
     )
 }

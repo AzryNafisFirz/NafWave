@@ -36,30 +36,51 @@ private fun SectionChip(label: String, icon: ImageVector, selected: Boolean, onC
     NafTab(label, selected, Green, icon, onClick)
 }
 
-private val sections = listOf("Favorit", "Riwayat", "Playlist", "Otomatis", "Offline")
+private val sections = listOf("Favorit", "Riwayat", "Lagu kamu", "Playlist", "Artis", "Podcast", "Otomatis", "Offline")
+
+/** Nama bagian di menu Item koleksi tersembunyi. */
+internal val librarySections get() = sections
 
 @Composable
 fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boolean, request: () -> Unit) {
-    var section by rememberSaveable { mutableStateOf(sections[0]) }
+    val ctx = LocalContext.current
+    val visible = sections.filter { ctx.getSharedPreferences("nafwave_ext", android.content.Context.MODE_PRIVATE).getBoolean("lib_show_$it", true) }
+        .ifEmpty { sections }
+    var sectionSel by rememberSaveable { mutableStateOf(sections[0]) }
+    val section = if (sectionSel in visible) sectionSel else visible.first()
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
     var ytImport by remember { mutableStateOf(false) }
+    var artistOpen by rememberSaveable { mutableStateOf<String?>(null) }
+    var sort by rememberSaveable { mutableStateOf("Terbaru") }
+    var grid by rememberSaveable { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val artists = remember(Library.favorites, Library.history, Library.playlists) {
+        (Library.favorites + Library.history + Library.playlists.values.flatten()).distinctBy { it.mediaId }
+            .filter { !it.mediaMetadata.artist.isNullOrBlank() }
+            .groupBy { it.mediaMetadata.artist.toString().removeSuffix(" - Topic") }
+            .toList().sortedByDescending { it.second.size }
+    }
+    val allSongs = remember(Library.favorites, Library.history, Library.playlists) {
+        (Library.favorites + Library.playlists.values.flatten() + Library.history).distinctBy { it.mediaId }
+    }
     val playlist = opened?.takeIf { section == "Playlist" && it in Library.playlists }
-    BackHandler(enabled = playlist != null) { opened = null }
+    BackHandler(enabled = playlist != null || artistOpen != null) { if (artistOpen != null) artistOpen = null else opened = null }
 
     Column {
         Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val icons = listOf(NafIcons.Favorite, NafIcons.History, NafIcons.QueueMusic,
-                NafIcons.AutoAwesome, NafIcons.Download)
-            sections.forEachIndexed { i, name ->
-                SectionChip(name, icons[i], name == section) { section = name; opened = null }
+            val icons = mapOf("Favorit" to NafIcons.Favorite, "Riwayat" to NafIcons.History, "Lagu kamu" to NafIcons.MusicNote,
+                "Playlist" to NafIcons.QueueMusic, "Artis" to NafIcons.Person, "Podcast" to NafIcons.Equalizer, "Otomatis" to NafIcons.AutoAwesome, "Offline" to NafIcons.Download)
+            visible.forEach { name ->
+                SectionChip(name, icons.getValue(name), name == section) { sectionSel = name; opened = null; artistOpen = null; query = "" }
             }
         }
         if (section == "Otomatis") AutoPlaylistsScreen(player)
+        else if (section == "Podcast") PodcastScreen(player)
         else LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 200.dp)) {
             when {
                 playlist != null -> {
@@ -89,13 +110,83 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
                             NafButton("Impor dari YouTube Music", accent = Green) { ytImport = true }
                         }
                     }
-                    Library.playlists.forEach { (name, list) ->
-                        item(key = name) {
-                            NafListRow(name, "${list.size} lagu", Violet, NafIcons.QueueMusic, onClick = { opened = name }) {
+                    item(key = "plcontrols") {
+                        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            GlassField(query, { query = it }, "Cari playlist", lite = true)
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("Terbaru", "Nama", "Jumlah lagu").forEach { o -> NafTab(o, sort == o) { sort = o } }
+                                NafTab(if (grid) "Daftar" else "Petak", false) { grid = !grid }
+                            }
+                        }
+                    }
+                    val shown = Library.playlists.entries.toList().let { all ->
+                        val vis = all.filter { it.key !in Library.hiddenPlaylists }
+                        val f = if (query.isBlank()) vis else vis.filter { it.key.contains(query, ignoreCase = true) }
+                        when (sort) {
+                            "Nama" -> f.sortedBy { it.key.lowercase() }
+                            "Jumlah lagu" -> f.sortedByDescending { it.value.size }
+                            else -> f.reversed()
+                        }.sortedByDescending { it.key in Library.pinned }
+                    }
+                    if (grid) {
+                        itemsIndexed(shown.chunked(2), key = { _, row -> "row:" + row.first().key }) { _, row ->
+                            Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                row.forEach { e ->
+                                    Box(
+                                        Modifier.weight(1f).aspectRatio(1f).jelly(22.dp) { opened = e.key }
+                                            .nafPanel(22.dp, Violet, .5f).padding(12.dp),
+                                        Alignment.BottomStart
+                                    ) {
+                                        Column {
+                                            Text(e.key, color = Snow, fontWeight = FontWeight.Bold, maxLines = 2)
+                                            Text("${e.value.size} lagu", color = Muted, fontSize = 13.sp)
+                                        }
+                                    }
+                                }
+                                if (row.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    } else {
+                        shown.forEach { (name, list) ->
+                            item(key = name) {
+                                NafListRow(name, "${list.size} lagu" + if (name in Library.pinned) " · disematkan" else "", Violet, NafIcons.QueueMusic, onClick = { opened = name }) {
+                                    IconButton(onClick = { Library.togglePin(name) }) {
+                                        Icon(NafIcons.Star, if (name in Library.pinned) "Lepas sematan" else "Sematkan", tint = if (name in Library.pinned) Amber else Muted)
+                                    }
+                                    Icon(NafIcons.ChevronRight, null, tint = Muted)
+                                }
+                            }
+                        }
+                    }
+                }
+                section == "Artis" -> {
+                    val sel = artistOpen
+                    if (sel != null) {
+                        item {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                GlassBackButton({ artistOpen = null })
+                                Text(sel, Modifier.weight(1f), color = Snow, fontSize = 22.sp, maxLines = 1)
+                            }
+                        }
+                        songList(artists.firstOrNull { it.first == sel }?.second.orEmpty(), player, "Belum ada lagu dari artis ini.")
+                    } else if (artists.isEmpty()) {
+                        item { NafHint("Belum ada artis. Tambahkan lagu ke favorit atau putar beberapa lagu dulu.") }
+                    } else {
+                        itemsIndexed(artists, key = { _, a -> "artist:" + a.first }) { _, a ->
+                            NafListRow(a.first, "${a.second.size} lagu", Blue, NafIcons.Person, onClick = { artistOpen = a.first }) {
                                 Icon(NafIcons.ChevronRight, null, tint = Muted)
                             }
                         }
                     }
+                }
+                section == "Lagu kamu" -> {
+                    item(key = "songs-search") { GlassField(query, { query = it }, "Cari di lagu kamu", lite = true) }
+                    val f = if (query.isBlank()) allSongs else allSongs.filter {
+                        it.mediaMetadata.title?.toString().orEmpty().contains(query, true) ||
+                            it.mediaMetadata.artist?.toString().orEmpty().contains(query, true)
+                    }
+                    collectionHeader("Lagu kamu", f, player)
+                    songList(f, player, "Belum ada lagu. Tambahkan favorit atau putar beberapa lagu dulu.")
                 }
                 section == "Favorit" -> {
                     collectionHeader("Lagu favorit", Library.favorites, player)
@@ -125,7 +216,7 @@ fun LibraryScreen(player: PlayerState, offline: List<MediaItem>?, granted: Boole
 fun androidx.compose.foundation.lazy.LazyListScope.songList(
     list: List<MediaItem>, player: PlayerState, empty: String, onRemove: ((MediaItem) -> Unit)? = null
 ) {
-    if (list.isEmpty()) item { NafHint(empty) }
+    if (list.isEmpty()) item { if (empty.startsWith("Memuat")) NafSkeletonRows() else NafEmptyState(empty) }
     else itemsIndexed(list, key = { _, s -> s.mediaId }) { i, song ->
         val context = LocalContext.current
         Row(

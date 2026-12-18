@@ -22,10 +22,41 @@ object Library {
     var playlists by mutableStateOf<Map<String, List<MediaItem>>>(emptyMap())
         private set
 
+    /** Playlist yang disematkan di atas daftar, dan playlist yang disembunyikan dari Pustaka. */
+    var pinned by mutableStateOf<Set<String>>(emptySet())
+        private set
+    var hiddenPlaylists by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    private fun setOf(a: JSONArray) = (0 until a.length()).map { a.getString(it) }.toSet()
+
+    fun togglePin(name: String) {
+        pinned = if (name in pinned) pinned - name else pinned + name
+        save("pinned", JSONArray(pinned.toList()).toString())
+    }
+
+    fun toggleHidden(name: String) {
+        hiddenPlaylists = if (name in hiddenPlaylists) hiddenPlaylists - name else hiddenPlaylists + name
+        save("hidden_playlists", JSONArray(hiddenPlaylists.toList()).toString())
+    }
+
+    /** Tahap 5: lagu yang ditambahkan ke playlist diletakkan di atas (bawaan: di bawah). */
+    var addOnTop by mutableStateOf(false)
+        private set
+    /** Tahap 6: lagu yang disukai langsung diunduh untuk offline. */
+    var autoDownloadFav by mutableStateOf(false)
+        private set
+    fun updateAutoDownloadFav(v: Boolean) { autoDownloadFav = v; prefs?.edit()?.putBoolean("auto_dl_fav", v)?.apply() }
+    fun updateAddOnTop(v: Boolean) { addOnTop = v; prefs?.edit()?.putBoolean("add_top", v)?.apply() }
+
     fun init(context: Context) {
         if (prefs != null) return
         val p = context.applicationContext.getSharedPreferences("library", Context.MODE_PRIVATE)
         prefs = p
+        addOnTop = p.getBoolean("add_top", false)
+        autoDownloadFav = p.getBoolean("auto_dl_fav", false)
+        pinned = setOf(JSONArray(p.getString("pinned", "[]")))
+        hiddenPlaylists = setOf(JSONArray(p.getString("hidden_playlists", "[]")))
         favorites = decode(JSONArray(p.getString("favorites", "[]")))
         history = decode(JSONArray(p.getString("history", "[]")))
         val o = JSONObject(p.getString("playlists", "{}")!!)
@@ -35,8 +66,16 @@ object Library {
     fun isFavorite(item: MediaItem) = favorites.any { it.mediaId == item.mediaId }
 
     fun toggleFavorite(item: MediaItem) {
-        favorites = if (isFavorite(item)) favorites.filter { it.mediaId != item.mediaId } else listOf(item) + favorites
+        val adding = !isFavorite(item)
+        favorites = if (!adding) favorites.filter { it.mediaId != item.mediaId } else listOf(item) + favorites
         save("favorites", encode(favorites).toString())
+        if (adding && autoDownloadFav) runCatching { Downloads.download(item) }
+    }
+
+    /** Pulihkan riwayat dari cadangan: digabung, yang terbaru di atas, maksimal 100. */
+    fun restoreHistory(items: List<MediaItem>) {
+        history = (history + items).distinctBy { it.mediaId }.take(100)
+        save("history", encode(history).toString())
     }
 
     fun addHistory(item: MediaItem) {
@@ -65,7 +104,7 @@ object Library {
     fun addTo(name: String, item: MediaItem) {
         save("last_playlist", name)
         val songs = playlists[name].orEmpty()
-        if (songs.none { it.mediaId == item.mediaId }) savePlaylists(playlists + (name to songs + item))
+        if (songs.none { it.mediaId == item.mediaId }) savePlaylists(playlists + (name to (if (addOnTop) listOf(item) + songs else songs + item)))
     }
 
     fun removeFrom(name: String, item: MediaItem) {

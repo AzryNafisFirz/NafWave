@@ -56,8 +56,10 @@ private fun hueShift(base: Color, degrees: Float): Color {
 @Composable
 fun NafWaveTheme(content: @Composable () -> Unit) {
     val d = androidx.compose.ui.platform.LocalDensity.current
-    val dens = remember(d.density, d.fontScale, ThemePrefs.fontScale) {
-        androidx.compose.ui.unit.Density(d.density, d.fontScale * ThemePrefs.fontScale)
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val shrink = if (landscape && ThemePrefs.landscapeScale) .85f else 1f
+    val dens = remember(d.density, d.fontScale, ThemePrefs.fontScale, ThemePrefs.density, shrink) {
+        androidx.compose.ui.unit.Density(d.density * ThemePrefs.density / 100f * shrink, d.fontScale * ThemePrefs.fontScale)
     }
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides dens) {
         MaterialTheme(

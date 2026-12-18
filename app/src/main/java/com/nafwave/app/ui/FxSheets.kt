@@ -85,6 +85,33 @@ fun EqualizerSheet(onClose: () -> Unit) {
     }
 }
 
+/** Atur suara: pintasan cepat ke kecepatan, nada, fade, kerasan, dan equalizer dari menu pemutar. Nilainya sama dengan Pengaturan > Pemutaran lanjutan. */
+@Composable
+fun SoundSheet(onClose: () -> Unit, openEqualizer: () -> Unit) {
+    val speed = rememberTextPref("play_speed", "1.0")
+    val pitch = rememberTextPref("play_pitch", "1.0")
+    val fade = rememberTextPref("fade_sec", "0")
+    val norm = rememberTextPref("norm_level", "off")
+    @Composable
+    fun Choice(title: String, pref: MutableState<String>, options: List<Pair<String, String>>) {
+        Text(title, color = Snow, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), Arrangement.spacedBy(8.dp)) {
+            options.forEach { (v, l) -> NafTab(l, pref.value == v, Green) { pref.value = v } }
+        }
+    }
+    NafSheet("Atur suara", onClose) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            Column(Modifier.fillMaxWidth().nafPanel(24.dp, Green, .6f).padding(16.dp)) {
+                Choice("Kecepatan", speed, listOf("0.5" to "0,5x", "0.75" to "0,75x", "1.0" to "Normal", "1.25" to "1,25x", "1.5" to "1,5x", "2.0" to "2x"))
+                Choice("Nada", pitch, listOf("0.8" to "Rendah", "0.9" to "Agak rendah", "1.0" to "Normal", "1.1" to "Agak tinggi", "1.2" to "Tinggi"))
+                Choice("Di antara lagu", fade, listOf("0" to "Langsung", "2" to "Pudar 2 dtk", "4" to "Pudar 4 dtk", "6" to "Pudar 6 dtk"))
+                Choice("Samakan kerasan", norm, listOf("off" to "Mati", "standard" to "Standar", "loud" to "Keras", "track14" to "-14 LUFS", "track16" to "-16 LUFS", "track18" to "-18 LUFS"))
+            }
+            Row(Modifier.padding(top = 12.dp)) { NafTab("Buka equalizer", false, Blue) { onClose(); openEqualizer() } }
+        }
+    }
+}
+
 /** Kurva respons yang mulus dari level tiap pita; digambar langsung tanpa recomposition per drag. */
 @Composable
 private fun Curve(levels: List<Int>, min: Int, max: Int) {

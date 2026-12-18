@@ -10,8 +10,8 @@ android {
         applicationId = "com.nafwave.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 20
-        versionName = "1.1.9"
+        versionCode = 25
+        versionName = "1.2.5"
         resourceConfigurations += listOf("in", "en")
         fun config(name: String) = "\"" + ((project.findProperty(name) as String?) ?: "") + "\""
         buildConfigField("String", "SUPABASE_URL", config("SUPABASE_URL"))

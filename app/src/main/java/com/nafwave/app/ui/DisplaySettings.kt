@@ -53,5 +53,21 @@ fun DisplayPage() {
     Row(toggleRow()) { ToggleBody("Warna dari sampul lagu", "Aksen pemutar mengikuti rona sampul. Mati: warna tetap.", ThemePrefs.playerAccentCover) { ThemePrefs.setPlayerAccentCover(ctx, it) } }
     Row(toggleRow()) { ToggleBody("Latar sampul buram", "Sampul lagu jadi latar pemutar. Mati: latar polos.", ThemePrefs.playerBackdrop) { ThemePrefs.setPlayerBackdrop(ctx, it) } }
     Row(toggleRow()) { ToggleBody("Titik melayang", "Titik halus di latar pemutar.", ThemePrefs.playerDots) { ThemePrefs.setPlayerDots(ctx, it) } }
+    Row(toggleRow()) { ToggleBody("Mode ambient", "Latar sampul besar yang bergerak pelan di pemutar.", ThemePrefs.ambient) { ThemePrefs.setAmbient(ctx, it) } }
+    Row(toggleRow()) { ToggleBody("Judul lagu multibaris", "Judul panjang dilipat sampai 3 baris, tidak dipotong.", ThemePrefs.multilineTitle) { ThemePrefs.setMultilineTitle(ctx, it) } }
+    Row(toggleRow()) { ToggleBody("Putar video di pemutar mini", "Saat video lagu aktif (pilih kualitas video di layar pemutar), videonya tampil kecil di pemutar mini setelah layar pemutar ditutup.", Settings.miniVideo, Settings::updateMiniVideo) }
+    SettingsCard(glow = Green) {
+        Text("Gaya tombol pemutar", color = Snow, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+            NafTab("Kaca", ThemePrefs.keyStyle == "glass", Green) { ThemePrefs.setKeyStyle(ctx, "glass") }
+            NafTab("Polos", ThemePrefs.keyStyle == "solid", Green) { ThemePrefs.setKeyStyle(ctx, "solid") }
+        }
+        Text("Gaya slider", color = Snow, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+            NafTab("Gelombang", ThemePrefs.sliderStyle == "wave", Green) { ThemePrefs.setSliderStyle(ctx, "wave") }
+            NafTab("Standar", ThemePrefs.sliderStyle == "standard", Green) { ThemePrefs.setSliderStyle(ctx, "standard") }
+            NafTab("Tipis", ThemePrefs.sliderStyle == "thin", Green) { ThemePrefs.setSliderStyle(ctx, "thin") }
+        }
+    }
     GlassButton("Kembalikan tampilan bawaan", accent = Coral) { ThemePrefs.reset(ctx) }
 }

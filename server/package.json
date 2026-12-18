@@ -1,0 +1,13 @@
+{
+  "name": "nafwave-server",
+  "version": "1.0.0",
+  "description": "Server NafWave: akun, rating, komentar, teman, chat, riwayat dengar, playlist publik. Tanpa dependensi.",
+  "main": "server.js",
+  "license": "GPL-3.0-or-later",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "test": "node --no-warnings --test test/api.test.js",
+    "backup": "node --no-warnings backup.js"
+  }
+}

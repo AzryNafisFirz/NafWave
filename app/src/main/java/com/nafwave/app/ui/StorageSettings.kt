@@ -50,6 +50,7 @@ fun StorageSection() {
             refresh++
         }
     }
+    Row(toggleRow()) { ToggleBody("Unduh lagu yang disukai", "Lagu yang kamu beri hati langsung diunduh untuk offline. Mengikuti setelan Wi-Fi saja di unduhan.", com.nafwave.app.playback.Library.autoDownloadFav) { com.nafwave.app.playback.Library.updateAutoDownloadFav(it) } }
     Text("Playlist dan akunmu tidak ikut terhapus.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
 
     if (confirm) NafAlert(
