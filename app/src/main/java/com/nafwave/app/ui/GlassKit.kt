@@ -422,7 +422,7 @@ fun GlassCard(
 @Composable
 fun GlassButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, accent: Color = Green, onClick: () -> Unit) {
     Box(
-        modifier.jelly(22.dp, enabled, onClick).glass(22.dp, glow = if (enabled) accent else Color.Black, elevation = if (enabled) 10.dp else 0.dp, sheen = enabled)
+        modifier.jelly(22.dp, enabled, onClick = onClick).glass(22.dp, glow = if (enabled) accent else Color.Black, elevation = if (enabled) 10.dp else 0.dp, sheen = enabled)
             .background(if (enabled) accent.copy(alpha = .16f) else Color.Transparent)
             .border(1.dp, if (enabled) accent.copy(alpha = .50f) else Color.White.copy(alpha = .08f), RoundedCornerShape(22.dp))
             .padding(horizontal = 18.dp, vertical = 11.dp),

@@ -213,12 +213,14 @@ internal fun ChatThread(
                     }
                 }
             }
-            AnimatedVisibility(
-                state.canScrollForward, Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
-                enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()
-            ) {
+            // Bukan AnimatedVisibility: di dalam Box yang berada di Column, Kotlin salah memilih versi ColumnScope.
+            val jump by animateFloatAsState(if (state.canScrollForward) 1f else 0f, spring(.8f, 500f), label = "jumpToLatest")
+            if (jump > .01f) {
+                val p = jump.coerceIn(0f, 1f)
                 Row(
-                    Modifier.jelly(20.dp) { scope.launch { state.animateScrollToItem(items.lastIndex.coerceAtLeast(0)) } }
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp)
+                        .graphicsLayer { alpha = p; scaleX = .8f + .2f * p; scaleY = .8f + .2f * p }
+                        .jelly(20.dp) { scope.launch { state.animateScrollToItem(items.lastIndex.coerceAtLeast(0)) } }
                         .clip(CircleShape).background(if (unread > 0) Brush.linearGradient(listOf(Green, lerp(Green, Blue, .55f))) else Brush.linearGradient(listOf(Raised, Raised)))
                         .border(1.dp, Color.White.copy(.14f), CircleShape).padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically

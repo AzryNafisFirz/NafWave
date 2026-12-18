@@ -56,7 +56,7 @@ fun NafButton(
         else -> accent.copy(.45f)
     }
     Box(
-        modifier.jelly(22.dp, enabled, onClick).clip(shape).then(fill).border(1.dp, edge, shape)
+        modifier.jelly(22.dp, enabled, onClick = onClick).clip(shape).then(fill).border(1.dp, edge, shape)
             .padding(horizontal = 20.dp, vertical = 11.dp),
         Alignment.Center
     ) {
@@ -72,7 +72,7 @@ fun NafButton(
 fun NafMini(text: String, modifier: Modifier = Modifier, accent: Color = Green, enabled: Boolean = true, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Box(
-        modifier.padding(start = 6.dp).jelly(14.dp, enabled, onClick).clip(shape)
+        modifier.padding(start = 6.dp).jelly(14.dp, enabled, onClick = onClick).clip(shape)
             .background(accent.copy(if (enabled) .16f else .05f))
             .border(1.dp, accent.copy(if (enabled) .40f else .10f), shape)
             .padding(horizontal = 12.dp, vertical = 7.dp),

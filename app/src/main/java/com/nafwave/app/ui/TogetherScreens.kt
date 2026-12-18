@@ -262,10 +262,10 @@ fun TogetherScreen(player: PlayerState, onClose: () -> Unit) {
                             Text("Setujui otomatis permintaan bergabung", color = Snow, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             Text("Mati: orang baru menunggu Terima darimu. Yang kamu tolak diblokir dari ruang ini.", color = Muted, fontSize = 12.sp)
                         }
-                        GlassSwitch(autoJoin) { on ->
+                        GlassSwitch(autoJoin, onChange = { on ->
                             autoJoin = on
                             scope.launch { runCatching { Social.roomSetAutoJoin(c, on) }.onFailure { autoJoin = !on; note = "Gagal mengubah. Cek internet." } }
-                        }
+                        })
                     }
                     joinPending.forEach { (id, name) ->
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x14FFFFFF)).padding(10.dp),
@@ -286,10 +286,10 @@ fun TogetherScreen(player: PlayerState, onClose: () -> Unit) {
                             Text("Setujui otomatis saran lagu", color = Snow, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             Text("Saran dari pendengar langsung masuk antrean tanpa menunggu kamu.", color = Muted, fontSize = 12.sp)
                         }
-                        GlassSwitch(auto) { on ->
+                        GlassSwitch(auto, onChange = { on ->
                             auto = on
                             scope.launch { runCatching { Social.roomSetAuto(c, on) }.onFailure { auto = !on; note = "Gagal mengubah. Cek internet." } }
-                        }
+                        })
                     }
                     pending.forEach { sg ->
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x14FFFFFF)).padding(10.dp),

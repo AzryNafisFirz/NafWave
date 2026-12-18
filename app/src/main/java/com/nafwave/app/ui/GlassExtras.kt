@@ -145,7 +145,7 @@ fun GlassField(
 @Composable
 fun GlassMini(text: String, modifier: Modifier = Modifier, accent: Color = Green, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
-        modifier.padding(horizontal = 2.dp).jelly(16.dp, enabled, onClick)
+        modifier.padding(horizontal = 2.dp).jelly(16.dp, enabled, onClick = onClick)
             .glass(16.dp, glow = if (enabled) accent else Color.Black, elevation = if (enabled) 6.dp else 0.dp, sheen = false, lite = true)
             .padding(horizontal = 12.dp, vertical = 7.dp),
         Alignment.Center
