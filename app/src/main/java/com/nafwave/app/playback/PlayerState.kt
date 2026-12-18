@@ -39,9 +39,48 @@ class PlayerState {
         controller?.run { if (view != null) setVideoSurfaceView(view) else clearVideoSurface() }
     }
 
+    /** Melepas permukaan video hanya bila [view] masih yang aktif, supaya tidak menimpa permukaan milik layar lain. */
+    fun detachVideo(view: android.view.SurfaceView) { controller?.clearVideoSurfaceView(view) }
+
     fun seekTo(index: Int) { controller?.run { seekTo(index, 0L); prepare(); play() } }
 
     fun remove(index: Int) { controller?.removeMediaItem(index) }
+
+    /** Menu lagu: putar setelah lagu yang sedang berjalan. */
+    fun playNext(item: MediaItem) {
+        controller?.run {
+            if (mediaItemCount == 0) { setMediaItem(item); prepare(); play() }
+            else addMediaItem(currentMediaItemIndex + 1, item)
+        }
+    }
+
+    /** Menu lagu: tambahkan ke akhir antrean. */
+    fun addToQueue(item: MediaItem) {
+        controller?.run {
+            if (mediaItemCount == 0) { setMediaItem(item); prepare(); play() } else addMediaItem(item)
+        }
+    }
+
+    /** Menu lagu: mulai radio. Lagu ini tetap diputar, sisa antrean diganti lagu mirip dari artis/judul yang sama. */
+    fun startRadio(item: MediaItem, onDone: (Boolean) -> Unit = {}) {
+        val seed = item.mediaMetadata.artist?.toString()?.takeIf { it.isNotBlank() }
+            ?: item.mediaMetadata.title?.toString() ?: return onDone(false)
+        scope.launch {
+            val more = runCatching { YouTube.search(seed) }.getOrDefault(emptyList())
+                .filter { it.mediaId != item.mediaId && !Blocklist.isBlocked(it) }.take(25)
+            if (more.isEmpty()) { onDone(false); return@launch }
+            controller?.run {
+                val first = currentMediaItem?.mediaId == item.mediaId
+                if (first && mediaItemCount > 1) {
+                    removeMediaItems(currentMediaItemIndex + 1, mediaItemCount)
+                    addMediaItems(more)
+                } else {
+                    setMediaItems(listOf(item) + more, 0, 0L); prepare(); play()
+                }
+            }
+            onDone(true)
+        }
+    }
 
     /** Lagu terakhir sedang diputar dan putar otomatis aktif: tambahkan lagu serupa dari artis yang sama. */
     private fun autofill(p: Player) {
@@ -53,7 +92,7 @@ class PlayerState {
         scope.launch {
             val have = queue.map { it.mediaId }.toSet()
             val more = runCatching { YouTube.search(seed) }.getOrDefault(emptyList())
-                .filter { it.mediaId !in have }.take(10)
+                .filter { it.mediaId !in have && !Blocklist.isBlocked(it) }.take(10)
             if (more.isNotEmpty()) controller?.addMediaItems(more) else emptyFor = cur.mediaId
             filling = false
         }

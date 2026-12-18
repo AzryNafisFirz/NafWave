@@ -9,7 +9,7 @@ object Art {
     private val channelSized = Regex("=s\\d+.*$")
     private val ytThumb = Regex("/(maxres|sd|hq|mq)?default(_live)?\\.jpg.*$")
 
-    fun url(raw: String, saver: Boolean = Settings.saver, hd: Boolean = false): String {
+    fun url(raw: String, saver: Boolean = Settings.saver || Settings.lowImages, hd: Boolean = false): String {
         if (!raw.startsWith("http")) return raw
         return when {
             googleSized.containsMatchIn(raw) ->

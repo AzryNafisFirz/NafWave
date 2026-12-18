@@ -25,7 +25,10 @@ object Importer {
     suspend fun read(input: String, fallbackName: String): Imported = withContext(Dispatchers.IO) {
         val text = input.trim()
         val first = text.lineSequence().first().trim()
+        val ytList = if (first.startsWith("http", true) && text.lines().size == 1)
+            Regex("(?:music|www|m)\\.youtube\\.com/(?:playlist|watch)\\?[^ ]*?list=([A-Za-z0-9_-]+)").find(first) else null
         val all = when {
+            ytList != null -> fromYoutube(ytList.groupValues[1], fallbackName)
             first.startsWith("http", true) && text.lines().size == 1 -> fromLink(first)
             else -> fromText(text, fallbackName)
         }
@@ -33,17 +36,122 @@ object Importer {
         Imported(all.name, all.tracks.take(MAX), all.tracks.size > MAX || all.truncated)
     }
 
+
+    private const val FILE_MAX = 400
+
+    /**
+     * Berkas dari Spotify (data pribadi resmi: .zip, Playlist1.json, YourLibrary.json) atau CSV Exportify.
+     * Satu berkas bisa berisi banyak playlist; hasilnya satu Imported per playlist.
+     */
+    suspend fun readFile(bytes: ByteArray, fallbackName: String): List<Imported> = withContext(Dispatchers.IO) {
+        val texts = mutableListOf<String>()
+        if (bytes.size > 3 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) {
+            java.util.zip.ZipInputStream(bytes.inputStream()).use { zip ->
+                while (true) {
+                    val e = zip.nextEntry ?: break
+                    if (!e.isDirectory && Regex("(?i).*(playlist\\d*|yourlibrary)\\.json$").matches(e.name)) {
+                        texts += zip.readBytes().toString(Charsets.UTF_8)
+                    }
+                }
+            }
+        } else texts += bytes.toString(Charsets.UTF_8)
+        val lists = texts.flatMap { t ->
+            val x = t.trim().removePrefix("\uFEFF")
+            when {
+                x.startsWith("{") -> fromExport(JSONObject(x), fallbackName)
+                x.startsWith("[") -> fromExport(JSONArray(x), fallbackName)
+                x.isNotEmpty() -> listOf(fromText(x, fallbackName))
+                else -> emptyList()
+            }
+        }.filter { it.tracks.isNotEmpty() }.map {
+            val uniq = it.tracks.distinctBy { t -> t.title.lowercase() + "|" + t.artist.lowercase() }
+            Imported(it.name, uniq.take(FILE_MAX), uniq.size > FILE_MAX)
+        }
+        if (lists.isEmpty()) throw IOException("Tidak ada lagu yang terbaca di berkas ini.")
+        lists
+    }
+
+    private fun refOf(o: JSONObject): TrackRef? {
+        fun str(k: String) = (o.opt(k) as? String)?.trim().orEmpty()
+        val title = str("trackName").ifEmpty { str("track") }
+        val artist = str("artistName").ifEmpty { str("artist") }
+        return if (title.isEmpty()) null else TrackRef(title, artist)
+    }
+
+    private fun fromExport(root: Any, fallback: String): List<Imported> {
+        val out = mutableListOf<Imported>()
+        val playlists = (root as? JSONObject)?.optJSONArray("playlists")
+        if (playlists != null) {
+            for (i in 0 until playlists.length()) {
+                val pl = playlists.optJSONObject(i) ?: continue
+                val items = pl.optJSONArray("items") ?: continue
+                val tracks = (0 until items.length()).mapNotNull { j ->
+                    val it = items.optJSONObject(j) ?: return@mapNotNull null
+                    refOf(it.optJSONObject("track") ?: it)
+                }
+                out += Imported(pl.optString("name").ifBlank { "Playlist ${i + 1}" }, tracks, false)
+            }
+            return out
+        }
+        // YourLibrary.json: lagu yang disukai ("tracks"); selain itu cari objek lagu di mana saja.
+        val liked = (root as? JSONObject)?.optJSONArray("tracks")
+        val found = mutableListOf<TrackRef>()
+        fun walk(n: Any?) {
+            when (n) {
+                is JSONObject -> { refOf(n)?.let { found += it } ?: n.keys().forEach { k -> walk(n.opt(k)) } }
+                is JSONArray -> for (i in 0 until n.length()) walk(n.opt(i))
+            }
+        }
+        walk(liked ?: root)
+        out += Imported(if (liked != null) "Lagu disukai Spotify" else fallback, found, false)
+        return out
+    }
+
     private fun fromLink(url: String): Imported {
         val deezer = Regex("""deezer\.com/(?:[a-z]{2}/)?playlist/(\d+)""").find(url)
         val spotify = Regex("""open\.spotify\.com/(?:intl-[a-z]+/)?playlist/([A-Za-z0-9]+)""").find(url)
+        val apple = Regex("music\\.apple\\.com/[^ ]*playlist/").containsMatchIn(url)
         return when {
+            apple -> appleMusic(url)
             deezer != null -> deezer(deezer.groupValues[1])
             spotify != null -> spotify(spotify.groupValues[1])
             else -> throw IOException(
-                "Link ini belum bisa dibaca langsung (Apple Music, Tidal, Amazon Music). " +
+                "Link ini belum bisa dibaca langsung (Tidal, Amazon Music butuh login). " +
                     "Salin daftar lagunya, satu baris \"Artis - Judul\", lalu tempel di sini."
             )
         }
+    }
+
+    /** Playlist YouTube / YouTube Music publik (tautan berisi list=...). Judul dan artis dicocokkan ulang ke YouTube Music. */
+    private fun fromYoutube(listId: String, fallback: String): Imported {
+        val items = kotlinx.coroutines.runBlocking { YouTube.albumSongs("https://www.youtube.com/playlist?list=$listId") }
+        return Imported(fallback, items.map {
+            TrackRef(it.mediaMetadata.title?.toString().orEmpty(), it.mediaMetadata.artist?.toString()?.removeSuffix(" - Topic").orEmpty())
+        }.filter { it.title.isNotBlank() }, false)
+    }
+
+    /** Playlist publik Apple Music: halaman web memuat data JSON-LD (nama lagu dan artis, biasanya sekitar 100 lagu pertama). */
+    private fun appleMusic(url: String): Imported {
+        val html = get(url)
+        val ld = Regex("<script[^>]*type=\"application/ld\\+json\"[^>]*>(.*?)</script>", RegexOption.DOT_MATCHES_ALL).findAll(html).map { it.groupValues[1] }.toList()
+        for (block in ld) {
+            val root = runCatching { JSONObject(block.trim()) }.getOrNull() ?: continue
+            val arr = root.optJSONArray("track") ?: continue
+            val tracks = (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val title = o.optString("name").trim()
+                val by = o.opt("byArtist")
+                val artist = when (by) {
+                    is JSONObject -> by.optString("name")
+                    is JSONArray -> by.optJSONObject(0)?.optString("name").orEmpty()
+                    is String -> by
+                    else -> ""
+                }.trim()
+                if (title.isEmpty()) null else TrackRef(title, artist)
+            }
+            if (tracks.isNotEmpty()) return Imported(root.optString("name").ifBlank { "Playlist Apple Music" }, tracks, true)
+        }
+        throw IOException("Playlist Apple Music tidak terbaca. Pastikan playlist publik, atau tempel daftar lagunya.")
     }
 
     private fun get(url: String): String {

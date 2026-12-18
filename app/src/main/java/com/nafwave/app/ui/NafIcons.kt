@@ -138,6 +138,9 @@ object NafIcons {
     val AutoAwesome by lazy {
         icon("sparkle", fills = listOf("M10 4l1.6 4.4L16 10l-4.4 1.6L10 16l-1.6-4.4L4 10l4.4-1.6z", "M18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z"))
     }
+    val Reply by lazy { icon("reply", listOf("M9.5 6 4 11.5 9.5 17", "M4 11.5h9a6.5 6.5 0 0 1 6.5 6.5v.5")) }
+    val Copy by lazy { icon("copy", listOf("M9.5 9h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z", "M15.5 9V5.5a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H8.5")) }
+    val Edit by lazy { icon("edit", listOf("M4.5 19.5h3.8L19 8.8a2.1 2.1 0 0 0-3-3L5.3 16.5z", "M14 7.8l3 3")) }
     val Add by lazy { icon("add", listOf("M12 5v14", "M5 12h14")) }
     val PlaylistAdd by lazy { icon("playlist_add", listOf("M4 7h10", "M4 12h7", "M4 17h7", "M17 12v7", "M13.5 15.5h7")) }
 }

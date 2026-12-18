@@ -54,32 +54,41 @@ internal fun ActionTile(title: String, sub: String, icon: ImageVector, from: Col
     }
 }
 
-/** Api streak yang berdenyut, bercahaya, dan tujuh titik menuju satu minggu penuh. */
+/** Api streak yang menyala, bercahaya, dan tujuh titik yang terisi berurutan menuju satu minggu penuh. */
 @Composable
 internal fun StreakCard(days: Int) {
-    val pulse = rememberInfiniteTransition(label = "fire").animateFloat(
-        .9f, 1.12f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "pulse"
-    )
     val filled = if (days == 0) 0 else (days - 1) % 7 + 1
     val fire = Color(0xFFE0B070)
     Column(
-        Modifier.fillMaxWidth().nafPanel(28.dp, fire, 1f).padding(18.dp)
+        Modifier.fillMaxWidth().reviewCard(24.dp)
+            .background(Brush.verticalGradient(listOf(fire.copy(.16f), Color.Transparent))).padding(18.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp), Alignment.Center) {
-                Box(Modifier.size(56.dp).graphicsLayer { scaleX = pulse.value * 1.15f; scaleY = pulse.value * 1.15f }
-                    .clip(CircleShape).background(fire.copy(.18f)))
-                Icon(NafIcons.LocalFireDepartment, null,
-                    Modifier.size(46.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }, tint = fire)
-            }
-            Column(Modifier.padding(start = 10.dp)) {
-                Text("$days hari", color = Snow, fontSize = 30.sp, fontWeight = FontWeight.Black)
+            StreakFlame(days, rememberBoolPref("streak_anim", true).value, 60.dp)
+            Column(Modifier.padding(start = 14.dp)) {
+                Text("${rememberCountUp(days)} hari", color = Snow, fontSize = 30.sp, fontWeight = FontWeight.Black)
                 Text("Streak mendengar", color = Muted, fontSize = 13.sp)
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(7) { Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(Brush.horizontalGradient(if (it < filled) listOf(fire, Color(0xFFDB7F8F)) else listOf(Snow.copy(.12f), Snow.copy(.12f))))) }
+            repeat(7) { DayDot(it < filled, it, Modifier.weight(1f)) }
         }
+    }
+}
+
+/** Satu titik hari: terisi dari kiri ke kanan dengan jeda bertahap, sehingga seminggu terlihat menyala berurutan. */
+@Composable
+private fun DayDot(on: Boolean, index: Int, modifier: Modifier) {
+    val fill = remember { Animatable(0f) }
+    LaunchedEffect(on) {
+        kotlinx.coroutines.delay(index * 70L)
+        fill.animateTo(if (on) 1f else 0f, tween(380, easing = FastOutSlowInEasing))
+    }
+    Box(modifier.height(8.dp).clip(CircleShape).background(Snow.copy(.12f))) {
+        Box(
+            Modifier.fillMaxHeight().fillMaxWidth(fill.value.coerceIn(0f, 1f))
+                .background(Brush.horizontalGradient(listOf(Color(0xFFE0B070), Color(0xFFDB7F8F))))
+        )
     }
 }
 
@@ -101,21 +110,23 @@ internal fun CountStat(value: Int, label: String, icon: ImageVector, tint: Color
 @Composable
 internal fun BadgeRow(name: String, desc: String, value: Int, target: Int) {
     val done = value >= target
-    val progress = remember { Animatable(0f) }
-    LaunchedEffect(value) { progress.animateTo((value.toFloat() / target).coerceIn(0f, 1f), tween(900)) }
-    Row(
-        Modifier.fillMaxWidth()
-            .nafPanel(20.dp, if (done) Green else Blue, if (done) 1f else .35f).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.size(46.dp).clip(CircleShape).background(if (done) Green else Snow.copy(.1f)), Alignment.Center) {
-            Icon(if (done) NafIcons.EmojiEvents else NafIcons.Lock, null, tint = if (done) Ink else Muted)
+    val accent = if (done) Color(0xFFE0B070) else Blue
+    Row(Modifier.fillMaxWidth().reviewCard(20.dp).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(accent.copy(if (done) .22f else .12f)), Alignment.Center) {
+            Icon(if (done) NafIcons.EmojiEvents else NafIcons.Lock, null, Modifier.size(22.dp), tint = if (done) accent else Muted)
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(name, color = if (done) Green else Snow, fontWeight = FontWeight.Bold)
-            Text(if (done) desc else "$desc · $value/$target", color = Muted, fontSize = 13.sp)
-            Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(Snow.copy(.1f))) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth(progress.value).background(Brush.horizontalGradient(listOf(Green, Blue))))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(name, color = Snow, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f, false))
+                if (done) Text(
+                    "Selesai", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 8.dp).clip(CircleShape).background(accent.copy(.16f)).padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
+            Text(desc, color = Muted, fontSize = 13.sp)
+            if (!done) {
+                FillBar(value.toFloat() / target, Blue, Violet, Modifier.padding(top = 8.dp), 4.dp)
+                Text("$value/$target", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }

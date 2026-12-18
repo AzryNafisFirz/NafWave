@@ -32,7 +32,6 @@ Audio, equalizer, lirik, unduhan
 Aurora NafWave
 Authorization
 Ayun
-AzryNafisFirz/NafWave
 BTS
 Badge
 Badge muncul setelah terhubung ke server.
@@ -827,3 +826,45 @@ tidak ada koneksi
 track name
 yyyy-MM-dd HH:mm:ss
 ★ Nilai dan ulasan
+Chat pribadi
+Yakin keluar?
+kamu
+{n} anggota
+{n} pesan baru
+Publik · {n} anggota
+Pribadi · {n} anggota
+{n} hari streak
+{s} lagu
+Nilaimu
+Geser atau ketuk bintang untuk menilai
+Lihat {n} balasan
+Sembunyikan balasan
+Membalas {s}
+Mengedit ulasan
+Hapus ulasan?
+Ulasan ini akan dihapus permanen.
+Kamu
+Edit
+Opsi
+Cari di ulasan
+Ulasanku
+Beri nilai rinci
+Simpan nilai rinci
+Menyimpan…
+Penilaian rinci
+Belum ada yang menilai detail
+{n} ulasan
+{n} penilai
+Rata-rata dari {n} pendengar
+Nilai {n}
+Lagunya enak banget 🔥
+Liriknya ngena 🥲
+Masuk playlist!
+Vokalnya juara ✨
+Musik
+Produksi
+Di dalam halaman
+Semua
+Akun tersambung
+Ketuk untuk masuk
+Pengaturan

@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
+import com.nafwave.app.playback.Blocklist
 import com.nafwave.app.playback.PlayerState
 import com.nafwave.app.playback.YouTube
 import kotlinx.coroutines.CancellationException
@@ -125,8 +126,8 @@ fun SearchScreen(state: SearchState, player: PlayerState, onArtist: (String) -> 
         state.artists = emptyList()
         state.job = scope.launch {
             try {
-                val artistJob = launch { state.artists = runCatching { YouTube.searchArtists(q) }.getOrDefault(emptyList()) }
-                state.results = YouTube.search(q)
+                val artistJob = launch { state.artists = runCatching { YouTube.searchArtists(q) }.getOrDefault(emptyList()).filterNot { Blocklist.isArtistBlocked(it.name) } }
+                state.results = Blocklist.filter(YouTube.search(q))
                 artistJob.join()
                 state.message = "Tidak ada hasil."
             } catch (e: CancellationException) {
